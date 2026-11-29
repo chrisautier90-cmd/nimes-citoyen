@@ -46,6 +46,8 @@
       postStatusOverrides: {},
       customEvents: [],
       customDirectory: [],
+      invoiceHistory: [], // Coffre privé Admin UNIQUEMENT (jamais exposé aux citoyens)
+      calibratedBareme: {}, // Barèmes agrégés & anonymisés uniquement
       auditLog: [],
       snapshots: [],
       llmConfig: { enabled: false, endpoint: '', model: '', apiKey: '' }
@@ -54,18 +56,18 @@
 
   let adminStore = loadAdminStore();
   let adminUnlocked = false;
-  let adminActiveTab = 'chat'; // 'chat' | 'diag' | 'studio'
+  let adminActiveTab = 'chat'; // 'chat' | 'baremes' | 'diag' | 'studio'
   let lastDiagnostic = null;
 
   const adminChatMessages = [
     {
       id: 'adm0',
       role: 'ai',
-      text: 'Bonjour ! Je suis **Néma Support Pro**, votre copilote technique & éditorial pour administrer **Nîmes en Commun**.\n\nJe peux **en direct depuis ce tchat** :\n• **Diagnostiquer & réparer** les problèmes techniques (mobile, accessibilité, liens, erreurs JS) ;\n• **Modifier le contenu** (publier une annonce officielle, ajouter/valider/supprimer un projet, ajuster le budget, changer le titre ou la couleur) ;\n• **Annuler toute action** grâce aux *Snapshots* automatiques ;\n• **Exporter `index.html` mis à jour** et vous guider pas-à-pas pour publier sur GitHub Pages.',
+      text: 'Bonjour ! Je suis **Néma Support Pro**, votre copilote technique & éditorial pour administrer **Nîmes en Commun**.\n\nJe peux **en direct depuis ce tchat** :\n• **Intégrer des factures fournisseurs** (en coffre confidentiel) pour calibrer les barèmes d’estimation au plus juste — **sans jamais afficher les factures aux citoyens** ;\n• **Diagnostiquer & réparer** les problèmes techniques (mobile, accessibilité, liens, erreurs JS) ;\n• **Modifier le contenu** (annonces, projets, budget, titre/couleurs) avec retour arrière *Snapshot* ;\n• **Exporter `index.html` mis à jour** (100 % anonymisé) pour GitHub Pages.',
       actions: [
+        { label: '🧾 Calibrer avec des factures', fn: "setAdminTab('baremes')" },
         { label: '🩺 Lancer un diagnostic', fn: "runAdminQuickCmd('diagnostic')" },
-        { label: '📢 Publier une annonce', fn: "prefillAdminPrompt('Annonce : Vigilance chaleur — les parcs municipaux restent ouverts jusqu’à 22h30 ce soir.')" },
-        { label: '🚀 Guide mise en ligne', fn: "runAdminQuickCmd('deployer')" }
+        { label: '📢 Publier une annonce', fn: "prefillAdminPrompt('Annonce : Vigilance chaleur — les parcs municipaux restent ouverts jusqu’à 22h30 ce soir.')" }
       ]
     }
   ];
@@ -100,9 +102,11 @@
         budgetCapOverride: adminStore.budgetCapOverride,
         customPosts: structuredClone(adminStore.customPosts || []),
         removedPostIds: [...(adminStore.removedPostIds || [])],
-        postStatusOverrides: structuredClone(adminStore.postStatusOverrides || []),
+        postStatusOverrides: structuredClone(adminStore.postStatusOverrides || {}),
         customEvents: structuredClone(adminStore.customEvents || []),
-        customDirectory: structuredClone(adminStore.customDirectory || [])
+        customDirectory: structuredClone(adminStore.customDirectory || []),
+        invoiceHistory: structuredClone(adminStore.invoiceHistory || []),
+        calibratedBareme: structuredClone(adminStore.calibratedBareme || {})
       }
     };
     adminStore.snapshots.unshift(copy);
@@ -166,9 +170,250 @@
     CITY_DIRECTORY.length = 0;
     [...(adminStore.customDirectory || []), ...BASE_DIRECTORY].forEach(item => CITY_DIRECTORY.push(item));
 
-    // 6. Bandeau d'annonce officielle
+    // 6. Étalonnage confidentiel des barèmes budgétaires (factures -> moyennes anonymisées)
+    applyCalibratedBaremeToRuntime();
+
+    // 7. Bandeau d'annonce officielle
     renderAdminAnnouncementBanner();
   }
+
+  // ===========================================================================
+  // 0b. COFFRE PRIVÉ FACTURES FOURNISSEURS & ÉTALONNAGE ANONYMISÉ DES BARÈMES
+  //     (Les factures ne sont JAMAIS affichées aux citoyens ni exportées dans index.html)
+  // ===========================================================================
+  const BAREME_CAT_KEYS = [
+    'fontaine', 'banc', 'arbre', 'ombriere', 'velo',
+    'transport', 'local', 'jeux', 'inondation', 'compost'
+  ];
+  const BAREME_SHORT_LABELS = {
+    fontaine: 'Fontaine / Point fraîcheur',
+    banc: 'Mobilier urbain / Bancs',
+    arbre: 'Arbres / Micro-forêt',
+    ombriere: 'Ombrières / Voiles',
+    velo: 'Aménagement cyclable',
+    transport: 'Mobilité / Navette / Arrêt',
+    local: 'Local partagé / Communs',
+    jeux: 'Aire de jeux / Sport',
+    inondation: 'Anti-ruissellement / Eau',
+    compost: 'Compostage / Tri'
+  };
+  const BASE_BAREME_SNAPSHOT = (typeof BUDGET_BAREME !== 'undefined' ? BUDGET_BAREME : []).map((b, idx) => ({
+    idx,
+    key: BAREME_CAT_KEYS[idx] || `cat_${idx}`,
+    shortLabel: BAREME_SHORT_LABELS[BAREME_CAT_KEYS[idx]] || b.label,
+    baseCost: b.unitCost,
+    keywords: [...(b.keywords || [])],
+    comp: b.comp
+  }));
+
+  const CURRENT_CALIBRATION_YEAR = 2026;
+  const BTP_INFLATION_RATE = 0.025; // +2,5 % / an d'actualisation indicielle BTP/TP
+
+  function detectBaremeCategory(rawText) {
+    const norm = String(rawText || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    for (const item of BASE_BAREME_SNAPSHOT) {
+      if (norm.includes(item.key)) return item.key;
+      if (item.keywords.some(kw => norm.includes(kw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')))) {
+        return item.key;
+      }
+    }
+    return 'arbre';
+  }
+
+  function recomputeCalibratedBareme() {
+    const invoices = adminStore.invoiceHistory || [];
+    const nextCalibrated = {};
+
+    // Conserver un barème calibré embarqué si l'historique privé a été volontairement purgé (ex. version publique)
+    if (invoices.length === 0 && adminStore.calibratedBareme && Object.keys(adminStore.calibratedBareme).length > 0) {
+      return adminStore.calibratedBareme;
+    }
+
+    BASE_BAREME_SNAPSHOT.forEach((cat) => {
+      const catInvoices = invoices.filter(inv => inv.category === cat.key && !inv.excluded && Number(inv.amount) > 0);
+      if (catInvoices.length === 0) return;
+
+      let weightedSum = 0;
+      let totalWeight = 0;
+      let outlierCount = 0;
+
+      catInvoices.forEach((inv) => {
+        const qty = Math.max(1, Number(inv.qty) || 1);
+        const rawUnit = Number(inv.amount) / qty;
+        const year = Math.min(CURRENT_CALIBRATION_YEAR, Math.max(2018, Number(inv.year) || CURRENT_CALIBRATION_YEAR));
+        const ageYears = Math.max(0, CURRENT_CALIBRATION_YEAR - year);
+        // Actualisation inflation BTP vers 2026
+        const adjustedUnit = rawUnit * Math.pow(1 + BTP_INFLATION_RATE, ageYears);
+        // Pondération temporelle (factures récentes prioritaires)
+        let weight = 1 / (1 + ageYears * 0.35);
+
+        // Détection automatique d'anomalie / chantier atypique
+        const ratio = adjustedUnit / cat.baseCost;
+        const isOutlier = ratio > 2.5 || ratio < 0.3;
+        inv.isOutlier = isOutlier;
+        inv.adjustedUnit = Math.round(adjustedUnit);
+        if (isOutlier) {
+          outlierCount++;
+          weight *= 0.35; // Atténuation automatique sans supprimer la donnée
+        }
+
+        weightedSum += adjustedUnit * weight;
+        totalWeight += weight;
+      });
+
+      const realWeightedAvg = totalWeight > 0 ? weightedSum / totalWeight : cat.baseCost;
+      // Lissage doux s'il n'y a qu'1 facture (70 % réel / 30 % référence), 100 % réel dès 2 factures
+      const blended = catInvoices.length === 1
+        ? (realWeightedAvg * 0.7 + cat.baseCost * 0.3)
+        : realWeightedAvg;
+      const calibratedCost = Math.max(1000, Math.round(blended / 100) * 100);
+      const deltaPct = Math.round(((calibratedCost - cat.baseCost) / cat.baseCost) * 100);
+      const confidence = catInvoices.length >= 3 ? 'Haute précision' : 'Calibré';
+      const marginPct = catInvoices.length >= 3 ? 0.08 : 0.11;
+
+      // Données STRICTEMENT AGRÉGÉES & ANONYMISÉES (aucun fournisseur ni facture individuelle)
+      nextCalibrated[cat.key] = {
+        calibratedCost,
+        deltaPct,
+        confidence,
+        marginPct,
+        sampleTier: catInvoices.length >= 3 ? '3+' : String(catInvoices.length),
+        hasOutliers: outlierCount > 0
+      };
+    });
+
+    adminStore.calibratedBareme = nextCalibrated;
+    saveAdminStore();
+    return nextCalibrated;
+  }
+
+  function applyCalibratedBaremeToRuntime() {
+    if (typeof BUDGET_BAREME === 'undefined') return;
+    const cal = recomputeCalibratedBareme();
+    BASE_BAREME_SNAPSHOT.forEach((cat) => {
+      const c = cal[cat.key];
+      BUDGET_BAREME[cat.idx].unitCost = c ? c.calibratedCost : cat.baseCost;
+      BUDGET_BAREME[cat.idx]._calibrated = Boolean(c);
+      BUDGET_BAREME[cat.idx]._marginPct = c ? c.marginPct : 0.15;
+      BUDGET_BAREME[cat.idx]._confidence = c ? c.confidence : 'Standard';
+    });
+  }
+
+  function addSupplierInvoice(payload, silent) {
+    const amount = Number(String(payload.amount || '').replace(/[^\d.,]/g, '').replace(',', '.'));
+    if (!amount || amount <= 0) return { ok: false, error: 'Montant invalide.' };
+    const category = payload.category && BAREME_SHORT_LABELS[payload.category]
+      ? payload.category
+      : detectBaremeCategory(`${payload.label || ''} ${payload.category || ''}`);
+    const year = Math.min(CURRENT_CALIBRATION_YEAR, Math.max(2018, Number(payload.year) || CURRENT_CALIBRATION_YEAR));
+    const qty = Math.max(1, Number(payload.qty) || 1);
+    const inv = {
+      id: 'inv-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+      category,
+      label: String(payload.label || BAREME_SHORT_LABELS[category]).trim().slice(0, 80),
+      supplier: String(payload.supplier || 'Fournisseur confidentiel').trim().slice(0, 50),
+      amount: Math.round(amount),
+      qty,
+      year,
+      excluded: false,
+      isOutlier: false,
+      addedAt: new Date().toLocaleDateString('fr-FR')
+    };
+    if (!silent) createSnapshot(`Avant ajout facture (${BAREME_SHORT_LABELS[category]})`);
+    adminStore.invoiceHistory = adminStore.invoiceHistory || [];
+    adminStore.invoiceHistory.unshift(inv);
+    applyCalibratedBaremeToRuntime();
+    // Journal d'audit sans exposer le nom du fournisseur en clair
+    recordAudit('Facture intégrée (confidentiel)', `Catégorie ${BAREME_SHORT_LABELS[category]} (${year}) → barème recalibré`);
+    const cal = adminStore.calibratedBareme[category];
+    return { ok: true, inv, cal };
+  }
+
+  // Surcharge de l'estimateur citoyen pour exploiter les barèmes calibrés (SANS JAMAIS exposer les factures)
+  window.estimateBudgetAndFeasibility = function (title, desc, theme, territoryKey) {
+    applyCalibratedBaremeToRuntime();
+    const text = `${title || ''} ${desc || ''} ${theme || ''}`.toLowerCase();
+    const matched = BUDGET_BAREME.filter(b => b.keywords.some(k => text.includes(k)));
+
+    const breakdown = [];
+    let total = 0;
+    const comps = new Set();
+    const checks = [];
+    let calibratedMatches = 0;
+    let bestMargin = 0.15;
+
+    if (matched.length > 0) {
+      matched.slice(0, 3).forEach(m => {
+        breakdown.push({ label: m.label, cost: m.unitCost });
+        total += m.unitCost;
+        comps.add(m.comp);
+        checks.push(m.check);
+        if (m._calibrated) {
+          calibratedMatches++;
+          bestMargin = Math.min(bestMargin, m._marginPct || 0.11);
+        }
+      });
+    } else {
+      const fallbackMap = {
+        'Eau & Fraîcheur': { cat: 'arbre', label: 'Aménagement fraîcheur / végétalisation de secteur', cost: 45000, comp: 'Ville de Nîmes', check: 'Préciser l’emplacement exact et l’accès à l’eau.' },
+        'Mobilité': { cat: 'velo', label: 'Aménagement mobilité douce & signalétique', cost: 120000, comp: 'Nîmes Métropole', check: 'Vérifier l’emprise voirie et la coordination Tango.' },
+        'Solidarité & Communs': { cat: 'local', label: 'Équipement collectif / lieu de quartier', cost: 95000, comp: 'Ville de Nîmes', check: 'Identifier les associations partenaires pour la gestion.' },
+        'Culture & Patrimoine': { cat: 'banc', label: 'Installation culturelle / valorisation locale', cost: 35000, comp: 'Ville de Nîmes', check: 'Respect des règles patrimoniales et accessibilité PMR.' }
+      };
+      const fb = fallbackMap[theme] || fallbackMap['Eau & Fraîcheur'];
+      const calFb = (adminStore.calibratedBareme || {})[fb.cat];
+      const useCost = calFb ? calFb.calibratedCost : fb.cost;
+      if (calFb) { calibratedMatches++; bestMargin = Math.min(bestMargin, calFb.marginPct || 0.11); }
+      breakdown.push({ label: fb.label, cost: useCost });
+      total = useCost;
+      comps.add(fb.comp);
+      checks.push(fb.check);
+    }
+
+    const studies = Math.round((total * 0.12) / 1000) * 1000;
+    breakdown.push({ label: 'Études techniques, sécurité & pose (~12%)', cost: studies });
+    total += studies;
+
+    const isHeritage = territoryKey === 'ecusson' || text.includes('arène') || text.includes('arene') || text.includes('maison carrée') || text.includes('écusson') || text.includes('ecusson');
+    if (isHeritage) {
+      checks.unshift('Secteur sauvegardé (Écusson) : avis obligatoire de l’Architecte des Bâtiments de France (ABF) — privilégier des dispositifs réversibles sans perçage.');
+    }
+
+    let tier = '15000';
+    let tierLabel = 'Petit aménagement / Fontaine / Bancs (~15 000 €)';
+    if (total > 200000) { tier = '280000'; tierLabel = 'Aménagement cyclable / Lieu partagé (~280 000 €)'; }
+    else if (total > 75000) { tier = '120000'; tierLabel = 'Ombrières / Aire de jeux inclusive (~120 000 €)'; }
+    else if (total > 28000) { tier = '45000'; tierLabel = 'Micro-forêt / Végétalisation (~45 000 €)'; }
+
+    let feasibility = { level: 'Forte (réalisable < 12 mois)', color: '#1F5E3B', bg: '#EEF7F1', border: '#B8DBC4' };
+    if (total > 220000 || (isHeritage && total > 90000)) {
+      feasibility = { level: 'Complexe (études approfondies / co-financement)', color: '#1D3E63', bg: '#EDF3F9', border: '#C9DCF0' };
+    } else if (total > 75000 || isHeritage) {
+      feasibility = { level: 'Moyenne (faisable avec ajustements techniques)', color: '#9A6512', bg: '#FCF6E8', border: '#EFE0B9' };
+    }
+
+    const margin = calibratedMatches > 0 ? bestMargin : 0.15;
+    const lowEst = Math.round((total * (1 - margin)) / 1000) * 1000;
+    const highEst = Math.round((total * (1 + margin)) / 1000) * 1000;
+    const competence = comps.size > 1 ? 'Ville de Nîmes + Nîmes Métropole' : [...comps][0];
+
+    if (calibratedMatches > 0) {
+      checks.push('Estimation affinée automatiquement d’après le barème municipal actualisé (données agrégées anonymisées — précision renforcée).');
+    }
+
+    return {
+      estimatedTotal: total,
+      rangeLabel: `${formatEuro(lowEst)} à ${formatEuro(highEst)}`,
+      tier,
+      tierLabel,
+      competence,
+      feasibility,
+      breakdown,
+      checks: checks.slice(0, 3),
+      isCalibrated: calibratedMatches > 0,
+      marginPct: Math.round(margin * 100)
+    };
+  };
 
   function renderAdminAnnouncementBanner() {
     const banner = document.getElementById('adminAlertBanner');
@@ -933,9 +1178,13 @@
       const res = await fetch('./index.html', { cache: 'no-store' });
       if (!res.ok) throw new Error('Lecture index.html impossible');
       let html = await res.text();
+      applyCalibratedBaremeToRuntime();
       const publicConfig = structuredClone(adminStore);
+      // CONFIDENTIALITÉ ABSOLUE : ne JAMAIS embarquer les factures fournisseurs, les clés API ni les logs internes dans le site public
       publicConfig.llmConfig = { enabled: false, endpoint: '', model: '', apiKey: '' };
       publicConfig.snapshots = [];
+      publicConfig.invoiceHistory = [];
+      publicConfig.auditLog = [];
       const marker = '<!-- NIMES_EMBEDDED_CONFIG -->';
       const payload = `${marker}<script>window.__NIMES_EMBEDDED_CONFIG__ = ${JSON.stringify(publicConfig).replace(/<\//g, '<\\/')};</script>`;
       if (html.includes(marker)) {
@@ -944,8 +1193,8 @@
         html = html.replace('<script src="./nema-pro.js"></script>', `${payload}\n  <script src="./nema-pro.js"></script>`);
       }
       downloadTextFile('index.html', html, 'text/html;charset=utf-8');
-      recordAudit('Export index.html', 'Fichier prêt à pousser sur GitHub Pages généré.');
-      showToast('📦 index.html mis à jour téléchargé !');
+      recordAudit('Export index.html (anonymisé)', 'Barèmes calibrés inclus · 0 facture fournisseur exposée.');
+      showToast('📦 index.html public (anonymisé) téléchargé !');
     } catch (e) {
       exportAdminConfigJson();
       showToast('Export HTML indisponible hors-ligne : configuration JSON téléchargée.');
@@ -967,8 +1216,75 @@
     const norm = normalizeFr(text);
     const reply = { id: 'aa' + Date.now(), role: 'ai', text: '', actions: [] };
 
+    // 0a. Intégrer une facture fournisseur confidentielle par tchat
+    if (/^(facture|integre[r]?\s+une?\s+facture|ajoute[r]?\s+une?\s+facture)\s*:?\s*/i.test(text)) {
+      const body = text.replace(/^(facture|integre[r]?\s+une?\s+facture|ajoute[r]?\s+une?\s+facture)\s*:?\s*/i, '').trim();
+      const parts = body.split('|').map(s => s.trim()).filter(Boolean);
+      let label = parts[0] || '';
+      let amount = 0;
+      let year = CURRENT_CALIBRATION_YEAR;
+      let cat = '';
+      let supplier = '';
+
+      if (parts.length >= 2) {
+        amount = Number(String(parts[1]).replace(/[^\d.,]/g, '').replace(',', '.'));
+        if (parts[2]) {
+          const yMatch = parts[2].match(/20\d{2}/);
+          if (yMatch) year = Number(yMatch[0]);
+          else cat = parts[2];
+        }
+        if (parts[3]) cat = parts[3];
+        if (parts[4]) supplier = parts[4];
+      } else {
+        // Extraction langage naturel : "Fontaine Halles à 18 400 € (2025)"
+        const yMatch = body.match(/\b(201[89]|202[0-6])\b/);
+        if (yMatch) year = Number(yMatch[1]);
+        const cleanedNoYear = yMatch ? body.replace(yMatch[0], '') : body;
+        const mMatch = cleanedNoYear.replace(/\s(?=\d{3}\b)/g, '').match(/(\d{3,7})/);
+        if (mMatch) amount = Number(mMatch[1]);
+        label = body;
+      }
+
+      if (!amount || amount <= 0) {
+        reply.text = 'Indiquez au moins un libellé et un montant TTC, par exemple :\n`Facture : Fontaine potable Halles | 18400 | 2025 | fontaine`';
+      } else {
+        const res = addSupplierInvoice({ label, amount, year, category: cat, supplier }, false);
+        const catInfo = BASE_BAREME_SNAPSHOT.find(c => c.key === res.inv.category);
+        const deltaSign = res.cal.deltaPct >= 0 ? `+${res.cal.deltaPct}%` : `${res.cal.deltaPct}%`;
+        reply.text = `🧾 **Facture intégrée en coffre confidentiel Admin !**\n• **Poste calibré :** ${BAREME_SHORT_LABELS[res.inv.category]}\n• **Montant saisi (${res.inv.year}) :** ${formatEuro(res.inv.amount)} → actualisé 2026 : **${formatEuro(res.inv.adjustedUnit)}**\n• **Barème public actualisé :** ${formatEuro(catInfo.baseCost)} → **${formatEuro(res.cal.calibratedCost)}** (${deltaSign}, précision **±${Math.round(res.cal.marginPct * 100)} %**)\n${res.inv.isOutlier ? '⚠️ *Écart atypique détecté : pondération atténuée automatiquement pour ne pas fausser les estimations.*\n' : ''}\n🔒 *Cette facture reste strictement invisible côté citoyens et ne sera jamais exportée dans le fichier public.*`;
+        reply.actions = [
+          { label: '🧾 Voir l’onglet Barèmes', fn: "setAdminTab('baremes')" },
+          { label: '↺ Annuler', fn: 'restoreSnapshot(0)' }
+        ];
+      }
+    }
+    // 0b. Charger 4 factures d'exemple (Démo)
+    else if (/(factures? demo|charger factures|exemple factures)/.test(norm)) {
+      loadDemoInvoices();
+      reply.text = '✅ **4 factures fournisseurs de démonstration** ont été intégrées dans le coffre privé et les barèmes ont été recalibrés automatiquement (sans exposer les factures aux citoyens).';
+      reply.actions = [
+        { label: '🧾 Voir les barèmes recalibrés', fn: "setAdminTab('baremes')" },
+        { label: '✨ Tester côté Néma Citoyenne', fn: "closeAdminOverlay(); openAiDrawer(); aiQuickAction('estimer');" }
+      ];
+    }
+    // 0c. Voir l'état des barèmes calibrés
+    else if (/(bareme|baremes|etalonnage|factures|historique)/.test(norm)) {
+      const cal = adminStore.calibratedBareme || {};
+      const count = (adminStore.invoiceHistory || []).length;
+      const lines = BASE_BAREME_SNAPSHOT.map(cat => {
+        const c = cal[cat.key];
+        if (!c) return `• ${cat.shortLabel} : **${formatEuro(cat.baseCost)}** *(standard)*`;
+        const sign = c.deltaPct >= 0 ? `+${c.deltaPct}%` : `${c.deltaPct}%`;
+        return `• ${cat.shortLabel} : ${formatEuro(cat.baseCost)} → **${formatEuro(c.calibratedCost)}** (${sign} · *${c.confidence}*)`;
+      }).join('\n');
+      reply.text = `**État des barèmes d’estimation (${count} facture(s) confidentielle(s) en coffre)**\n\n${lines}\n\n🔒 *Seuls les barèmes agrégés sont utilisés côté citoyens.*`;
+      reply.actions = [
+        { label: '🧾 Gérer les factures', fn: "setAdminTab('baremes')" },
+        { label: '✨ Charger 4 factures démo', fn: "runAdminQuickCmd('factures demo')" }
+      ];
+    }
     // 1. Diagnostic complet
-    if (/(diagnostic|audit|bug|bugs|probleme|problemes|verifier|sante|check|erreur|erreurs|log|logs)/.test(norm) && !/(corrige|repare|fix)/.test(norm)) {
+    else if (/(diagnostic|audit|bug|bugs|probleme|problemes|verifier|sante|check|erreur|erreurs|log|logs)/.test(norm) && !/(corrige|repare|fix)/.test(norm)) {
       const diag = runFullTechnicalDiagnostic();
       const summaryLines = diag.checks.map(c => `${c.status === 'ok' ? '✅' : c.status === 'warn' ? '⚠️' : '❌'} **${c.title}** — ${c.detail}`).join('\n');
       reply.text = `**Diagnostic technique en direct (${diag.time}) — Score : ${diag.score}/100**\n\n${summaryLines}\n\n${diag.fixableCount > 0 ? `🔧 **${diag.fixableCount} point(s) réparable(s) automatiquement.**` : '✨ Tous les voyants critiques sont au vert !'}`;
@@ -1169,7 +1485,7 @@
     }
     // 12. Aide commandes admin
     else if (/(aide|help|commandes|que peux tu faire|quoi faire)/.test(norm)) {
-      reply.text = `**Commandes directes de Néma Support Pro :**\n• \`diagnostic\` — Audit complet (mobile, onglets, Néma FAB, RGAA, liens, logs)\n• \`autofix\` — Réparation automatique des anomalies détectées\n• \`Annonce : Votre message\` — Publier un bandeau officiel en haut de l’appli\n• \`Supprimer annonce\` — Retirer le bandeau\n• \`Ajouter projet : Titre | Quartier | Coût\` — Publier un nouveau projet\n• \`Valider projet #1\` / \`Supprimer projet #3\` — Modérer les projets\n• \`Budget 2000000\` — Modifier le plafond du budget participatif\n• \`Titre : Nouveau nom\` / \`Couleur : bleu\` — Personnaliser l’en-tête\n• \`Annuler\` — Restaurer le dernier Snapshot\n• \`Déployer\` / \`Exporter\` — Télécharger \`index.html\` & guide GitHub Pages`;
+      reply.text = `**Commandes directes de Néma Support Pro :**\n• \`Facture : Libellé | Montant | Année | Catégorie\` — Intégrer une facture confidentielle pour calibrer les barèmes\n• \`barèmes\` / \`factures démo\` — Voir les barèmes calibrés ou charger 4 factures d’exemple\n• \`diagnostic\` — Audit complet (mobile, onglets, Néma FAB, RGAA, liens, logs)\n• \`autofix\` — Réparation automatique des anomalies détectées\n• \`Annonce : Votre message\` — Publier un bandeau officiel en haut de l’appli\n• \`Supprimer annonce\` — Retirer le bandeau\n• \`Ajouter projet : Titre | Quartier | Coût\` — Publier un nouveau projet\n• \`Valider projet #1\` / \`Supprimer projet #3\` — Modérer les projets\n• \`Budget 2000000\` — Modifier le plafond du budget participatif\n• \`Titre : Nouveau nom\` / \`Couleur : bleu\` — Personnaliser l’en-tête\n• \`Annuler\` — Restaurer le dernier Snapshot\n• \`Déployer\` / \`Exporter\` — Télécharger \`index.html\` anonymisé & guide GitHub Pages`;
     }
     // 13. Fallback LLM externe optionnel ou réponse guidée
     else {
@@ -1177,11 +1493,11 @@
       if (llmReply) {
         reply.text = `🌐 **Copilote IA Connecté :**\n\n${llmReply}`;
       } else {
-        reply.text = `Je suis prêt à agir ! Essayez une commande directe ou utilisez un bouton ci-dessous :\n• \`diagnostic\` · \`autofix\` · \`Annonce : ...\` · \`Ajouter projet : ...\` · \`Budget 2000000\` · \`Déployer\`\n\n*(Vous pouvez aussi brancher une clé API IA optionnelle dans l’onglet **📦 Studio** pour des réponses génératives libres.)*`;
+        reply.text = `Je suis prêt à agir ! Essayez une commande directe ou utilisez un bouton ci-dessous :\n• \`Facture : ...\` · \`barèmes\` · \`diagnostic\` · \`autofix\` · \`Annonce : ...\` · \`Ajouter projet : ...\` · \`Déployer\``;
         reply.actions = [
+          { label: '🧾 Gérer les factures & barèmes', fn: "setAdminTab('baremes')" },
           { label: '🩺 Diagnostic complet', fn: "runAdminQuickCmd('diagnostic')" },
-          { label: '📋 Liste des commandes', fn: "runAdminQuickCmd('aide')" },
-          { label: '📦 Ouvrir le Studio', fn: "setAdminTab('studio')" }
+          { label: '📋 Liste des commandes', fn: "runAdminQuickCmd('aide')" }
         ];
       }
     }
@@ -1348,6 +1664,121 @@
   window.runAdminDiagRefresh = function () { runFullTechnicalDiagnostic(); renderAdminOverlay(); showToast('🩺 Diagnostic actualisé.'); };
   window.runAdminAutoFixClick = function () { const r = autoFixDiagnosticIssues(); showToast(r.fixed.length ? `🔧 ${r.fixed.length} correctif(s) appliqué(s) !` : '✅ Tout est déjà sain !'); };
 
+  window.adminAddInvoiceForm = function (e) {
+    e.preventDefault();
+    const category = document.getElementById('invCategory').value;
+    const label = document.getElementById('invLabel').value.trim();
+    const supplier = document.getElementById('invSupplier').value.trim();
+    const amount = document.getElementById('invAmount').value;
+    const qty = document.getElementById('invQty').value || 1;
+    const year = document.getElementById('invYear').value || CURRENT_CALIBRATION_YEAR;
+    const res = addSupplierInvoice({ category, label, supplier, amount, qty, year }, false);
+    if (!res.ok) { showToast(`❌ ${res.error}`); return; }
+    renderAdminOverlay();
+    showToast(`🧾 Facture intégrée → barème « ${BAREME_SHORT_LABELS[category]} » : ${formatEuro(res.cal.calibratedCost)}`);
+  };
+
+  window.toggleInvoiceExcluded = function (id) {
+    const inv = (adminStore.invoiceHistory || []).find(x => x.id === id);
+    if (!inv) return;
+    inv.excluded = !inv.excluded;
+    applyCalibratedBaremeToRuntime();
+    renderAdminOverlay();
+    showToast(inv.excluded ? 'Facture exclue du calcul du barème.' : 'Facture réintégrée au calcul.');
+  };
+
+  window.deleteSupplierInvoice = function (id) {
+    createSnapshot('Avant suppression facture');
+    adminStore.invoiceHistory = (adminStore.invoiceHistory || []).filter(x => x.id !== id);
+    applyCalibratedBaremeToRuntime();
+    recordAudit('Facture supprimée (confidentiel)', 'Barèmes recalculés');
+    renderAdminOverlay();
+    showToast('🗑️ Facture supprimée et barèmes recalculés.');
+  };
+
+  window.clearAllInvoices = function () {
+    createSnapshot('Avant purge factures');
+    adminStore.invoiceHistory = [];
+    adminStore.calibratedBareme = {};
+    applyCalibratedBaremeToRuntime();
+    recordAudit('Barèmes réinitialisés', 'Retour aux barèmes standards');
+    renderAdminOverlay();
+    showToast('↺ Barèmes remis aux valeurs standards.');
+  };
+
+  function loadDemoInvoices() {
+    createSnapshot('Avant chargement factures démo');
+    const demos = [
+      { category: 'fontaine', label: 'Pose fontaine potable inox + raccordement', supplier: 'HydroGard TP (conf.)', amount: 18400, qty: 1, year: 2025 },
+      { category: 'fontaine', label: 'Point fraîcheur pierre de Lens — Centre', supplier: 'Fontainerie Occitane (conf.)', amount: 17200, qty: 1, year: 2026 },
+      { category: 'banc', label: 'Lot 4 bancs bois/pierre PMR', supplier: 'Mobilier Sud (conf.)', amount: 10800, qty: 1, year: 2025 },
+      { category: 'arbre', label: 'Plantation 12 arbres méditerranéens + fosses', supplier: 'Pépinières Garrigue (conf.)', amount: 52500, qty: 1, year: 2025 }
+    ];
+    demos.forEach(d => addSupplierInvoice(d, true));
+    applyCalibratedBaremeToRuntime();
+    renderAdminOverlay();
+    showToast('🧾 4 factures démo intégrées (barèmes recalibrés) !');
+  }
+  window.loadDemoInvoices = loadDemoInvoices;
+
+  window.downloadInvoiceCsvTemplate = function () {
+    const csv = [
+      'categorie;libelle;fournisseur;montant_ttc;quantite;annee',
+      'fontaine;Fontaine eau potable Halles;Entreprise Exemple TP;18400;1;2025',
+      'banc;Lot bancs pierre de Lens;Mobilier Sud;10200;1;2026',
+      'arbre;Plantation micro-foret 15 arbres;Pepiniere Gard;51000;1;2025',
+      'ombriere;Voiles ombrage biosources;Structures Sud;72000;1;2026'
+    ].join('\n');
+    downloadTextFile('modele-factures-nimes-confidentiel.csv', csv, 'text/csv;charset=utf-8');
+    showToast('📄 Modèle CSV téléchargé !');
+  };
+
+  window.adminImportInvoicesFile = function (input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const content = String(reader.result || '').trim();
+      let imported = 0;
+      createSnapshot('Avant import lot factures');
+      try {
+        if (file.name.toLowerCase().endsWith('.json')) {
+          const arr = JSON.parse(content);
+          (Array.isArray(arr) ? arr : [arr]).forEach(row => {
+            const r = addSupplierInvoice({
+              category: row.category || row.categorie,
+              label: row.label || row.libelle,
+              supplier: row.supplier || row.fournisseur,
+              amount: row.amount || row.montant || row.montant_ttc,
+              qty: row.qty || row.quantite || 1,
+              year: row.year || row.annee || CURRENT_CALIBRATION_YEAR
+            }, true);
+            if (r.ok) imported++;
+          });
+        } else {
+          const lines = content.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          lines.forEach((line, idx) => {
+            if (idx === 0 && /montant|categorie|fournisseur/i.test(line)) return;
+            const sep = line.includes(';') ? ';' : ',';
+            const cols = line.split(sep).map(c => c.trim().replace(/^"|"$/g, ''));
+            if (cols.length >= 2) {
+              const r = cols.length >= 4
+                ? addSupplierInvoice({ category: cols[0], label: cols[1], supplier: cols[2], amount: cols[3], qty: cols[4] || 1, year: cols[5] || CURRENT_CALIBRATION_YEAR }, true)
+                : addSupplierInvoice({ label: cols[0], amount: cols[1], year: cols[2] || CURRENT_CALIBRATION_YEAR }, true);
+              if (r.ok) imported++;
+            }
+          });
+        }
+        applyCalibratedBaremeToRuntime();
+        renderAdminOverlay();
+        showToast(imported > 0 ? `🧾 ${imported} facture(s) intégrée(s) — barèmes recalibrés !` : '❌ Aucune facture valide détectée.');
+      } catch (err) {
+        showToast('❌ Format de fichier non reconnu (utilisez CSV ou JSON).');
+      }
+    };
+    reader.readAsText(file);
+  };
+
   function renderAdminOverlay() {
     const box = document.getElementById('adminDialog');
     if (!box) return;
@@ -1412,18 +1843,112 @@
 
       tabBody = `
         <div class="px-3 py-2 bg-white border-b border-slate-200 flex gap-1.5 overflow-x-auto pill-scroll shrink-0">
+          <button type="button" onclick="prefillAdminPrompt('Facture : Fontaine potable Halles | 18400 | 2025 | fontaine')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 whitespace-nowrap cursor-pointer">🧾 Facture</button>
+          <button type="button" onclick="runAdminQuickCmd('baremes')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap cursor-pointer">📊 Barèmes</button>
           <button type="button" onclick="runAdminQuickCmd('diagnostic')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap cursor-pointer">🩺 Diagnostic</button>
           <button type="button" onclick="runAdminQuickCmd('autofix')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap cursor-pointer">🔧 Auto-réparer</button>
           <button type="button" onclick="prefillAdminPrompt('Annonce : ')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200 whitespace-nowrap cursor-pointer">📢 Annonce</button>
-          <button type="button" onclick="prefillAdminPrompt('Ajouter projet : Nouveau parc ombragé | Pissevin | 60 000 €')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-800 border border-rose-200 whitespace-nowrap cursor-pointer">➕ Ajouter projet</button>
           <button type="button" onclick="runAdminQuickCmd('deployer')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-300 whitespace-nowrap cursor-pointer">🚀 Déployer</button>
-          <button type="button" onclick="runAdminQuickCmd('aide')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-300 whitespace-nowrap cursor-pointer">📋 Commandes</button>
         </div>
         <div id="adminMessagesBox" class="flex-1 overflow-y-auto p-3 space-y-2.5 text-xs bg-slate-50">${msgsHtml}</div>
         <form onsubmit="sendAdminChatForm(event)" class="p-2.5 bg-white border-t border-slate-200 flex gap-1.5 shrink-0">
-          <input id="adminChatInput" type="text" required placeholder="Ex : diagnostic, Annonce : ..., Budget 2000000, Ajouter projet : ..." class="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-slate-900" />
+          <input id="adminChatInput" type="text" required placeholder="Ex : Facture : Fontaine | 18400 | 2025, barèmes, diagnostic..." class="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-slate-900" />
           <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shrink-0 cursor-pointer">Envoyer</button>
         </form>
+      `;
+    } else if (adminActiveTab === 'baremes') {
+      const invoices = adminStore.invoiceHistory || [];
+      const cal = adminStore.calibratedBareme || {};
+      const calCount = Object.keys(cal).length;
+
+      tabBody = `
+        <div class="flex-1 overflow-y-auto p-3.5 space-y-3 text-xs bg-slate-50">
+          <!-- Garantie Confidentialité -->
+          <div class="bg-slate-900 text-white rounded-2xl p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-extrabold uppercase text-emerald-300">🔒 Coffre Privé · Secret des affaires respecté</span>
+              <span class="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-bold">${invoices.length} facture(s)</span>
+            </div>
+            <p class="text-[11px] text-slate-200 leading-relaxed">
+              Les factures saisies ici ne sont <strong>jamais affichées aux citoyens</strong> ni exportées dans <code>index.html</code>. Seuls les <strong>barèmes agrégés anonymisés</strong> (actualisés +2,5 %/an BTP) sont utilisés par Néma.
+            </p>
+          </div>
+
+          <!-- Ajouter une facture fournisseur -->
+          <form onsubmit="adminAddInvoiceForm(event)" class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-slate-900">➕ Intégrer une facture fournisseur</span>
+              <button type="button" onclick="loadDemoInvoices()" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-bold cursor-pointer">✨ 4 factures démo</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="invCategory" class="bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs">
+                ${BASE_BAREME_SNAPSHOT.map(cat => `<option value="${cat.key}">${cat.shortLabel}</option>`).join('')}
+              </select>
+              <input id="invAmount" type="number" min="500" step="100" required placeholder="Montant TTC (€)" class="bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
+            </div>
+            <input id="invLabel" type="text" required placeholder="Objet interne (ex : Pose fontaine inox Halles)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
+            <div class="grid grid-cols-3 gap-2">
+              <input id="invSupplier" type="text" placeholder="Fournisseur (privé)" class="bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
+              <input id="invQty" type="number" min="1" value="1" title="Quantité de projets/lots" placeholder="Qté" class="bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
+              <input id="invYear" type="number" min="2018" max="2026" value="2025" title="Année de facture" placeholder="Année" class="bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
+            </div>
+            <div class="flex flex-wrap gap-2 items-center">
+              <button type="submit" class="flex-1 py-2 rounded-xl bg-slate-900 text-white font-bold cursor-pointer">Intégrer &amp; Recalibrer</button>
+              <label class="px-3 py-2 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 font-bold cursor-pointer">📥 CSV/JSON<input type="file" accept=".csv,.json,.txt" onchange="adminImportInvoicesFile(this)" class="hidden" /></label>
+              <button type="button" onclick="downloadInvoiceCsvTemplate()" class="px-2.5 py-2 rounded-xl bg-slate-100 text-slate-800 font-bold cursor-pointer" title="Modèle CSV">📄</button>
+            </div>
+          </form>
+
+          <!-- Tableau Avant / Après des barèmes publics -->
+          <div class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-900">📊 Barèmes publics recalibrés (${calCount}/${BASE_BAREME_SNAPSHOT.length})</span>
+              ${invoices.length || calCount ? '<button type="button" onclick="clearAllInvoices()" class="text-[11px] font-bold text-red-700 hover:underline cursor-pointer">↺ Standards</button>' : ''}
+            </div>
+            <div class="space-y-1.5">
+              ${BASE_BAREME_SNAPSHOT.map(cat => {
+                const c = cal[cat.key];
+                const sign = c ? (c.deltaPct >= 0 ? `+${c.deltaPct}%` : `${c.deltaPct}%`) : '';
+                return `
+                  <div class="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg border ${c ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200'}">
+                    <div class="min-w-0">
+                      <div class="font-semibold text-slate-900 truncate">${cat.shortLabel}</div>
+                      <div class="text-[10px] text-slate-600">${c ? `${c.confidence} · fourchette ±${Math.round(c.marginPct * 100)}%` : 'Barème standard (±15%)'}</div>
+                    </div>
+                    <div class="text-right shrink-0 tabular-nums">
+                      ${c ? `<div class="font-extrabold text-emerald-800">${formatEuro(c.calibratedCost)}</div><div class="text-[10px] text-slate-500">Base ${formatEuro(cat.baseCost)} (${sign})</div>` : `<div class="font-bold text-slate-700">${formatEuro(cat.baseCost)}</div>`}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Historique privé des factures (uniquement visible ici) -->
+          <div class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2">
+            <div class="font-bold text-slate-900">🗂️ Historique privé des factures (${invoices.length})</div>
+            ${invoices.length ? invoices.map(inv => `
+              <div class="p-2.5 rounded-xl border ${inv.excluded ? 'bg-slate-100 border-slate-200 opacity-60' : inv.isOutlier ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-200'} space-y-1">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-bold text-slate-900 truncate">${escapeHtml(inv.label)}</div>
+                    <div class="text-[10px] text-slate-600">${BAREME_SHORT_LABELS[inv.category]} · ${escapeHtml(inv.supplier)} · ${inv.year}${inv.qty > 1 ? ` · Qté ${inv.qty}` : ''}</div>
+                  </div>
+                  <strong class="tabular-nums text-slate-900 shrink-0">${formatEuro(inv.amount)}</strong>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <span class="text-[10px] ${inv.isOutlier ? 'font-bold text-amber-800' : 'text-slate-500'}">
+                    ${inv.isOutlier ? '⚠️ Écart atypique (pondération réduite)' : `Actualisé 2026 : ${formatEuro(inv.adjustedUnit || inv.amount)}`}
+                  </span>
+                  <div class="flex gap-1.5">
+                    <button type="button" onclick="toggleInvoiceExcluded('${inv.id}')" class="px-2 py-0.5 rounded bg-white border border-slate-300 text-[10px] font-bold cursor-pointer">${inv.excluded ? 'Réinclure' : 'Exclure'}</button>
+                    <button type="button" onclick="deleteSupplierInvoice('${inv.id}')" class="px-2 py-0.5 rounded bg-red-50 text-red-700 text-[10px] font-bold cursor-pointer">✕</button>
+                  </div>
+                </div>
+              </div>
+            `).join('') : '<p class="text-slate-500 italic">Aucune facture enregistrée. Ajoutez-en une ci-dessus, importez un CSV, ou cliquez sur « ✨ 4 factures démo ».</p>'}
+          </div>
+        </div>
       `;
     } else if (adminActiveTab === 'diag') {
       tabBody = `
@@ -1496,10 +2021,10 @@
           <!-- Publication autonome & Sauvegardes -->
           <div class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2.5">
             <div class="font-bold text-slate-900">📦 Déploiement Autonome &amp; Sauvegarde</div>
-            <p class="text-[11px] text-slate-600">Exportez <code>index.html</code> avec vos modifications intégrées, puis déposez-le sur GitHub pour publier pour tous les citoyens.</p>
+            <p class="text-[11px] text-slate-600">L’export <code>index.html</code> embarque les barèmes calibrés anonymisés (<strong>0 facture fournisseur incluse</strong>), prêt à déposer sur GitHub Pages.</p>
             <div class="grid grid-cols-2 gap-2">
               <button type="button" onclick="exportReadyHtmlForGithub()" class="py-2 px-2.5 rounded-xl bg-slate-900 text-white font-bold cursor-pointer">📦 Exporter index.html</button>
-              <button type="button" onclick="exportAdminConfigJson()" class="py-2 px-2.5 rounded-xl bg-slate-100 text-slate-900 font-bold cursor-pointer">💾 Exporter JSON</button>
+              <button type="button" onclick="exportAdminConfigJson()" class="py-2 px-2.5 rounded-xl bg-slate-100 text-slate-900 font-bold cursor-pointer">💾 Backup Privé JSON</button>
             </div>
             <div class="flex flex-wrap gap-2 items-center justify-between pt-1">
               <label class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-800 font-bold cursor-pointer">📥 Importer JSON<input type="file" accept=".json" onchange="adminImportConfigJson(this)" class="hidden" /></label>
@@ -1537,7 +2062,7 @@
           <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-base shrink-0">🛠️</div>
           <div class="min-w-0">
             <div class="font-roman font-bold text-sm leading-tight truncate">Néma Support Pro</div>
-            <div class="text-[10px] text-slate-300 truncate">Copilote Admin · Auto-Fix · Déploiement</div>
+            <div class="text-[10px] text-slate-300 truncate">Copilote Admin · Barèmes · Auto-Fix</div>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -1546,10 +2071,11 @@
           <button type="button" onclick="closeAdminOverlay()" aria-label="Fermer" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer">✕</button>
         </div>
       </div>
-      <div class="grid grid-cols-3 gap-1 p-1.5 bg-slate-900 shrink-0">
-        <button type="button" onclick="setAdminTab('chat')" class="py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${adminActiveTab === 'chat' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:bg-white/10'}">💬 Copilote</button>
-        <button type="button" onclick="setAdminTab('diag')" class="py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${adminActiveTab === 'diag' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:bg-white/10'}">🩺 Diagnostic</button>
-        <button type="button" onclick="setAdminTab('studio')" class="py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${adminActiveTab === 'studio' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:bg-white/10'}">📦 Studio</button>
+      <div class="grid grid-cols-4 gap-1 p-1.5 bg-slate-900 shrink-0">
+        <button type="button" onclick="setAdminTab('chat')" class="py-1.5 rounded-lg text-[10.5px] font-bold cursor-pointer ${adminActiveTab === 'chat' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:bg-white/10'}">💬 Copilote</button>
+        <button type="button" onclick="setAdminTab('baremes')" class="py-1.5 rounded-lg text-[10.5px] font-bold cursor-pointer ${adminActiveTab === 'baremes' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:bg-white/10'}">🧾 Barèmes</button>
+        <button type="button" onclick="setAdminTab('diag')" class="py-1.5 rounded-lg text-[10.5px] font-bold cursor-pointer ${adminActiveTab === 'diag' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:bg-white/10'}">🩺 Diag</button>
+        <button type="button" onclick="setAdminTab('studio')" class="py-1.5 rounded-lg text-[10.5px] font-bold cursor-pointer ${adminActiveTab === 'studio' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:bg-white/10'}">📦 Studio</button>
       </div>
       ${tabBody}
     `;
