@@ -329,10 +329,120 @@
     return { ok: true, inv, cal };
   }
 
-  // Surcharge de l'estimateur citoyen pour exploiter les barèmes calibrés (SANS JAMAIS exposer les factures)
+  // Référentiel de dernier recours (hors barème/historique) :
+  // Toujours calé sur le MEILLEUR RAPPORT QUALITÉ-PRIX DURABLE (ni low-cost jetable, ni luxe)
+  // avec priorité systématique aux matériaux écologiques & locaux lorsqu'ils existent.
+  const ECO_MARKET_BENCHMARKS = [
+    {
+      keywords: ['boite a livres', 'boîte à livres', 'boite a lire', 'kiosque a livres', 'micro bibliotheque'],
+      label: 'Boîte à livres citoyenne (bois local PEFC/FSC, toiture zinc/tuile durable)',
+      lowCost: 650, qualityPriceCost: 1800, premiumCost: 4200,
+      ecoMaterials: 'Châtaignier ou pin certifié PEFC/FSC non traité chimiquement, quincaillerie inox recyclé, lasure biosourcée sans COV.',
+      comp: 'Ville de Nîmes',
+      check: 'Vérifier la visibilité piétonne, la protection contre la pluie et un habitant référent.'
+    },
+    {
+      keywords: ['eclairage', 'éclairage', 'lampadaire', 'led', 'lumiere', 'lumière', 'reverbere', 'réverbère'],
+      label: 'Éclairage public LED solaire à détection (trame noire biodiversité)',
+      lowCost: 1400, qualityPriceCost: 3400, premiumCost: 7500,
+      ecoMaterials: 'Mât aluminium recyclé, LED ambrée < 2700K respectueuse de la faune nocturne, panneau solaire + batterie LiFePO4 longue durée.',
+      comp: 'Ville de Nîmes',
+      check: 'Adapter la température de couleur pour préserver la biodiversité nocturne (trame noire).'
+    },
+    {
+      keywords: ['panneau solaire', 'photovoltaique', 'photovoltaïque', 'solaire', 'autoconsommation'],
+      label: 'Installation photovoltaïque / autoconsommation (toiture ou petite ombrière ~9 kWc)',
+      lowCost: 14000, qualityPriceCost: 24000, premiumCost: 45000,
+      ecoMaterials: 'Panneaux bas-carbone (bilan carbone certifié < 550 kg CO₂/kWc), structure aluminium/acier recyclé, filière recyclage SOREN.',
+      comp: 'Ville de Nîmes + Nîmes Métropole',
+      check: 'Consulter le cadastre solaire de Nîmes Métropole et la capacité de raccordement Enedis.'
+    },
+    {
+      keywords: ['toilette', 'toilettes', 'sanitaire', 'sanitaires', 'wc'],
+      label: 'Sanitaire public écologique PMR (toilettes sèches ou basse conso autonome)',
+      lowCost: 16000, qualityPriceCost: 38000, premiumCost: 85000,
+      ecoMaterials: 'Ossature bois français certifié PEFC, séparation/compostage ou chasse hydro-économe, éclairage solaire autonome.',
+      comp: 'Ville de Nîmes',
+      check: 'Prévoir la filière d’entretien/vidange et l’accessibilité PMR complète.'
+    },
+    {
+      keywords: ['serre', 'potager', 'jardin partage', 'jardin partagé', 'verger', 'permaculture', 'ruche'],
+      label: 'Jardin partagé / verger urbain ou serre pédagogique équipée',
+      lowCost: 4500, qualityPriceCost: 14500, premiumCost: 35000,
+      ecoMaterials: 'Bois non traité local (douglas/châtaignier), récupérateur d’eau de pluie, paillage broyat végétal communal, essences rustiques méditerranéennes.',
+      comp: 'Ville de Nîmes',
+      check: 'Analyse de sol préalable, point d’eau et convention avec un collectif d’habitants.'
+    },
+    {
+      keywords: ['toiture vegetalis', 'toit vegetal', 'mur vegetal', 'facade vegetalis'],
+      label: 'Végétalisation de façade ou toiture extensive adaptée au climat gardois',
+      lowCost: 9000, qualityPriceCost: 24000, premiumCost: 58000,
+      ecoMaterials: 'Substrat minéral léger recyclé (pouzzolane/brique concassée), plantes succulentes méditerranéennes sobres en eau, câbles inox.',
+      comp: 'Ville de Nîmes',
+      check: 'Étude de portance structurelle et choix d’espèces résistantes à la sécheresse estivale.'
+    },
+    {
+      keywords: ['abri velo', 'abri vélo', 'arceau', 'arceaux', 'consigne velo', 'parking velo'],
+      label: 'Abri vélos sécurisé (10–16 places) bois local & acier recyclé',
+      lowCost: 5500, qualityPriceCost: 16500, premiumCost: 38000,
+      ecoMaterials: 'Structure acier galvanisé recyclé + bardage bois PEFC local, toiture prête pour végétalisation ou micro-solaire.',
+      comp: 'Nîmes Métropole',
+      check: 'Implanter près d’un arrêt Tango, d’une école ou d’un équipement public.'
+    },
+    {
+      keywords: ['nichoir', 'hotel a insectes', 'hôtel à insectes', 'biodiversite', 'biodiversité', 'mare', 'refuge lpo'],
+      label: 'Aménagement biodiversité (nichoirs, haies sèches, mare ou corridor écologique)',
+      lowCost: 1500, qualityPriceCost: 5500, premiumCost: 15000,
+      ecoMaterials: 'Bois brut non traité issu de coupes locales, pierre sèche gardoise, essences locales labellisées Végétal Local.',
+      comp: 'Ville de Nîmes',
+      check: 'Associer une association naturaliste locale (ex. LPO / Garrigue) et les écoles voisines.'
+    },
+    {
+      keywords: ['cinema', 'cinéma', 'scene', 'scène', 'kiosque', 'theatre', 'théâtre', 'concert', 'sonorisation'],
+      label: 'Kiosque culturel / scène acoustique de quartier ou équipement plein air',
+      lowCost: 12000, qualityPriceCost: 36000, premiumCost: 90000,
+      ecoMaterials: 'Charpente bois certifié PEFC/FSC local, fondations légères réversibles (pieux vissés sans béton lourd), LED basse conso.',
+      comp: 'Ville de Nîmes',
+      check: 'Respect de la réglementation acoustique riverains et accessibilité PMR.'
+    },
+    {
+      keywords: ['passage pieton', 'passage piéton', 'ralentisseur', 'dos d ane', 'dos d’âne', 'zone 30', 'securisation ecole', 'rue scolaire'],
+      label: 'Sécurisation piétonne / rue scolaire apaisée (signalétique + aménagements)',
+      lowCost: 8000, qualityPriceCost: 26000, premiumCost: 65000,
+      ecoMaterials: 'Peinture routière biosourcée sans solvants, revêtement clair anti-chaleur (fort albédo), potelets bois/acier recyclé, bacs plantés.',
+      comp: 'Ville de Nîmes',
+      check: 'Validation voirie, accès pompiers/secours et concertation avec les parents d’élèves.'
+    },
+    {
+      keywords: ['borne de recharge', 'recharge electrique', 'borne electrique', 'autopartage'],
+      label: 'Point de recharge véhicule électrique ou station d’autopartage',
+      lowCost: 9000, qualityPriceCost: 21000, premiumCost: 48000,
+      ecoMaterials: 'Borne fabriquée en Europe réparable (pièces détachées garanties 10 ans), alimentation électricité renouvelable certifiée.',
+      comp: 'Nîmes Métropole',
+      check: 'Coordination avec le syndicat d’énergie (SMEG / Révéo) et puissance réseau disponible.'
+    }
+  ];
+
+  function extractIdeaQuantity(text) {
+    const m = String(text || '').match(/\b([2-9]|1[0-5])\s+(bo[îi]tes?|lampadaires?|arceaux?|bancs?|fontaines?|toilettes?|sanitaires?|nichoirs?|abris?|bornes?|passages?)/i);
+    return m ? Number(m[1]) : 1;
+  }
+
+  function buildEcoPriceSearchLinks(cleanIdea) {
+    const q = encodeURIComponent(`${cleanIdea} prix fourniture pose collectivité matériaux écologiques`);
+    return [
+      { label: 'Recherche prix & éco-matériaux', url: `https://www.google.com/search?q=${q}` },
+      { label: 'ADEME — Achats durables', url: 'https://agirpourlatransition.ademe.fr/collectivites/' },
+      { label: 'UGAP — Référentiel public', url: 'https://www.ugap.fr/' }
+    ];
+  }
+
+  // Surcharge de l'estimateur citoyen (Hiérarchie : 1. Barème calibré factures -> 2. Barème standard -> 3. Dernier recours Qualité-Prix & Éco-matériaux)
   window.estimateBudgetAndFeasibility = function (title, desc, theme, territoryKey) {
     applyCalibratedBaremeToRuntime();
-    const text = `${title || ''} ${desc || ''} ${theme || ''}`.toLowerCase();
+    const rawCombined = `${title || ''} ${desc || ''} ${theme || ''}`;
+    const text = rawCombined.toLowerCase();
+    const normText = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     const matched = BUDGET_BAREME.filter(b => b.keywords.some(k => text.includes(k)));
 
     const breakdown = [];
@@ -341,6 +451,10 @@
     const checks = [];
     let calibratedMatches = 0;
     let bestMargin = 0.15;
+    let sourceTier = 'bareme'; // 'calibrated' | 'bareme' | 'eco_search' | 'eco_generic'
+    let ecoMaterials = [];
+    let pricePositioning = '';
+    let searchLinks = [];
 
     if (matched.length > 0) {
       matched.slice(0, 3).forEach(m => {
@@ -353,24 +467,55 @@
           bestMargin = Math.min(bestMargin, m._marginPct || 0.11);
         }
       });
+      sourceTier = calibratedMatches > 0 ? 'calibrated' : 'bareme';
     } else {
-      const fallbackMap = {
-        'Eau & Fraîcheur': { cat: 'arbre', label: 'Aménagement fraîcheur / végétalisation de secteur', cost: 45000, comp: 'Ville de Nîmes', check: 'Préciser l’emplacement exact et l’accès à l’eau.' },
-        'Mobilité': { cat: 'velo', label: 'Aménagement mobilité douce & signalétique', cost: 120000, comp: 'Nîmes Métropole', check: 'Vérifier l’emprise voirie et la coordination Tango.' },
-        'Solidarité & Communs': { cat: 'local', label: 'Équipement collectif / lieu de quartier', cost: 95000, comp: 'Ville de Nîmes', check: 'Identifier les associations partenaires pour la gestion.' },
-        'Culture & Patrimoine': { cat: 'banc', label: 'Installation culturelle / valorisation locale', cost: 35000, comp: 'Ville de Nîmes', check: 'Respect des règles patrimoniales et accessibilité PMR.' }
-      };
-      const fb = fallbackMap[theme] || fallbackMap['Eau & Fraîcheur'];
-      const calFb = (adminStore.calibratedBareme || {})[fb.cat];
-      const useCost = calFb ? calFb.calibratedCost : fb.cost;
-      if (calFb) { calibratedMatches++; bestMargin = Math.min(bestMargin, calFb.marginPct || 0.11); }
-      breakdown.push({ label: fb.label, cost: useCost });
-      total = useCost;
-      comps.add(fb.comp);
-      checks.push(fb.check);
+      // DERNIER RECOURS : Recherche dans le référentiel marché durable (Meilleur rapport Qualité-Prix + Matériaux écologiques)
+      const ecoMatches = ECO_MARKET_BENCHMARKS.filter(item =>
+        item.keywords.some(k => normText.includes(k.normalize('NFD').replace(/[\u0300-\u036f]/g, '')))
+      );
+      const qty = extractIdeaQuantity(rawCombined);
+
+      if (ecoMatches.length > 0) {
+        sourceTier = 'eco_search';
+        bestMargin = 0.16;
+        ecoMatches.slice(0, 2).forEach(em => {
+          const itemQty = ecoMatches.length === 1 ? qty : 1;
+          // Remise légère de volume si quantité > 1 tout en restant en milieu de gamme durable
+          const unit = itemQty > 1 ? Math.round(em.qualityPriceCost * 0.92) : em.qualityPriceCost;
+          const lineCost = Math.round((unit * itemQty) / 100) * 100;
+          breakdown.push({
+            label: `${itemQty > 1 ? `${itemQty} × ` : ''}${em.label}`,
+            cost: lineCost
+          });
+          total += lineCost;
+          comps.add(em.comp);
+          checks.push(em.check);
+          ecoMaterials.push(em.ecoMaterials);
+          pricePositioning = `Gamme retenue : **Meilleur rapport qualité-prix durable** (${formatEuro(em.qualityPriceCost)} — évite le low-cost fragile ~${formatEuro(em.lowCost)} et le surcoût haut de gamme ~${formatEuro(em.premiumCost)}).`;
+        });
+        searchLinks = buildEcoPriceSearchLinks(title || desc || 'aménagement écologique');
+      } else {
+        // Dernier recours ultime : aucun poste connu -> estimation prudente Qualité-Prix Durable + recherche de prix éco-matériaux
+        sourceTier = 'eco_generic';
+        bestMargin = 0.2;
+        const fallbackMap = {
+          'Eau & Fraîcheur': { label: 'Aménagement fraîcheur éco-conçu (gamme qualité-prix durable)', cost: 38000, comp: 'Ville de Nîmes', eco: 'Essences méditerranéennes locales (Végétal Local), pierre sèche du Gard, sols perméables bas-carbone.' },
+          'Mobilité': { label: 'Aménagement mobilité douce durable (gamme qualité-prix)', cost: 65000, comp: 'Nîmes Métropole', eco: 'Acier/aluminium recyclé, bois certifié PEFC, marquage biosourcé sans solvants.' },
+          'Solidarité & Communs': { label: 'Équipement collectif durable (gamme qualité-prix)', cost: 48000, comp: 'Ville de Nîmes', eco: 'Mobilier de réemploi / économie circulaire, bois français certifié PEFC, peinture sans COV.' },
+          'Culture & Patrimoine': { label: 'Installation culturelle durable (gamme qualité-prix)', cost: 26000, comp: 'Ville de Nîmes', eco: 'Bois local PEFC/FSC, pierre locale, éclairage LED basse consommation réparable.' }
+        };
+        const fb = fallbackMap[theme] || { label: 'Équipement / aménagement citoyen (gamme qualité-prix durable)', cost: 28000, comp: 'Ville de Nîmes', eco: 'Privilégier le réemploi, le bois certifié PEFC/FSC local, la pierre locale ou les matériaux biosourcés et réparables.' };
+        breakdown.push({ label: fb.label, cost: fb.cost });
+        total = fb.cost;
+        comps.add(fb.comp);
+        ecoMaterials.push(fb.eco);
+        pricePositioning = 'Hors historique de factures : positionnement automatique sur le **meilleur rapport qualité-prix durable** (ni entrée de gamme jetable, ni surcoût prestige).';
+        checks.push('Demander 3 devis comparatifs (critères : durabilité, réparabilité et matériaux écologiques locaux).');
+        searchLinks = buildEcoPriceSearchLinks(title || desc || 'équipement public écologique');
+      }
     }
 
-    const studies = Math.round((total * 0.12) / 1000) * 1000;
+    const studies = Math.round((total * 0.12) / 100) * 100;
     breakdown.push({ label: 'Études techniques, sécurité & pose (~12%)', cost: studies });
     total += studies;
 
@@ -392,14 +537,24 @@
       feasibility = { level: 'Moyenne (faisable avec ajustements techniques)', color: '#9A6512', bg: '#FCF6E8', border: '#EFE0B9' };
     }
 
-    const margin = calibratedMatches > 0 ? bestMargin : 0.15;
-    const lowEst = Math.round((total * (1 - margin)) / 1000) * 1000;
-    const highEst = Math.round((total * (1 + margin)) / 1000) * 1000;
+    const margin = sourceTier === 'calibrated' ? bestMargin : (sourceTier === 'bareme' ? 0.15 : bestMargin);
+    const roundStep = total >= 10000 ? 1000 : 100;
+    const lowEst = Math.max(500, Math.round((total * (1 - margin)) / roundStep) * roundStep);
+    const highEst = Math.round((total * (1 + margin)) / roundStep) * roundStep;
     const competence = comps.size > 1 ? 'Ville de Nîmes + Nîmes Métropole' : [...comps][0];
 
-    if (calibratedMatches > 0) {
-      checks.push('Estimation affinée automatiquement d’après le barème municipal actualisé (données agrégées anonymisées — précision renforcée).');
+    if (sourceTier === 'calibrated') {
+      checks.push('Barème municipal actualisé (données agrégées anonymisées — précision renforcée).');
+    } else if (sourceTier === 'eco_search' || sourceTier === 'eco_generic') {
+      checks.unshift(`🌿 Matériaux écologiques prioritaires : ${ecoMaterials[0]}`);
     }
+
+    const sourceLabels = {
+      calibrated: 'Barème municipal actualisé (données agrégées anonymisées)',
+      bareme: 'Barème municipal de référence',
+      eco_search: 'Recherche prix marché — Meilleur rapport qualité-prix & matériaux écologiques',
+      eco_generic: 'Estimation de dernier recours — Gamme qualité-prix durable & éco-matériaux'
+    };
 
     return {
       estimatedTotal: total,
@@ -410,7 +565,12 @@
       feasibility,
       breakdown,
       checks: checks.slice(0, 3),
-      isCalibrated: calibratedMatches > 0,
+      isCalibrated: sourceTier === 'calibrated',
+      sourceTier,
+      sourceLabel: sourceLabels[sourceTier],
+      pricePositioning,
+      ecoMaterials,
+      searchLinks,
       marginPct: Math.round(margin * 100)
     };
   };
@@ -739,7 +899,7 @@
     try {
       const sysPrompt = mode === 'admin'
         ? 'Tu es Néma Support Pro, ingénieur support senior pour l’application citoyenne Nîmes en Commun. Réponds en français, de manière claire, fiable, structurée et actionnable.'
-        : 'Tu es Néma, assistante citoyenne fiable pour la ville de Nîmes et Nîmes Métropole. Réponds en français de façon concise, neutre, vérifiable et bienveillante.';
+        : 'Tu es Néma, assistante citoyenne fiable pour la ville de Nîmes et Nîmes Métropole. Réponds en français de façon concise, neutre, vérifiable et bienveillante. Pour toute estimation de coût sans donnée municipale, privilégie systématiquement le meilleur rapport qualité-prix durable (ni le moins cher jetable, ni le plus cher luxe) et priorise les matériaux écologiques et locaux disponibles.';
       const res = await fetch(cfg.endpoint, {
         method: 'POST',
         headers: {
@@ -819,20 +979,41 @@
       reply.text = cmdHit.text;
       reply.actions = cmdHit.actions || [];
     } else {
-      // 2. Estimation budget & faisabilité
-      const wantsEstimate = /(estime|estimation|combien coute|faisabilit|bareme|cout d un|prix d un)/.test(norm);
+      // 2. Estimation budget & faisabilité (Hiérarchie : 1. Barème calibré -> 2. Barème standard -> 3. Dernier recours Qualité-Prix & Éco-matériaux)
+      const wantsEstimate = /(estime|estimation|combien coute|combien pour|faisabilit|bareme|cout d |prix d |tarif d |chiffrer|chiffrage)/.test(norm);
       const explicitFix = /^(corrige|corriges|corriger|orthographe|reformule)\s*:?\s*/i.test(userText);
       const stripped = userText.replace(/^(corrige|corriges|corriger|orthographe|reformule)\s*:?\s*/i, '').trim();
       const check = correctFrenchText(stripped || userText);
 
       if (wantsEstimate) {
-        const cleanIdea = userText.replace(/.*?(estime[rz]?|faisabilité|combien coûte|combien coute)[^:]*:?\s*/i, '').trim() || userText;
+        const cleanIdea = userText.replace(/.*?(estime[rz]?|faisabilité|combien coûte|combien coute|combien pour|chiffrer|prix d['’]?une?|co[ûu]t d['’]?une?)[^:]*:?\s*/i, '').trim() || userText;
         const est = estimateBudgetAndFeasibility(cleanIdea, cleanIdea, '', norm.includes('ecusson') ? 'ecusson' : 'all');
         const lines = est.breakdown.map(b => `• ${b.label} : **${formatEuro(b.cost)}**`).join('\n');
         const checksTxt = est.checks.map(c => `• ${c}`).join('\n');
         const safeIdea = cleanIdea.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        reply.badge = '💶 Estimation indicative';
-        reply.text = `**Estimation indicative Néma (Barème municipal)**\n\n💶 **Fourchette estimée :** ${est.rangeLabel} (soit ~${formatEuro(est.estimatedTotal)})\n✅ **Faisabilité indicative :** ${est.feasibility.level}\n🏛️ **Compétence probable :** ${est.competence}\n\n**Détail indicatif :**\n${lines}\n\n**Points de vigilance à vérifier :**\n${checksTxt}\n\n*À titre indicatif : l’instruction et le chiffrage définitifs reviennent aux services techniques.*`;
+
+        const isEcoFallback = est.sourceTier === 'eco_search' || est.sourceTier === 'eco_generic';
+        reply.badge = est.sourceTier === 'calibrated'
+          ? '💶 Estimation calibrée (±' + est.marginPct + '%)'
+          : isEcoFallback
+            ? '🌿 Qualité-Prix & Éco-matériaux'
+            : '💶 Estimation indicative';
+
+        let extraSection = '';
+        if (est.pricePositioning) extraSection += `\n⚖️ ${est.pricePositioning}`;
+        if (est.ecoMaterials && est.ecoMaterials.length) {
+          extraSection += `\n🌿 **Matériaux écologiques privilégiés :** ${est.ecoMaterials[0]}`;
+        }
+
+        // Si dernier recours générique ET connecteur IA externe actif, enrichir par recherche LLM qualité-prix éco
+        let llmNote = '';
+        if (est.sourceTier === 'eco_generic') {
+          const llmEst = await tryOptionalExternalLlm(`Estime le prix réaliste en France (collectivité) pour : "${cleanIdea}". Retiens uniquement le meilleur rapport qualité-prix durable (ni le moins cher low-cost, ni le plus cher luxe) et priorise les matériaux écologiques locaux. Réponse courte en 4 lignes max.`, 'citizen');
+          if (llmEst) llmNote = `\n\n🌐 **Complément recherche marché :**\n${llmEst}`;
+        }
+
+        reply.text = `**Estimation Néma — ${est.sourceLabel}**\n\n💶 **Fourchette estimée :** ${est.rangeLabel} (soit ~${formatEuro(est.estimatedTotal)})\n✅ **Faisabilité indicative :** ${est.feasibility.level}\n🏛️ **Compétence probable :** ${est.competence}${extraSection}\n\n**Détail indicatif :**\n${lines}\n\n**Points de vigilance à vérifier :**\n${checksTxt}${llmNote}\n\n*À titre indicatif : l’instruction et le chiffrage définitifs reviennent aux services techniques.*`;
+        reply.sources = est.searchLinks && est.searchLinks.length ? est.searchLinks : [];
         reply.actions = [{ label: '➕ Appliquer dans le Studio d’Idées', fn: `aiApplyEstimateToStudio('${safeIdea}')` }];
       } else if (explicitFix || (check.changes.length >= 2 && !low.includes('?') && norm.length > 20 && !/(comment|ou |quel|quoi|pourquoi|quand)/.test(norm))) {
         const safeArg = check.corrected.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
