@@ -957,13 +957,13 @@
     },
     {
       id: 'app_signalement_15s',
-      badge: '⚡ Signalement par Néma',
+      badge: '⚡ Signalement 15s',
       exactPhrases: ['signalement 15s', 'signalement eclair', 'bouton signalement', 'signaler un probleme', 'envoyer une photo', 'signaler une fuite', 'signaler un nid de poule'],
       keywords: ['signalement', 'signaler', '15s', '15 secondes', 'eclair', 'photo', 'localisation', 'gps', 'nid de poule', 'fontaine cassee', 'trottoir', 'lampadaire', 'depot sauvage', 'arret tango', 'routage'],
-      title: 'Signaler un problème avec Néma (Photo, GPS ou Texte)',
-      answer: 'Je m’occupe de votre signalement **directement ici dans le tchat** ! Touchez le bouton ci-dessous (ou dites-moi simplement ce que vous voyez) :\n• Choisissez le motif + **📍 votre position GPS** et/ou une **📸 photo** *(même sans texte)* ;\n• Je route automatiquement vers la **Ville de Nîmes** ou **Nîmes Métropole** avec numéro de suivi immédiat.',
+      title: 'Signalement rapide (Photo, Localisation GPS ou Texte)',
+      answer: 'Touchez **⚡ Signaler** sur l’accueil ou ouvrez **Proposer → ⚡ Signalement 15s** (à côté d’*Idée Citoyenne*).\n\n1. Choisissez le motif (Fontaine, Voirie, Déchets, Arrêt Tango, Cadereau, Éclairage) : Néma route automatiquement vers **Ville de Nîmes** ou **Nîmes Métropole**.\n2. Ajoutez **📍 votre position GPS** et/ou une **📸 photo** *(le texte est facultatif)* puis validez !',
       actions: [
-        { label: '⚡ Démarrer un signalement ici →', fn: 'startAiSignalementFlow()' }
+        { label: '⚡ Ouvrir Signalement 15s →', fn: "nemaDeepNavigate({ tab: 'studio', subTab: 'signal', focusId: 'btnDetectGps', spotlightMsg: 'Signalement 15s prêt (Photo, GPS ou Texte)' })" }
       ]
     },
     {
@@ -2051,32 +2051,28 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse 
 
   window.startAiSignalementFlow = function (opts) {
     const o = opts || {};
-    openAiDrawer();
-    const cardId = 'sigcard-' + Date.now();
-    aiSignalDraft = {
-      activeCardId: cardId,
-      cat: o.cat || (typeof innov !== 'undefined' ? innov.signalCat : 'voirie') || 'voirie',
-      quarter: o.quarter || (typeof innov !== 'undefined' ? innov.signalQuarter : 'ecusson') || 'ecusson',
-      location: o.location || '',
-      coords: null,
-      text: o.text || '',
-      photo: null,
-      submittedId: null
-    };
-    const catInfo = typeof getSignalType === 'function' ? getSignalType(aiSignalDraft.cat) : { label: 'Problème', service: 'Ville de Nîmes' };
-    const intro = o.text
-      ? `Compris ! Je prépare votre signalement **${catInfo.label}** vers **${catInfo.service}**.\nAjoutez si vous le souhaitez votre **📍 position GPS** ou une **📸 photo**, puis validez en 1 clic :`
-      : `Je m’occupe de transmettre votre signalement au bon service (**Ville de Nîmes** ou **Nîmes Métropole**) !\n\nChoisissez le motif ci-dessous, puis ajoutez **📍 votre position** et/ou une **📸 photo** *(vous pouvez envoyer sans rien écrire)* :`;
-
-    state.aiMessages.push({
-      id: cardId,
-      role: 'ai',
-      type: 'signal_card',
-      badge: '⚡ Assistant Signalement · Néma',
-      text: intro,
-      hideFeedback: true
-    });
-    renderAiMessages();
+    if (typeof innov !== 'undefined') {
+      if (o.cat) innov.signalCat = o.cat;
+      if (o.quarter) innov.signalQuarter = o.quarter;
+      if (typeof o.location === 'string' && o.location) innov.signalLocation = o.location;
+      if (typeof o.text === 'string' && o.text) innov.signalText = o.text;
+      saveInnovStore();
+    }
+    if (o.text) {
+      const catInfo = typeof getSignalType === 'function' ? getSignalType(o.cat || 'voirie') : { label: 'Problème', service: 'Ville de Nîmes' };
+      state.aiMessages.push({
+        id: 'sigmsg-' + Date.now(),
+        role: 'ai',
+        badge: '⚡ Signalement pré-rempli',
+        text: `J’ai pré-rempli votre signalement **${catInfo.label}** (routé vers **${catInfo.service}**).\nTouchez le bouton ci-dessous pour ajouter **📍 GPS** ou **📸 photo** et envoyer en 1 clic :`,
+        actions: [
+          { label: '⚡ Ouvrir Signalement 15s pré-rempli →', fn: "nemaDeepNavigate({ tab: 'studio', subTab: 'signal', focusId: 'btnDetectGps', spotlightMsg: 'Signalement pré-rempli par Néma !' })" }
+        ]
+      });
+      renderAiMessages();
+      return;
+    }
+    nemaDeepNavigate({ tab: 'studio', subTab: 'signal', focusId: 'btnDetectGps', spotlightMsg: 'Signalement 15s prêt (Photo, GPS ou Texte)' });
   };
 
   window.aiSignalSetCat = function (cat) {
@@ -4620,8 +4616,8 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse 
             <button onclick="toggleOnlyMyAlerts()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${state.onlyMyAlertsFilter ? 'bg-[#1F5E3B] text-white border-[#1F5E3B]' : 'bg-white text-[#57534E] border-[#E4DCCE]'}">
               🔔 Mes alertes
             </button>
-            <button type="button" onclick="startAiSignalementFlow()" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#C41E3A] hover:bg-[#9B162D] text-white shadow-sm cursor-pointer">
-              ⚡ Signaler (IA)
+            <button type="button" onclick="openQuickSignalMode()" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#C41E3A] hover:bg-[#9B162D] text-white shadow-sm cursor-pointer">
+              ⚡ Signaler
             </button>
           </div>
           <span class="text-[11px] text-[#57534E] shrink-0">${filtered.length} projet${filtered.length > 1 ? 's' : ''}</span>
@@ -4701,7 +4697,7 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse 
     const modeSwitch = `
       <div class="flex gap-1.5 bg-white p-1 rounded-xl border border-[#E4DCCE] mb-3">
         <button type="button" onclick="setProposerMode('idea')" class="flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer ${innov.proposerMode === 'idea' ? 'bg-[#1C1917] text-white' : 'text-[#57534E]'}">💡 Idée Citoyenne</button>
-        <button type="button" onclick="startAiSignalementFlow()" class="flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer ${innov.proposerMode === 'signal' ? 'bg-[#C41E3A] text-white' : 'bg-[#FDF2F4] text-[#C41E3A]'}">⚡ Signaler avec Néma</button>
+        <button type="button" onclick="setProposerMode('signal')" class="flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer ${innov.proposerMode === 'signal' ? 'bg-[#C41E3A] text-white' : 'text-[#57534E]'}">⚡ Signalement 15s</button>
       </div>
     `;
 
@@ -4709,16 +4705,76 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse 
       return modeSwitch + origRenderStudio();
     }
 
+    const activeCat = getSignalType(innov.signalCat);
     const recentSignals = innov.quickSignals || [];
+
     return `
       ${modeSwitch}
       <section class="space-y-3.5 animate-fade">
-        <div class="card-nimes p-4 space-y-2.5 text-center">
-          <div class="text-2xl">✨⚡</div>
-          <h2 class="font-roman text-[16px] font-bold">Signaler un problème avec Néma IA</h2>
-          <p class="text-xs text-[#57534E]">Décrivez ce que vous voyez ou envoyez simplement le motif + 📍 GPS / 📸 photo : Néma transmet aussitôt à la Ville de Nîmes ou à Nîmes Métropole.</p>
-          <button type="button" onclick="startAiSignalementFlow()" class="w-full py-2.5 rounded-xl bg-[#C41E3A] hover:bg-[#9B162D] text-white text-xs font-extrabold cursor-pointer">✨ Démarrer un signalement dans Néma →</button>
-        </div>
+        <form onsubmit="submitQuickSignalForm(event)" class="card-nimes p-4 space-y-3">
+          <div>
+            <span class="text-[10px] font-bold uppercase text-[#C41E3A]">Signalement Éclair · Photo, GPS ou Texte</span>
+            <h2 class="font-roman text-[16px] font-bold">Signaler un problème dans la ville</h2>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5">
+            ${SIGNAL_TYPES.map(t => `
+              <button type="button" onclick="setQuickSignalCat('${t.key}')" class="py-2 px-1.5 rounded-xl text-[11px] font-bold border cursor-pointer text-center ${innov.signalCat === t.key ? 'bg-[#1C1917] text-white border-[#1C1917]' : 'bg-[#FAF8F4] text-[#1C1917] border-[#E4DCCE]'}">
+                <span class="block text-base leading-none mb-1">${t.icon}</span>
+                <span>${t.label}</span>
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Routage automatique en temps réel -->
+          <div class="rounded-xl px-3 py-2 text-[11px] border flex items-center justify-between gap-2" style="background:${activeCat.bg}; border-color:${activeCat.color}33; color:${activeCat.color};">
+            <span><strong>Routage auto :</strong> ${activeCat.service}</span>
+            <span class="font-extrabold shrink-0">✓</span>
+          </div>
+
+          <!-- Localisation GPS en 1 clic + Quartier -->
+          <div class="space-y-2 bg-[#FAF8F4] border border-[#E4DCCE] rounded-xl p-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-[#1C1917]">📍 Localisation</span>
+              <button id="btnDetectGps" type="button" onclick="detectSignalLocation()" class="px-2.5 py-1 rounded-lg bg-[#1D3E63] hover:bg-[#152E4A] text-white text-[11px] font-bold cursor-pointer">
+                📍 Me localiser (GPS)
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              <select onchange="updateQuickSignalQuarter(this.value)" class="w-full bg-white border border-[#D8CEBE] rounded-xl px-2.5 py-2 text-xs">
+                ${QUARTERS.map(q => `<option value="${q.key}" ${innov.signalQuarter === q.key ? 'selected' : ''}>${q.short}</option>`).join('')}
+              </select>
+              <input id="quickSignalLoc" type="text" value="${escapeHtml(innov.signalLocation || '')}" oninput="updateQuickSignalLocation(this.value)" placeholder="Rue, place ou repère (facultatif)" class="w-full bg-white border border-[#D8CEBE] rounded-xl px-2.5 py-2 text-xs outline-none" />
+            </div>
+          </div>
+
+          <!-- Photo facultative (caméra ou galerie) -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label class="px-3 py-2 rounded-xl bg-white border border-[#D8CEBE] hover:bg-[#FAF8F4] text-xs font-bold text-[#1C1917] cursor-pointer inline-flex items-center gap-1.5">
+                📸 ${pendingSignalPhoto ? 'Changer la photo' : 'Ajouter une photo (facultatif)'}
+                <input type="file" accept="image/*" capture="environment" onchange="handleSignalPhotoSelect(this)" class="hidden" />
+              </label>
+              ${pendingSignalPhoto ? `<button type="button" onclick="clearSignalPhoto()" class="px-2.5 py-1.5 rounded-lg bg-[#FDF2F4] text-[#C41E3A] text-[11px] font-bold cursor-pointer">✕ Retirer</button>` : '<span class="text-[10px] text-[#78716C]">Caméra ou galerie</span>'}
+            </div>
+            ${pendingSignalPhoto ? `
+              <div class="rounded-xl overflow-hidden border border-[#E4DCCE] bg-white p-1.5">
+                <img src="${pendingSignalPhoto.dataUrl}" alt="Aperçu signalement" class="w-full max-h-36 object-cover rounded-lg" />
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Texte facultatif (on peut envoyer juste problématique + localisation ou photo) -->
+          <div>
+            <label class="block text-xs font-bold mb-1">Détail écrit <span class="font-normal text-[#78716C]">(facultatif — vous pouvez envoyer sans texte)</span></label>
+            <textarea id="quickSignalText" rows="2" oninput="updateQuickSignalText(this.value)" placeholder="${escapeHtml(activeCat.placeholder)}" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs outline-none">${escapeHtml(innov.signalText || '')}</textarea>
+          </div>
+
+          <div class="flex gap-2">
+            <button type="button" onclick="fixQuickSignalWithNema()" class="px-3 py-2 rounded-xl bg-[#EDF3F9] border border-[#C9DCF0] text-[#1D3E63] text-xs font-bold cursor-pointer">✨ Corriger</button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#C41E3A] hover:bg-[#9B162D] text-white text-xs font-extrabold cursor-pointer">⚡ Envoyer au bon service</button>
+          </div>
+        </form>
 
         <div class="space-y-2">
           <h3 class="font-roman text-sm font-bold px-1">Mes derniers signalements (${recentSignals.length})</h3>

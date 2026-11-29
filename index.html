@@ -443,7 +443,7 @@
 
           <!-- Raccourcis thématiques Néma -->
           <div class="px-3 py-2 bg-white border-b border-[#E4DCCE] flex gap-1.5 overflow-x-auto pill-scroll shrink-0">
-            <button onclick="startAiSignalementFlow()" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#C41E3A] text-white whitespace-nowrap cursor-pointer">⚡ Signaler</button>
+            <button onclick="nemaDeepNavigate({ tab: 'studio', subTab: 'signal', focusId: 'btnDetectGps', spotlightMsg: 'Signalement 15s prêt (Photo, GPS ou Texte)' })" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#C41E3A] text-white whitespace-nowrap cursor-pointer">⚡ Signaler</button>
             <button onclick="aiQuickAction('code_foyer')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#EEF7F1] text-[#1F5E3B] border border-[#B8DBC4] whitespace-nowrap cursor-pointer">🔑 Code Foyer</button>
             <button onclick="aiQuickAction('estimer')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FCF6E8] text-[#9A6512] border border-[#EFE0B9] whitespace-nowrap cursor-pointer">💶 Estimer</button>
             <button onclick="aiQuickAction('coup_de_pouce')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#EDF3F9] text-[#1D3E63] border border-[#C9DCF0] whitespace-nowrap cursor-pointer">🙋 Coup de pouce</button>
@@ -1935,6 +1935,6 @@
     syncA11yPanel();
     render();
   </script>
-  <script src="./nema-pro.js?v=4.0"></script>
+  <script src="./nema-pro.js?v=4.1"></script>
 </body>
 </html>
