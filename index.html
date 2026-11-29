@@ -88,6 +88,26 @@
     .font-xlarge .bottom-nav .nav-label { font-size: 12px !important; line-height: 1.15 !important; }
     .font-large .bottom-nav .nav-label { font-size: 11.5px !important; line-height: 1.15 !important; }
 
+    /* Mode Contraste Élevé (Malvoyants) */
+    .high-contrast {
+      background: #FFFFFF !important;
+      color: #000000 !important;
+    }
+    .high-contrast .card-nimes {
+      background: #FFFFFF !important;
+      border: 2px solid #000000 !important;
+      box-shadow: none !important;
+      color: #000000 !important;
+    }
+    .high-contrast .text-\[\#57534E\],
+    .high-contrast .text-\[\#78716C\],
+    .high-contrast .text-\[\#44403C\] {
+      color: #000000 !important;
+    }
+    .high-contrast .bottom-nav {
+      border-top: 2px solid #000000 !important;
+    }
+
     .font-roman {
       font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
       letter-spacing: -0.015em;
@@ -267,17 +287,15 @@
 </head>
 <body>
   <div class="stage-wrapper">
-    <!-- Barre de démo desktop -->
+    <!-- Barre de vue desktop -->
     <div class="desktop-toolbar w-full max-w-[920px] flex flex-wrap items-center justify-between gap-2 mb-3 px-2 text-xs text-[#57534E]">
       <div class="flex items-center gap-2">
         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#DFD6C7] font-semibold text-[#1C1917]">
           <span class="w-2 h-2 rounded-full bg-[#C41E3A]"></span>
-          Nîmes en Commun · Démo Interactive
+          Nîmes en Commun · Plateforme Citoyenne
         </span>
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
-        <button onclick="startDemoTour()" class="px-3 py-1 rounded-lg bg-[#C41E3A] hover:bg-[#9B162D] text-white font-bold shadow-sm cursor-pointer">🎬 Visite guidée</button>
-        <button id="btnDesktopFont" onclick="cycleFontSize()" class="px-2.5 py-1 rounded-lg bg-white border border-[#DFD6C7] text-[#1C1917] font-bold cursor-pointer" title="Changer la taille du texte">Aa Texte : Normal</button>
         <button id="btnViewMobile" onclick="setShellMode('mobile')" class="px-2.5 py-1 rounded-lg bg-[#1C1917] text-white font-medium cursor-pointer">Vue Mobile</button>
         <button id="btnViewWide" onclick="setShellMode('wide')" class="px-2.5 py-1 rounded-lg bg-white border border-[#DFD6C7] text-[#1C1917] font-medium cursor-pointer">Vue Large</button>
       </div>
@@ -304,8 +322,10 @@
           </div>
 
           <div class="flex items-center gap-1.5 shrink-0">
-            <button id="btnHeaderFont" onclick="cycleFontSize()" title="Agrandir le texte (Malvoyants &amp; Seniors)" aria-label="Taille du texte" class="h-9 px-2.5 rounded-xl bg-white text-[#1C1917] font-extrabold text-xs flex items-center justify-center shadow-sm cursor-pointer">Aa</button>
-            <button id="btnHeaderVoice" onclick="toggleAutoVoice()" title="Activer la lecture vocale (Accessibilité)" aria-label="Synthèse vocale" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-sm cursor-pointer">🔇</button>
+            <button id="btnHeaderDemo" onclick="toggleDemoTour()" title="Lancer la démonstration guidée" class="h-9 px-3 rounded-xl bg-white text-[#9B162D] font-extrabold text-xs flex items-center gap-1 shadow-sm cursor-pointer">
+              <span aria-hidden="true">🎬</span>
+              <span>Démo</span>
+            </button>
             <button onclick="openAlertsModal()" title="Mes alertes par quartier" aria-label="Mes alertes" class="relative w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center cursor-pointer">
               <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
               <span id="alertCountBadge" class="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#FDE68A] text-[#1C1917] text-[10px] font-extrabold flex items-center justify-center tabular-nums">2</span>
@@ -313,6 +333,50 @@
           </div>
         </div>
       </header>
+
+      <!-- DÉPLIANT ACCESSIBILITÉ PERMANENT EN HAUT DE TOUTES LES PAGES -->
+      <div id="a11yBar" class="shrink-0 bg-white border-b border-[#E4DCCE] z-20">
+        <button
+          type="button"
+          id="btnA11yToggle"
+          onclick="toggleA11yDrawer()"
+          aria-expanded="false"
+          aria-controls="a11yPanel"
+          class="w-full px-3.5 py-2 flex items-center justify-between gap-2 text-left hover:bg-[#FAF8F4] cursor-pointer"
+        >
+          <span class="flex items-center gap-1.5 text-[11px] font-bold text-[#1D3E63] min-w-0">
+            <span aria-hidden="true">♿</span>
+            <span class="truncate">Confort &amp; Accessibilité (Malvoyants, Seniors, Voix)</span>
+          </span>
+          <span class="flex items-center gap-1.5 shrink-0">
+            <span id="a11yActiveBadge" class="hidden px-2 py-0.5 rounded-full bg-[#FDE68A] text-[#1C1917] text-[10px] font-extrabold"></span>
+            <span id="a11yChevron" class="text-[11px] font-bold text-[#57534E]">Ouvrir ▾</span>
+          </span>
+        </button>
+
+        <div id="a11yPanel" class="hidden px-3.5 pb-3 pt-2 bg-[#FAF8F4] border-t border-[#ECE5D8] space-y-2.5 animate-fade">
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-bold text-[#1C1917]">Taille de l’écriture</div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" id="btnFontNormal" onclick="setFontSize('normal', false)" class="py-2 px-2 rounded-xl text-xs font-bold cursor-pointer border bg-[#1C1917] text-white border-[#1C1917]">Aa Normal</button>
+              <button type="button" id="btnFontLarge" onclick="setFontSize('large', false)" class="py-2 px-2 rounded-xl text-sm font-bold cursor-pointer border bg-white text-[#1C1917] border-[#D8CEBE]">Aa+ Grand</button>
+              <button type="button" id="btnFontXLarge" onclick="setFontSize('xlarge', false)" class="py-2 px-2 rounded-xl text-base font-extrabold cursor-pointer border bg-white text-[#1C1917] border-[#D8CEBE]">Aa++ Très grand</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" id="btnContrastToggle" onclick="toggleHighContrast()" class="py-2 px-2.5 rounded-xl text-xs font-bold cursor-pointer border bg-white text-[#1C1917] border-[#D8CEBE]">👁️ Contraste fort</button>
+            <button type="button" id="btnPanelVoice" onclick="toggleAutoVoice()" class="py-2 px-2.5 rounded-xl text-xs font-bold cursor-pointer border bg-white text-[#1C1917] border-[#D8CEBE]">🔇 Voix auto</button>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 pt-0.5">
+            <button type="button" onclick="readCurrentPageAloud()" class="flex-1 py-2 px-2.5 rounded-xl bg-[#1D3E63] text-white text-xs font-bold cursor-pointer">▶ Lire cette page</button>
+            <button type="button" onclick="stopSpeaking()" class="py-2 px-2.5 rounded-xl bg-white border border-[#D8CEBE] text-[#C41E3A] text-xs font-bold cursor-pointer">⏹ Stop</button>
+            <button type="button" onclick="toggleA11yDrawer(false); openAiDrawer(); toggleVocalSimBar(true);" class="py-2 px-2.5 rounded-xl bg-[#EDF3F9] border border-[#C9DCF0] text-[#1D3E63] text-xs font-bold cursor-pointer">🎧 Vocal</button>
+            <button type="button" onclick="toggleA11yDrawer(false); switchTab('inclusion');" class="py-2 px-2.5 rounded-xl bg-[#EEF7F1] border border-[#B8DBC4] text-[#1F5E3B] text-xs font-bold cursor-pointer">☎️ Sans mobile</button>
+          </div>
+        </div>
+      </div>
 
       <!-- BANDEAU DÉMO GUIDÉE INTERACTIVE (VISIBLE PENDANT LA VISITE GUIDÉE) -->
       <div id="demoTourBanner" class="hidden shrink-0 bg-[#1C1917] text-white px-3.5 py-2.5 border-b border-[#3A3532] space-y-2 z-25 animate-fade">
@@ -645,6 +709,7 @@
 
       autoVoice: false,
       fontSizeLevel: 'normal', // 'normal' | 'large' | 'xlarge'
+      highContrast: false,
       highContrastLarge: false,
 
       // Mode Démo Guidée pour présentation à une amie / mairie
@@ -844,16 +909,36 @@
       }
     ];
 
+    function updateDemoButton() {
+      const btn = document.getElementById('btnHeaderDemo');
+      if (!btn) return;
+      if (state.demoActive) {
+        btn.innerHTML = '<span aria-hidden="true">✕</span><span>Démo</span>';
+        btn.className = 'h-9 px-3 rounded-xl bg-[#FDE68A] text-[#1C1917] font-extrabold text-xs flex items-center gap-1 shadow-sm cursor-pointer';
+      } else {
+        btn.innerHTML = '<span aria-hidden="true">🎬</span><span>Démo</span>';
+        btn.className = 'h-9 px-3 rounded-xl bg-white text-[#9B162D] font-extrabold text-xs flex items-center gap-1 shadow-sm cursor-pointer';
+      }
+    }
+
+    function toggleDemoTour() {
+      if (state.demoActive) stopDemoTour();
+      else startDemoTour();
+    }
+
     function startDemoTour() {
       state.demoActive = true;
       state.demoStepIndex = 0;
+      toggleA11yDrawer(false);
       document.getElementById('demoTourBanner').classList.remove('hidden');
+      updateDemoButton();
       applyDemoStep();
     }
 
     function stopDemoTour() {
       state.demoActive = false;
       document.getElementById('demoTourBanner').classList.add('hidden');
+      updateDemoButton();
       closeAiDrawer();
       showToast('Fin de la visite guidée — explorez librement !');
     }
@@ -886,7 +971,7 @@
     }
 
     // =========================================================================
-    // 5. VOIX (NON-VOYANTS) & RECONNAISSANCE / TRADUCTION VOCALE
+    // 5. VOIX (NON-VOYANTS), DÉPLIANT ACCESSIBILITÉ & TRADUCTION VOCALE
     // =========================================================================
     function stripMarkdownForSpeech(txt) {
       return String(txt || '').replace(/\*\*/g, '').replace(/\*/g, '').replace(/•/g, '. ').replace(/\n+/g, '. ');
@@ -910,17 +995,81 @@
       showToast('Lecture vocale arrêtée.');
     }
 
+    function readCurrentPageAloud() {
+      const main = document.getElementById('appScroll');
+      if (!main) return;
+      const text = (main.innerText || '').replace(/\s+/g, ' ').trim();
+      if (!text) return;
+      showToast('🔊 Lecture de la page en cours…');
+      speakText(text.slice(0, 1800));
+    }
+
+    function toggleA11yDrawer(forceState) {
+      const panel = document.getElementById('a11yPanel');
+      const btn = document.getElementById('btnA11yToggle');
+      const chev = document.getElementById('a11yChevron');
+      if (!panel || !btn) return;
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !shouldOpen);
+      btn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+      if (chev) chev.textContent = shouldOpen ? 'Fermer ▴' : 'Ouvrir ▾';
+    }
+
+    function syncA11yPanel() {
+      const btnN = document.getElementById('btnFontNormal');
+      const btnL = document.getElementById('btnFontLarge');
+      const btnXL = document.getElementById('btnFontXLarge');
+      const btnC = document.getElementById('btnContrastToggle');
+      const btnV = document.getElementById('btnPanelVoice');
+      const badge = document.getElementById('a11yActiveBadge');
+
+      if (btnN) btnN.className = `py-2 px-2 rounded-xl text-xs font-bold cursor-pointer border ${state.fontSizeLevel === 'normal' ? 'bg-[#1C1917] text-white border-[#1C1917]' : 'bg-white text-[#1C1917] border-[#D8CEBE]'}`;
+      if (btnL) btnL.className = `py-2 px-2 rounded-xl text-sm font-bold cursor-pointer border ${state.fontSizeLevel === 'large' ? 'bg-[#C41E3A] text-white border-[#C41E3A]' : 'bg-white text-[#1C1917] border-[#D8CEBE]'}`;
+      if (btnXL) btnXL.className = `py-2 px-2 rounded-xl text-base font-extrabold cursor-pointer border ${state.fontSizeLevel === 'xlarge' ? 'bg-[#1F5E3B] text-white border-[#1F5E3B]' : 'bg-white text-[#1C1917] border-[#D8CEBE]'}`;
+
+      if (btnC) {
+        btnC.textContent = state.highContrast ? '👁️ Contraste : ON' : '👁️ Contraste fort';
+        btnC.className = `py-2 px-2.5 rounded-xl text-xs font-bold cursor-pointer border ${state.highContrast ? 'bg-[#1C1917] text-white border-[#1C1917]' : 'bg-white text-[#1C1917] border-[#D8CEBE]'}`;
+      }
+      if (btnV) {
+        btnV.textContent = state.autoVoice ? '🔊 Voix : ON' : '🔇 Voix auto';
+        btnV.className = `py-2 px-2.5 rounded-xl text-xs font-bold cursor-pointer border ${state.autoVoice ? 'bg-[#1F5E3B] text-white border-[#1F5E3B]' : 'bg-white text-[#1C1917] border-[#D8CEBE]'}`;
+      }
+
+      if (badge) {
+        const activeTags = [];
+        if (state.fontSizeLevel === 'large') activeTags.push('Aa+');
+        if (state.fontSizeLevel === 'xlarge') activeTags.push('Aa++');
+        if (state.highContrast) activeTags.push('Contraste');
+        if (state.autoVoice) activeTags.push('🔊');
+        badge.textContent = activeTags.join(' · ');
+        badge.classList.toggle('hidden', activeTags.length === 0);
+      }
+    }
+
     function toggleAutoVoice() {
       state.autoVoice = !state.autoVoice;
-      const b1 = document.getElementById('btnHeaderVoice');
       const b2 = document.getElementById('btnAiAutoVoice');
-      if (b1) b1.textContent = state.autoVoice ? '🔊' : '🔇';
       if (b2) b2.textContent = state.autoVoice ? '🔊 Voix ON' : '🔇 Voix';
+      syncA11yPanel();
       if (state.autoVoice) {
         showToast('🔊 Lecture vocale automatique activée !');
         speakText('Mode lecture vocale activé. Néma lira chaque réponse à voix haute.');
       } else { stopSpeaking(); }
       render();
+    }
+
+    function setHighContrast(enabled, silent) {
+      state.highContrast = Boolean(enabled);
+      const shell = document.getElementById('appShell');
+      if (shell) shell.classList.toggle('high-contrast', state.highContrast);
+      syncA11yPanel();
+      try { localStorage.setItem('nimes_high_contrast', state.highContrast ? '1' : '0'); } catch (e) {}
+      if (!silent) showToast(state.highContrast ? 'Contraste renforcé activé.' : 'Contraste standard rétabli.');
+    }
+
+    function toggleHighContrast() {
+      setHighContrast(!state.highContrast, false);
     }
 
     function setFontSize(level, silent) {
@@ -934,25 +1083,16 @@
       if (next === 'large') shell.classList.add('font-large');
       else if (next === 'xlarge') shell.classList.add('font-xlarge');
 
-      const headerBtn = document.getElementById('btnHeaderFont');
-      const desktopBtn = document.getElementById('btnDesktopFont');
       const labels = {
-        normal: { short: 'Aa', desk: 'Aa Texte : Normal', toast: 'Taille du texte : normale.' },
-        large: { short: 'Aa+', desk: 'Aa+ Texte : Grand', toast: 'Texte agrandi activé (Aa+).' },
-        xlarge: { short: 'Aa++', desk: 'Aa++ Texte : Très grand', toast: 'Mode Très Grand Texte & Contraste activé (Aa++).' }
+        normal: 'Taille du texte : normale.',
+        large: 'Texte agrandi activé (Aa+).',
+        xlarge: 'Mode Très Grand Texte activé (Aa++).'
       };
-      if (headerBtn) {
-        headerBtn.textContent = labels[next].short;
-        headerBtn.className = next === 'normal'
-          ? 'h-9 px-2.5 rounded-xl bg-white text-[#1C1917] font-extrabold text-xs flex items-center justify-center shadow-sm cursor-pointer'
-          : 'h-9 px-2.5 rounded-xl bg-[#FDE68A] text-[#1C1917] font-extrabold text-xs flex items-center justify-center shadow-sm cursor-pointer';
-      }
-      if (desktopBtn) desktopBtn.textContent = labels[next].desk;
-
+      syncA11yPanel();
       try { localStorage.setItem('nimes_font_size', next); } catch (e) {}
       if (!silent) {
         render();
-        showToast(labels[next].toast);
+        showToast(labels[next]);
       }
     }
 
@@ -1672,7 +1812,7 @@
                 🔔 Mes alertes
               </button>
             </div>
-            ${!state.demoActive ? `<button onclick="startDemoTour()" class="text-[11px] font-bold text-[#C41E3A] hover:underline shrink-0 cursor-pointer">🎬 Visite guidée</button>` : ''}
+            <span class="text-[11px] text-[#57534E] shrink-0">${filtered.length} projet${filtered.length > 1 ? 's' : ''}</span>
           </div>
 
           ${state.showFeedFilters ? `
@@ -1730,20 +1870,12 @@
       }
       return `
         <section class="space-y-3.5 animate-fade">
-          <div class="card-nimes p-4 space-y-3 border-[#1D3E63]/30 bg-[#EDF3F9]">
-            <div>
-              <span class="text-[10px] font-bold uppercase text-[#1D3E63]">Confort de lecture · Seniors &amp; Malvoyants</span>
-              <h2 class="font-roman text-[16px] font-bold text-[#1C1917] mt-0.5">Taille de l’écriture &amp; Voix</h2>
+          <div class="card-nimes p-4 bg-[#EDF3F9] border-[#C9DCF0] flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <h2 class="font-roman text-[15px] font-bold text-[#1C1917]">Options Malvoyants, Seniors &amp; Voix</h2>
+              <p class="text-xs text-[#57534E] mt-0.5">Accessibles sur toutes les pages dans le dépliant en haut.</p>
             </div>
-            <div class="grid grid-cols-3 gap-2">
-              <button onclick="setFontSize('normal', false)" class="py-2.5 px-2 rounded-xl text-xs font-bold cursor-pointer border ${state.fontSizeLevel==='normal'?'bg-[#1C1917] text-white border-[#1C1917]':'bg-white text-[#1C1917] border-[#C9DCF0]'}">Aa<br/><span class="text-[10px] font-medium">Normal</span></button>
-              <button onclick="setFontSize('large', false)" class="py-2.5 px-2 rounded-xl text-sm font-bold cursor-pointer border ${state.fontSizeLevel==='large'?'bg-[#C41E3A] text-white border-[#C41E3A]':'bg-white text-[#1C1917] border-[#C9DCF0]'}">Aa+<br/><span class="text-[10px] font-medium">Grand</span></button>
-              <button onclick="setFontSize('xlarge', false)" class="py-2.5 px-2 rounded-xl text-base font-extrabold cursor-pointer border ${state.fontSizeLevel==='xlarge'?'bg-[#1F5E3B] text-white border-[#1F5E3B]':'bg-white text-[#1C1917] border-[#C9DCF0]'}">Aa++<br/><span class="text-[10px] font-medium">Très grand</span></button>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <button onclick="toggleAutoVoice()" class="py-2.5 px-2.5 rounded-xl text-xs font-bold cursor-pointer border ${state.autoVoice?'bg-[#1F5E3B] text-white border-[#1F5E3B]':'bg-white text-[#1C1917] border-[#C9DCF0]'}">${state.autoVoice?'🔊 Voix : ON':'🔇 Lecture vocale'}</button>
-              <button onclick="openAiDrawer(); toggleVocalSimBar(true);" class="py-2.5 px-2.5 rounded-xl bg-[#1D3E63] text-white text-xs font-bold cursor-pointer">🎧 Vocaux Néma</button>
-            </div>
+            <button onclick="toggleA11yDrawer(true)" class="px-3 py-2 rounded-xl bg-[#1D3E63] text-white text-xs font-bold shrink-0 cursor-pointer">♿ Ouvrir</button>
           </div>
 
           <div class="space-y-2.5">
@@ -1769,12 +1901,15 @@
       updateAlertBadges();
     }
 
-    // Restaurer la taille d'écriture choisie précédemment
+    // Restaurer les réglages d'accessibilité choisis précédemment
     try {
       const savedFont = localStorage.getItem('nimes_font_size');
       if (savedFont) setFontSize(savedFont, true);
+      const savedContrast = localStorage.getItem('nimes_high_contrast');
+      if (savedContrast === '1') setHighContrast(true, true);
     } catch (e) {}
 
+    syncA11yPanel();
     render();
   </script>
 </body>
