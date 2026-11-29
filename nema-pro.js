@@ -606,296 +606,971 @@
   };
 
   // ===========================================================================
-  // 1. NÉMA CITOYENNE 2.0 — GUIDE COMPLET DE L'APPLI + CONNAISSANCES FIABLES
+  // 1. NÉMA CITOYENNE 3.0 — MOTEUR ULTRA-PRÉCIS, ADAPTATIF & DEEP-LINK 1 CLIC
   // ===========================================================================
+  // Style visuel du projecteur Deep-Link (quand Néma redirige vers un champ/bouton précis)
+  (function injectNemaSpotlightStyle() {
+    if (document.getElementById('nemaSpotlightStyle')) return;
+    const st = document.createElement('style');
+    st.id = 'nemaSpotlightStyle';
+    st.textContent = `
+      @keyframes nemaPulseRing {
+        0% { box-shadow: 0 0 0 0 rgba(196, 30, 58, 0.55); }
+        70% { box-shadow: 0 0 0 10px rgba(196, 30, 58, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(196, 30, 58, 0); }
+      }
+      .nema-spotlight {
+        outline: 2.5px solid #C41E3A !important;
+        outline-offset: 2px;
+        animation: nemaPulseRing 1.15s ease-out 3;
+        background-color: #FFFBEB !important;
+        transition: background-color 0.4s ease;
+      }
+    `;
+    document.head.appendChild(st);
+  })();
+
+  window.nemaOpenExternal = function (url) {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  // Redirection intelligente en 1 clic dans l'appli + focus + halo visuel
+  window.nemaDeepNavigate = function (opts) {
+    const o = opts || {};
+    closeAiDrawer();
+    if (typeof closeModal === 'function') closeModal();
+
+    if (o.tab === 'inclusion' && o.subTab) {
+      state.inclusionSubTab = o.subTab;
+    } else if (o.tab === 'budget' && o.subTab) {
+      state.budgetSubTab = o.subTab;
+    } else if (o.tab === 'maville') {
+      if (o.subTab) state.maVilleCat = o.subTab;
+      if (typeof o.search === 'string') state.maVilleSearch = o.search;
+    } else if (o.tab === 'studio' && o.subTab) {
+      if (o.subTab === 'signal' && typeof setProposerMode === 'function') {
+        innov.proposerMode = 'signal';
+        saveInnovStore();
+      } else if (o.subTab === 'idea' && typeof setProposerMode === 'function') {
+        innov.proposerMode = 'idea';
+        saveInnovStore();
+      }
+      if (o.step) state.studioStep = o.step;
+    } else if (o.tab === 'feed') {
+      if (o.quarter) {
+        state.onlyMyAlertsFilter = false;
+        state.selectedQuarter = o.quarter;
+      }
+      if (o.openCanicule && typeof innov !== 'undefined') {
+        innov.caniculeOpen = true;
+        saveInnovStore();
+      }
+    }
+
+    if (o.tab) switchTab(o.tab);
+    else if (typeof render === 'function') render();
+
+    if (o.openModal === 'alerts' && typeof openAlertsModal === 'function') openAlertsModal();
+    if (o.openModal === 'entraide' && typeof openEntraideModal === 'function') openEntraideModal();
+    if (o.openModal === 'admin' && typeof openAdminOverlay === 'function') openAdminOverlay();
+    if (o.openModal === 'a11y' && typeof toggleA11yDrawer === 'function') toggleA11yDrawer(true);
+    if (o.openModal === 'beforeAfter' && typeof openBeforeAfterModal === 'function') openBeforeAfterModal(o.postId || (state.posts[0] && state.posts[0].id));
+    if (o.openModal === 'postDetail' && typeof openPostDetail === 'function') openPostDetail(o.postId || (state.posts[0] && state.posts[0].id));
+
+    if (o.focusId) {
+      setTimeout(() => {
+        const el = document.getElementById(o.focusId) || document.querySelector(o.focusId);
+        if (el) {
+          try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+          el.classList.add('nema-spotlight');
+          if (typeof el.focus === 'function' && /INPUT|TEXTAREA|SELECT|BUTTON/.test(el.tagName)) {
+            try { el.focus(); } catch (e) {}
+          }
+          setTimeout(() => el.classList.remove('nema-spotlight'), 3600);
+        }
+      }, 90);
+    }
+
+    if (o.spotlightMsg && typeof showToast === 'function') {
+      showToast(`✨ ${o.spotlightMsg}`);
+    }
+  };
+
   function normalizeFr(str) {
     return String(str || '')
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
-      .replace(/['’\-.,!?;:()]/g, ' ')
+      .replace(/['’\-.,!?;:()\/«»"]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
   }
 
+  // Mots-outils génériques exclus du scoring thématique (pour éviter qu'une question précise ne soit détournée vers une fiche générique)
+  const FR_STOPWORDS = new Set([
+    'le', 'la', 'les', 'un', 'une', 'des', 'de', 'du', 'au', 'aux', 'd', 'l',
+    'je', 'tu', 'il', 'elle', 'on', 'nous', 'vous', 'ils', 'elles', 'me', 'te', 'se', 'moi', 'toi',
+    'mon', 'ma', 'mes', 'ton', 'ta', 'tes', 'son', 'sa', 'ses', 'notre', 'votre', 'leur', 'leurs',
+    'ce', 'cet', 'cette', 'ces', 'ca', 'cela', 'celui', 'celle', 'qui', 'que', 'quoi', 'dont', 'ou',
+    'et', 'ou', 'mais', 'donc', 'or', 'ni', 'car', 'si', 'par', 'pour', 'sur', 'sous', 'dans', 'avec', 'sans', 'chez', 'vers', 'entre', 'en', 'a', 'y',
+    'est', 'sont', 'etre', 'avoir', 'ai', 'as', 'ont', 'fait', 'faire', 'peux', 'peut', 'pouvoir', 'veux', 'veut', 'vouloir', 'dois', 'doit', 'faut',
+    'comment', 'pourquoi', 'quand', 'quel', 'quelle', 'quels', 'quelles', 'combien',
+    'utiliser', 'utilise', 'marche', 'fonctionne', 'sert', 'trouver', 'trouve', 'savoir', 'voir', 'avoir', 'besoin', 'aide', 'aider', 'passe', 'passer', 'bonjour', 'salut', 'merci', 'svp', 'sil', 'plait', 'nimes', 'ville', 'municipal', 'municipale', 'municipaux'
+  ]);
+
+  function stemFr(word) {
+    let w = String(word || '');
+    if (w.length <= 3) return w;
+    w = w.replace(/(ations|ation|ements|ement|euses|euse|eurs|eur|iques|ique|ables|able|aires|aire)$/, '');
+    if (w.length > 4) w = w.replace(/(aient|ions|iez|ent|ais|ait|ons|ez|er|es|ee|s|x)$/, '');
+    return w.length >= 3 ? w : word;
+  }
+
+  function tokenizeMeaningful(normStr) {
+    return normStr.split(' ').filter(t => t.length >= 2 && !FR_STOPWORDS.has(t));
+  }
+
+  function levenshteinDist(a, b) {
+    if (a === b) return 0;
+    const al = a.length, bl = b.length;
+    if (Math.abs(al - bl) > 2) return 99;
+    const prev = Array.from({ length: bl + 1 }, (_, i) => i);
+    for (let i = 1; i <= al; i++) {
+      let cur = [i];
+      for (let j = 1; j <= bl; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        cur[j] = Math.min(cur[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost);
+      }
+      for (let j = 0; j <= bl; j++) prev[j] = cur[j];
+    }
+    return prev[bl];
+  }
+
+  function fuzzyTokenMatch(queryTok, targetTok) {
+    if (queryTok === targetTok) return 1.0;
+    const minLen = Math.min(queryTok.length, targetTok.length);
+    const maxLen = Math.max(queryTok.length, targetTok.length);
+    if (minLen >= 4) {
+      if (stemFr(queryTok) === stemFr(targetTok)) return 0.92;
+      if ((targetTok.startsWith(queryTok) || queryTok.startsWith(targetTok)) && (minLen / maxLen) >= 0.75) {
+        return 0.85;
+      }
+      if (minLen >= 5) {
+        const maxDist = minLen >= 7 ? 2 : 1;
+        if (levenshteinDist(queryTok, targetTok) <= maxDist) return 0.78;
+      }
+    }
+    return 0;
+  }
+
+  // Graphe de synonymes métiers & citoyens (élargit automatiquement la compréhension sans faux positifs)
+  const SYNONYM_MAP = [
+    ['code foyer', 'identifiant foyer', 'numero foyer', 'code nim', 'procuration', 'aider proche', 'voter pour un proche', 'sans smartphone'],
+    ['allo nimes', '0 800', '0800', 'numero vert', 'telephone fixe', 'serveur vocal'],
+    ['bulletin papier', 'omr', 'magazine municipal', 'urne', 'scan papier'],
+    ['100 euros', '100€', 'impots locaux', 'repartir impots', 'simulateur impots', 'curseurs impots'],
+    ['budget participatif', 'panier budget', '1 5 m', 'recu scelle', 'voter projets'],
+    ['canicule', 'chaleur', 'ilots frais', 'ilot frais', 'point fraicheur', 'parcs ouverts'],
+    ['cevenole', 'cevenol', 'crue', 'inondation', 'cadereau', 'cadereaux', 'alabri', 'vigicrues'],
+    ['entraide', 'voisins', 'aider senior', 'personne agee', 'isole'],
+    ['avant apres', 'projection', 'comparateur', 'visualiser projet', 'transformation'],
+    ['equipage', 'co portage', 'coportage', 'volontaire', 'benevole projet'],
+    ['signalement', 'signaler', '15s', 'nid de poule', 'trottoir casse', 'lampadaire', 'fontaine cassee', 'depot sauvage', 'poubelle pleine'],
+    ['decheterie', 'dechets', 'encombrants', 'composteur', 'poubelle', 'tri selectif', 'vegetaux'],
+    ['eau potable', 'fuite eau', 'facture eau', 'compteur eau', 'abonnement eau', 'eau de nimes'],
+    ['creche', 'petite enfance', 'garde enfant', 'ecole', 'cantine', 'periscolaire', 'inscription scolaire'],
+    ['caf', 'apl', 'rsa', 'allocations', 'aide logement', 'prime activite'],
+    ['stationnement', 'parking', 'payer parking', 'fps', 'amende stationnement', 'zone bleue'],
+    ['malvoyant', 'gros texte', 'police', 'agrandir', 'contraste', 'aveugle', 'non voyant', 'senior', 'vieux'],
+    ['vocal', 'vocaux', 'dicter', 'micro', 'traduire', 'arabe', 'espagnol', 'anglais'],
+    ['passeport', 'cni', 'carte identite', 'etat civil', 'acte naissance', 'mariage'],
+    ['tango', 'trambus', 'bus', 'velotango', 'nemovelo', 'transport']
+  ];
+
+  function expandQueryWithSynonyms(normQuery, meaningfulTokens) {
+    const expanded = new Set(meaningfulTokens);
+    SYNONYM_MAP.forEach(group => {
+      const hit = group.some(term => {
+        const nt = normalizeFr(term);
+        if (nt.includes(' ')) return normQuery.includes(nt);
+        return meaningfulTokens.some(qt => fuzzyTokenMatch(qt, nt) >= 0.85);
+      });
+      if (hit) {
+        group.forEach(term => {
+          tokenizeMeaningful(normalizeFr(term)).forEach(t => expanded.add(t));
+        });
+      }
+    });
+    return [...expanded];
+  }
+
+  function detectIntent(normQuery) {
+    if (/^(ouvre|ouvrir|va sur|aller sur|aller dans|affiche|afficher|montre|montrer|redirige|emmene|lance|lancer|active|activer|mets|mettre)\b/.test(normQuery)) return 'ACTION_OPEN';
+    if (/(comment utiliser|comment faire|comment activer|comment saisir|comment ca marche|mode d emploi|etapes|procedure)/.test(normQuery)) return 'HOW_TO';
+    if (/(ou trouver|ou est|ou se trouve|ou saisir|ou cliquer|quel onglet|quelle page|lien vers|site officiel)/.test(normQuery)) return 'WHERE_IS';
+    return 'INFO';
+  }
+
+  // Mémoire conversationnelle de Néma (comprend les questions de suivi : "et où je le trouve ?", "ouvre-le", "c'est gratuit ?")
+  const nemaContext = {
+    lastEntryId: null,
+    lastTitle: '',
+    lastQuery: '',
+    lastActions: [],
+    lastSources: [],
+    lastFollowUps: {}
+  };
+
+  // ===========================================================================
+  // BASE DE CONNAISSANCES ULTRA-PRÉCISE (DYNAMIQUE & SYNCHRONISÉE EN TEMPS RÉEL)
+  // ===========================================================================
   const APP_GUIDE_KB = [
     {
-      id: 'app_overview',
-      badge: 'ℹ️ Guide de l’application',
-      keywords: ['comment fonctionne', 'comment marche', 'mode d emploi', 'guide', 'utiliser', 'a quoi sert', 'aide appli', 'fonctionnement', 'onglets', 'menu', 'presentation', 'decouvrir', 'nouveautes'],
-      title: 'Comment fonctionne Nîmes en Commun ?',
-      answer: 'L’application est organisée en **6 onglets en bas de l’écran** :\n• **Quartiers** : bandeau repliable **🌡️ Canicule & Cévenole** (îlots frais, cadereaux, Entraide Voisins), projets par secteur avec **🏛️ Avant/Après** et **🤝 Équipage Citoyen** en 1 clic.\n• **Ma Ville** : annuaire officiel clair (sorties, sport, écoles, associations, bus Tango, ALABRI, *Je Participe*).\n• **Proposer** : switch simple entre **💡 Idée Citoyenne** (avec estimation Néma) et **⚡ Signalement 15s** (routage auto Ville / Agglo).\n• **Budget** : voter votre panier de **1,5 M€**, répartir vos **100 € d’impôts** et suivre les chantiers.\n• **Maire** : réserver une rencontre et voter les questions prioritaires.\n• **Accès** : participer sans smartphone.\n\nEn haut de **chaque page**, le dépliant **♿ Confort & Accessibilité** règle la taille du texte (`Aa / Aa+ / Aa++`), le contraste et la voix.',
+      id: 'app_code_foyer',
+      badge: '🔑 Guide précis · Code Foyer',
+      priorityBoost: 6,
+      exactPhrases: ['code foyer', 'le code foyer', 'utiliser le code foyer', 'procuration civique', 'derogation civique', 'nim 30000', 'voter pour un proche', 'aider un proche sans smartphone'],
+      keywords: ['code foyer', 'foyer', 'procuration', 'proche', 'nim 30000', 'appel vocal', 'telephone fixe', 'sans smartphone', 'aider parent', 'aider senior'],
+      title: 'Comment utiliser le Code Foyer (Procuration Civique Simplifiée)',
+      answerFn: () => {
+        const used = typeof state.procurationsUsed === 'number' ? state.procurationsUsed : 0;
+        const max = typeof state.maxProcurations === 'number' ? state.maxProcurations : 2;
+        const left = Math.max(0, max - used);
+        return `Le **Code Foyer** (format \`NIM-30000-XXXX\`, ex. \`NIM-30000-4821\`) permet d’**aider un proche sans smartphone** (senior, parent, voisin) à voter sur les projets citoyens **sans aucun déplacement ni saisie en mairie**.\n\n**Mode d’emploi exact en 4 étapes :**\n1. Ouvrez l’onglet **Accès** (en bas à droite) → sous-onglet **Procuration**.\n2. Saisissez le **Code Foyer** du proche dans le 1er champ (format \`NIM-30000-XXXX\`).\n3. Indiquez son **numéro de téléphone fixe** (ex. \`04 66 21 00 42\`) : un appel vocal automatique lui confirme le choix à voix haute.\n4. Sélectionnez le projet souhaité dans la liste déroulante puis cliquez sur **« Confirmer par appel vocal & voter »**.\n\n**Où obtenir un Code Foyer ?** Il figure sur le courrier/encart citoyen envoyé dans le magazine municipal de Nîmes ou est remis gratuitement en mairie annexe sur justificatif de domicile.\n**État actuel sur votre appareil :** \`${used}/${max}\` procuration(s) utilisée(s) (${left > 0 ? `il vous reste **${left}** procuration(s) disponible(s)` : '**plafond anti-fraude de 2 proches atteint**'}).`;
+      },
+      followUps: {
+        where: 'Le champ **Code Foyer** se trouve dans l’onglet **Accès** (icône personnes tout à droite en bas) → sous-onglet **Procuration**. Cliquez sur le bouton ci-dessous pour y aller directement avec le champ surligné !',
+        obtain: 'Le **Code Foyer** (`NIM-30000-XXXX`) est attribué par foyer fiscal/résidentiel à Nîmes : il est imprimé sur l’encart citoyen du magazine municipal ou délivré gratuitement à l’Hôtel de Ville / mairies annexes sur simple justificatif de domicile.',
+        free: 'Oui, l’utilisation du **Code Foyer** et l’appel vocal automatique de confirmation sur téléphone fixe sont **100 % gratuits** et limités à **2 proches maximum** par aidant pour éviter toute fraude.'
+      },
       actions: [
-        { label: '🌡️ Ouvrir Canicule & Cévenole', fn: 'closeAiDrawer(); openCaniculeFromNema();' },
-        { label: '⚡ Faire un Signalement 15s', fn: 'closeAiDrawer(); openQuickSignalMode();' },
-        { label: '🎬 Lancer la Démo', fn: 'closeAiDrawer(); startDemoTour();' }
+        { label: '🔑 Aller saisir le Code Foyer →', fn: "nemaDeepNavigate({ tab: 'inclusion', subTab: 'procuration', focusId: 'procCode', spotlightMsg: 'Saisissez le Code Foyer dans ce champ !' })" },
+        { label: '☎️ Ou utiliser Allô Nîmes (0 800)', fn: "nemaDeepNavigate({ tab: 'inclusion', subTab: 'allo', spotlightMsg: 'Serveur vocal gratuit 0 800 30 30 30' })" }
+      ],
+      sources: [
+        { label: 'Ville de Nîmes — Mairies annexes', url: 'https://www.nimes.fr/accueil' }
+      ]
+    },
+    {
+      id: 'app_allo_vocal',
+      badge: '☎️ Guide précis · Allô Nîmes',
+      exactPhrases: ['allo nimes', '0 800 30 30 30', 'serveur vocal', 'voter par telephone'],
+      keywords: ['allo', '0 800', '0800', 'telephone fixe', 'serveur vocal', 'touche 1', 'touche 2', 'touche 3', 'appeler'],
+      title: 'Allô Nîmes Citoyen (0 800 30 30 30) — Participer par téléphone fixe',
+      answer: 'Le service **Allô Nîmes Citoyen** (`0 800 30 30 30`, appel gratuit) est un serveur vocal piloté par Néma pour participer depuis n’importe quel **téléphone fixe ou mobile sans internet** :\n• **Touche 1** : voter le Budget Participatif de votre quartier ;\n• **Touche 2** : réserver une place à une rencontre avec le Maire ;\n• **Touche 3** : dicter une idée citoyenne à voix haute (transcrite automatiquement par Néma).',
+      actions: [
+        { label: '☎️ Ouvrir Allô Vocal →', fn: "nemaDeepNavigate({ tab: 'inclusion', subTab: 'allo', spotlightMsg: 'Simulateur Allô Nîmes Citoyen ouvert' })" }
+      ]
+    },
+    {
+      id: 'app_bulletin_omr',
+      badge: '📄 Guide précis · Bulletin Papier',
+      exactPhrases: ['bulletin papier', 'bulletin auto scanne', 'bulletin scan', 'omr', 'magazine municipal'],
+      keywords: ['bulletin', 'papier', 'omr', 'magazine', 'urne', 'urnes', 'pharmacie', 'scan', 'noircir'],
+      title: 'Bulletin Papier Auto-Scanné (OMR) — Sans internet',
+      answer: 'Pour participer **100 % sur papier** :\n1. Détachez l’encart **Bulletin Auto-Scanné (OMR)** dans le magazine municipal de Nîmes.\n2. Noircissez simplement les cases de vos projets favoris.\n3. Déposez-le dans une **urne partenaire** : **Halles de Nîmes**, **pharmacies partenaires**, **Carré d’Art** ou **mairies annexes**.\n\n*Lecture optique rapide (60 bulletins/min) : zéro saisie manuelle pour les agents municipaux.*',
+      actions: [
+        { label: '📄 Voir Bulletin Scan →', fn: "nemaDeepNavigate({ tab: 'inclusion', subTab: 'papier', spotlightMsg: 'Détails du Bulletin Papier OMR' })" }
       ]
     },
     {
       id: 'app_canicule_cevenole',
-      badge: '🌡️ Nouveauté Nîmes',
-      keywords: ['canicule', 'cevenole', 'cevenol', 'ilots frais', 'ilot frais', 'frais', 'fraicheur', 'entraide', 'voisins', 'aider un senior', 'cadereaux', 'cadereau', 'chaleur'],
-      title: 'Canicule & Cévenole : Îlots frais, Cadereaux & Entraide Voisins',
-      answer: 'Tout en haut de l’accueil **Quartiers**, une ligne discrète **🌡️ Canicule & Cévenole** (0 encombrement) se déplie en 1 tap pour afficher :\n• **🌿 Îlots frais ouverts** : Jardins de la Fontaine, Carré d’Art climatisé, parcs ouverts en soirée et fontaines potables.\n• **🌧️ Cadereaux & ALABRI** : vigilance épisode cévenol en direct (Vigicrues / Météo-France Gard) et accès au diagnostic gratuit ALABRI (aides jusqu’à 80 %).\n• **🤝 Entraide Voisins** : proposez-vous en 1 clic pour prendre des nouvelles d’un senior ou voisin vulnérable de votre rue lors des fortes chaleurs ou pluies intenses.',
+      badge: '🌡️ Guide précis · Canicule & Cévenole',
+      exactPhrases: ['canicule et cevenole', 'bandeau canicule', 'ilots frais', 'cadereaux alabri'],
+      keywords: ['canicule', 'cevenole', 'cevenol', 'ilots frais', 'ilot frais', 'frais', 'fraicheur', 'cadereaux', 'cadereau', 'chaleur', 'vigilance'],
+      title: 'Bandeau Canicule & Cévenole : Îlots frais, Cadereaux & Entraide',
+      answerFn: () => {
+        const vig = (typeof innov !== 'undefined' && innov.vigilance) || 'normale';
+        const vigLabel = vig === 'canicule' ? '🟠 Alerte Canicule active' : vig === 'cevenole' ? '🔴 Vigilance Cévenole active' : '🟢 Vigilance normale';
+        const helpers = (typeof innov !== 'undefined' && innov.entraideCount) || 38;
+        return `Tout en haut de l’onglet **Quartiers**, la barre compacte **🌡️ Canicule & Cévenole** se déplie en 1 tap (statut actuel : **${vigLabel}**) :\n• **🌿 Îlots frais ouverts** : Jardins de la Fontaine (jusqu’à 22h30 en canicule), Carré d’Art climatisé & 14 fontaines potables.\n• **🌧️ Cadereaux & ALABRI** : liens directs **Météo Gard** / **Vigicrues** + diagnostic inondation gratuit et aides jusqu’à **80 %**.\n• **🤝 Entraide Voisins** : **${helpers} volontaires** prêts à prendre des nouvelles d’un senior de leur rue.`;
+      },
       actions: [
-        { label: '🌡️ Déplier Canicule & Cévenole', fn: 'closeAiDrawer(); openCaniculeFromNema();' },
-        { label: '🤝 Rejoindre Entraide Voisins', fn: 'closeAiDrawer(); openEntraideModal();' }
+        { label: '🌡️ Déplier Canicule & Cévenole →', fn: "nemaDeepNavigate({ tab: 'feed', openCanicule: true, spotlightMsg: 'Bandeau Canicule & Cévenole déplié' })" },
+        { label: '🤝 Ouvrir Entraide Voisins', fn: "nemaDeepNavigate({ openModal: 'entraide' })" }
+      ],
+      sources: [
+        { label: 'Météo-France Gard', url: 'https://vigilance.meteofrance.fr/fr/gard' },
+        { label: 'Vigicrues', url: 'https://www.vigicrues.gouv.fr/' }
+      ]
+    },
+    {
+      id: 'app_entraide_voisins',
+      badge: '🤝 Guide précis · Entraide Voisins',
+      exactPhrases: ['entraide voisins', 'aider un senior', 'aider un voisin', 'registre canicule'],
+      keywords: ['entraide', 'voisin', 'voisins', 'aider senior', 'senior rue', 'courses senior', 'registre canicule', 'personne isolee'],
+      title: 'Entraide Voisins — Aider un senior de sa rue',
+      answerFn: () => {
+        const cnt = (typeof innov !== 'undefined' && innov.entraideCount) || 38;
+        const joined = typeof innov !== 'undefined' && innov.entraideJoined;
+        return `**🤝 Entraide Voisins** relie les habitants volontaires de chaque quartier nîmois (**${cnt} inscrits** actuellement${joined ? ', dont **vous ✓**' : ''}) lors des pics de chaleur ou épisodes cévenols.\n\n**Comment participer en 10 secondes :**\n1. Cliquez sur le bouton ci-dessous (ou dépliez **🌡️ Canicule & Cévenole** en haut de **Quartiers**).\n2. Choisissez votre quartier et votre type d’aide (*prendre des nouvelles d’un senior*, *courses / eau fraîche*, ou *alerte cévenole*).\n3. Pour inscrire une personne isolée sur le **Registre Canicule officiel**, passez par le **CCAS de Nîmes**.`;
+      },
+      actions: [
+        { label: '🤝 Rejoindre Entraide Voisins →', fn: "nemaDeepNavigate({ openModal: 'entraide' })" },
+        { label: '🏛️ Site CCAS / nimes.fr ↗', fn: "nemaOpenExternal('https://www.nimes.fr/accueil')" }
       ]
     },
     {
       id: 'app_avant_apres',
-      badge: '🏛️ Nouveauté Nîmes',
-      keywords: ['avant apres', 'avant/apres', 'projection', 'visualiser', 'transformation', 'impact', 'comparateur', 'curseur'],
-      title: 'Projection « Avant / Après » sur chaque projet',
-      answer: 'Sur chaque carte projet dans **Quartiers**, cliquez sur **🏛️ Avant/Après →** pour ouvrir le comparateur visuel interactif :\n• Déplacez le curseur **Avant ◀━●━▶ Après** pour visualiser concrètement la transformation du lieu ;\n• Consultez les **3 indicateurs chiffrés** (ex. `−5 °C au sol l’été`, `−28 % ruissellement`, `+180 m² pleine terre`, `−450 voitures/jour`) et les matériaux écologiques prévus.',
+      badge: '🏛️ Guide précis · Avant / Après',
+      exactPhrases: ['avant apres', 'avant/apres', 'projection avant apres', 'comparateur visuel'],
+      keywords: ['avant apres', 'projection', 'visualiser', 'transformation', 'comparateur', 'curseur avant', 'impact chiffre'],
+      title: 'Projection interactive « Avant / Après » sur chaque projet',
+      answer: 'Sur chaque carte projet dans **Quartiers** (et dans sa fiche **Débat**), cliquez sur **🏛️ Avant/Après →** :\n• Faites glisser le curseur **Avant ◀━●━▶ Après** pour voir la transformation du lieu ;\n• Consultez les **3 chiffres clés** (ex. `−5 °C au sol l’été`, `−28 % ruissellement`, `+180 m² pleine terre`, `−450 voitures/jour`) et les matériaux écologiques retenus.',
       actions: [
-        { label: '🏛️ Voir un exemple Avant/Après', fn: 'closeAiDrawer(); openBeforeAfterModal(state.posts[0].id);' }
+        { label: '🏛️ Tester Avant/Après sur un projet →', fn: "nemaDeepNavigate({ openModal: 'beforeAfter' })" }
       ]
     },
     {
       id: 'app_equipage',
-      badge: '🤝 Nouveauté Nîmes',
-      keywords: ['equipage', 'equipage citoyen', 'co portage', 'coportage', 'volontaire', 'volontaires', 'benevole', 'rejoindre equipe', 'aider projet', 'coup de main'],
+      badge: '🤝 Guide précis · Équipage Citoyen',
+      exactPhrases: ['equipage citoyen', 'co portage', 'rejoindre equipage'],
+      keywords: ['equipage', 'coportage', 'portage', 'volontaire', 'benevole', 'equipe projet', 'coup de main', 'chantier benevole'],
       title: 'Équipage Citoyen (Co-portage en 1 clic)',
-      answer: 'En plus de voter (*Soutenir* ou *Améliorer*), chaque projet affiche un bouton **🤝 Équipage**.\n• En **1 clic**, vous rejoignez l’équipe de volontaires du quartier pour passer de l’idée à l’action concrète (arrosage, relais associatif, chantier bénévole, communication de rue).\n• Ce co-portage citoyen accélère les réalisations et soulage les services municipaux.',
+      answerFn: () => {
+        const joinedCount = (typeof innov !== 'undefined' && innov.crewJoinedIds) ? innov.crewJoinedIds.length : 0;
+        return `En plus de voter (*Soutenir* / *Améliorer*), chaque projet affiche un bouton **🤝 Équipage** :\n• **1 clic** suffit pour rejoindre l’équipe de volontaires du projet (actuellement vous participez à **${joinedCount} équipage(s)**).\n• En ouvrant **Débat →** sur un projet, vous pouvez préciser votre rôle concret : *Arrosage & soin*, *Chantier bénévole*, *Relais quartier* ou *Lien asso / mairie*.`;
+      },
       actions: [
-        { label: '📍 Voir les projets & Équipages', fn: "aiNav('feed')" }
+        { label: '📍 Voir les projets & Équipages →', fn: "nemaDeepNavigate({ tab: 'feed', spotlightMsg: 'Cliquez sur 🤝 Équipage sur le projet de votre choix' })" }
       ]
     },
     {
       id: 'app_signalement_15s',
-      badge: '⚡ Nouveauté Nîmes',
-      keywords: ['signalement', 'signaler', '15s', '15 secondes', 'eclair', 'probleme rue', 'nid de poule', 'fontaine cassee', 'dechet', 'encombrant', 'arret tango', 'routage'],
-      title: 'Signalement Éclair en 15 secondes (routé Ville / Agglo)',
-      answer: 'Dans l’onglet **Proposer**, basculez sur **⚡ Signalement 15s** :\n1. Choisissez en 1 tap le motif : **💧 Fontaine**, **🛣️ Voirie**, **♻️ Déchets**, **🚌 Arrêt Tango** ou **🌧️ Cadereau**.\n2. Indiquez le quartier et 1 phrase courte (bouton **✨ Corriger Néma** inclus).\n3. Néma **route automatiquement** vers le bon service : **Ville de Nîmes** (fontaine, voirie) ou **Nîmes Métropole** (déchets, Tango, cadereaux) avec numéro de suivi immédiat `SIG-NIM-...`.',
+      badge: '⚡ Guide précis · Signalement 15s',
+      exactPhrases: ['signalement 15s', 'signalement eclair', 'signaler un probleme', 'signaler une fuite', 'signaler un nid de poule'],
+      keywords: ['signalement', 'signaler', '15s', '15 secondes', 'eclair', 'nid de poule', 'fontaine cassee', 'trottoir', 'lampadaire', 'depot sauvage', 'arret tango', 'routage'],
+      title: 'Signalement Éclair 15 secondes (Routage automatique Ville / Agglo)',
+      answer: 'Pour signaler un problème du quotidien en 15 secondes :\n1. Ouvrez **Proposer** → basculez sur **⚡ Signalement 15s**.\n2. Touchez la catégorie : **💧 Fontaine** ou **🛣️ Voirie** (*routé Ville de Nîmes*), **♻️ Déchets**, **🚌 Arrêt Tango** ou **🌧️ Cadereau** (*routé Nîmes Métropole*).\n3. Sélectionnez le quartier, écrivez 1 phrase (cliquez **✨ Corriger** si besoin) puis **⚡ Envoyer au bon service** → vous recevez immédiatement un numéro de suivi `SIG-NIM-XXXX`.',
       actions: [
-        { label: '⚡ Ouvrir Signalement 15s', fn: 'closeAiDrawer(); openQuickSignalMode();' }
+        { label: '⚡ Faire un Signalement 15s →', fn: "nemaDeepNavigate({ tab: 'studio', subTab: 'signal', focusId: 'quickSignalText', spotlightMsg: 'Décrivez le problème en 1 phrase ici' })" }
       ]
     },
     {
-      id: 'app_quartiers',
-      badge: 'ℹ️ Guide de l’application',
-      keywords: ['onglet quartiers', 'filtrer', 'alerte', 'alertes', 'soutenir', 'ameliorer', 'consensus', 'bac a sable', 'debat', 'commenter', 'cloche'],
-      title: 'Onglet Quartiers, Consensus & Alertes sur-mesure',
-      answer: 'Dans **Quartiers** :\n1. Dépliez **🌡️ Canicule & Cévenole** tout en haut si besoin (îlots frais, cadereaux, Entraide Voisins).\n2. Choisissez votre secteur et réglez vos **🔔 Alertes**.\n3. Sur chaque projet : votez (*Soutenir* / *Améliorer*), visualisez **🏛️ Avant/Après**, ou rejoignez l’**🤝 Équipage Citoyen** en 1 clic.',
+      id: 'app_studio_idees',
+      badge: '💡 Guide précis · Studio d’Idées',
+      exactPhrases: ['deposer une idee', 'proposer une idee', 'studio idees', 'maturite 80', 'bac a sable'],
+      keywords: ['proposer', 'deposer', 'idee', 'studio', 'maturite', '80%', 'bac a sable', 'publier idee', 'creer projet'],
+      title: 'Proposer une Idée Citoyenne (Studio 5 étapes & Maturité 80 %)',
+      answer: 'Dans **Proposer → 💡 Idée Citoyenne**, la méthode *Anti-Idées en l’Air* vous guide en 5 étapes :\n1. **Constat** : titre, quartier, domaine et description (bouton **✨ Corriger orthographe**).\n2. **Intérêt général** : bénéficiaires et accès public.\n3. **Budget & IA** : estimation instantanée par Néma (barème municipal ou meilleur rapport qualité-prix écologique).\n4. **Impact** : vivant, entretien et parades aux risques.\n5. **Publier** : dès **80 % de maturité**, votre idée passe dans le **Bac à sable 14 jours** et alerte les abonnés du quartier.',
       actions: [
-        { label: '📍 Aller dans Quartiers', fn: "aiNav('feed')" },
-        { label: '🔔 Régler mes alertes', fn: 'closeAiDrawer(); openAlertsModal();' }
+        { label: '💡 Ouvrir le Studio d’Idées →', fn: "nemaDeepNavigate({ tab: 'studio', subTab: 'idea', spotlightMsg: 'Studio d’Idées prêt à l’étape 1' })" }
       ]
     },
     {
-      id: 'app_proposer',
-      badge: 'ℹ️ Guide de l’application',
-      keywords: ['proposer', 'deposer une idee', 'studio', 'maturite', '80%', 'creer un projet', 'soumettre', 'publier une idee', 'anti idees en l air'],
-      title: 'Onglet Proposer : 💡 Idée Citoyenne ou ⚡ Signalement 15s',
-      answer: 'L’onglet **Proposer** dispose d’un switch simple en haut :\n• **💡 Idée Citoyenne** : 5 étapes guidées (constat, intérêt général, estimation budget & éco-matériaux par Néma, impact, publication à 80 % de maturité).\n• **⚡ Signalement 15s** : signaler une fontaine, voirie, déchets, arrêt Tango ou cadereau en 15 secondes avec correction Néma et routage automatique Ville / Agglo.',
+      id: 'app_budget_vote',
+      badge: '🗳️ Guide précis · Budget 1,5 M€',
+      exactPhrases: ['budget participatif', 'panier budget', 'recu scelle', 'voter le budget', '1 5 m'],
+      keywords: ['budget participatif', 'panier', '1 5', 'scelle', 'recu', 'voter budget', 'plafond', 'enveloppe'],
+      title: 'Voter le Budget Participatif (Panier 1,5 M€ & Reçu scellé)',
+      answerFn: () => {
+        const used = typeof getUsedBudget === 'function' ? getUsedBudget() : 0;
+        const cap = state.budgetCap || 1500000;
+        const rem = Math.max(0, cap - used);
+        const cnt = (state.selectedBudgetIds || []).length;
+        const statusTxt = state.budgetSubmitted
+          ? `✅ Votre vote est déjà **scellé** (reçu \`${state.budgetReceipt}\`, modifiable à tout moment).`
+          : `Panier actuel : **${formatEuro(used)} / ${formatEuro(cap)}** (${cnt} projet(s), reste **${formatEuro(rem)}**).`;
+        return `Dans **Budget → Voter (1,5 M€)** :\n1. Cliquez sur **+ Ajouter** sur vos projets préférés tant que le total reste sous le plafond de **${formatEuro(cap)}**.\n2. Cliquez sur **Valider mes choix** pour générer votre **reçu scellé** (\`NIM-XXXXX\`).\n\n${statusTxt}`;
+      },
       actions: [
-        { label: '💡 Déposer une Idée', fn: "closeAiDrawer(); openIdeaMode();" },
-        { label: '⚡ Faire un Signalement 15s', fn: "closeAiDrawer(); openQuickSignalMode();" }
+        { label: '🗳️ Ouvrir mon panier 1,5 M€ →', fn: "nemaDeepNavigate({ tab: 'budget', subTab: 'vote', spotlightMsg: 'Composez puis validez votre panier budget' })" }
       ]
     },
     {
-      id: 'app_budget',
-      badge: 'ℹ️ Guide de l’application',
-      keywords: ['budget participatif', 'panier', '1 5 m', 'voter budget', 'scelle', 'recu', 'chantier', 'chantiers', '100 euros', '100€', 'impots', 'impot', 'simulateur', 'curseurs'],
-      title: 'Onglet Budget : Voter 1,5 M€, Mes 100 € d’impôts & Chantiers',
-      answer: 'L’onglet **Budget** comprend 3 sous-onglets en haut :\n• **Voter (1,5 M€)** : composez votre panier de projets citoyens sans dépasser le plafond, puis cliquez sur **Valider mes choix** pour obtenir un reçu scellé.\n• **Mes 100 €** : déplacez les curseurs pour dire comment vous répartiriez **100 € d’impôts locaux** (écoles, climat, mobilité, culture…) et comparez avec le budget réel et la moyenne des Nîmois.\n• **Chantiers** : suivez l’avancement réel en % des projets déjà votés.',
+      id: 'app_100_euros',
+      badge: '💶 Guide précis · Mes 100 € d’impôts',
+      exactPhrases: ['100 euros', 'mes 100 euros', 'repartir mes impots', '100€ impots', 'simulateur impots'],
+      keywords: ['100 euros', '100€', 'impots locaux', 'impot', 'repartir', 'curseurs', 'simulateur fiscal'],
+      title: 'Simulateur « Comment j’aimerais répartir mes 100 € d’impôts »',
+      answerFn: () => {
+        const tot = typeof getUserTaxTotal === 'function' ? getUserTaxTotal() : 100;
+        return `Dans **Budget → Mes 100 €** :\n1. Déplacez les 6 curseurs (Écoles, Climat/Eau, Mobilité, Culture, Solidarité, Administration) selon vos priorités.\n2. Si votre total s’écarte de 100 € (actuellement **${tot} / 100 €**), cliquez sur **⚖️ Ajuster à 100 €**.\n3. Cliquez sur **Envoyer mon souhait** pour comparer instantanément votre choix au budget municipal réel et à la moyenne des **3 410 Nîmois**.`;
+      },
       actions: [
-        { label: '🗳️ Voter le panier 1,5 M€', fn: "aiNav('budget', 'vote')" },
-        { label: '💶 Répartir mes 100 €', fn: "aiNav('budget', '100euros')" },
-        { label: '🏗️ Voir les chantiers', fn: "aiNav('budget', 'suivi')" }
+        { label: '💶 Ouvrir Mes 100 € d’impôts →', fn: "nemaDeepNavigate({ tab: 'budget', subTab: '100euros', spotlightMsg: 'Déplacez les curseurs pour répartir vos 100 €' })" }
+      ]
+    },
+    {
+      id: 'app_chantiers',
+      badge: '🏗️ Guide précis · Suivi Chantiers',
+      exactPhrases: ['suivi chantiers', 'avancement chantiers', 'travaux en cours', 'projets votes'],
+      keywords: ['chantier', 'chantiers', 'avancement', 'travaux votes', 'realisation', 'livre'],
+      title: 'Suivi en temps réel des Chantiers déjà votés',
+      answerFn: () => {
+        const list = (state.ongoingProjects || []).map(p => `• **${p.title}** — **${p.progress} %** (*${p.stage}*, ${p.budget})`).join('\n');
+        return `Dans **Budget → Chantiers**, vous suivez l’avancement réel en % des projets citoyens adoptés :\n\n${list}`;
+      },
+      actions: [
+        { label: '🏗️ Voir les Chantiers →', fn: "nemaDeepNavigate({ tab: 'budget', subTab: 'suivi', spotlightMsg: 'Avancement réel des chantiers citoyens' })" }
+      ]
+    },
+    {
+      id: 'app_alertes',
+      badge: '🔔 Guide précis · Alertes Zéro Bruit',
+      exactPhrases: ['mes alertes', 'regler alertes', 'notifications quartier', 'suivre mon quartier'],
+      keywords: ['alerte', 'alertes', 'notification', 'notifications', 'cloche', 'filtre', 'filtrer', 'zero bruit'],
+      title: 'Régler ses Alertes sur-mesure (Quartiers & Domaines)',
+      answerFn: () => {
+        const qs = (state.alerts.quarters || []).map(k => getQuarter(k).short).join(', ') || 'Aucun quartier';
+        const ds = (state.alerts.domains || []).join(', ') || 'Aucun domaine';
+        return `Les **Alertes sur-mesure** vous évitent le bruit : vous ne voyez que les projets qui touchent vos quartiers et sujets.\n\n**Vos réglages actuels :**\n• Quartiers suivis : **${qs}**\n• Domaines suivis : **${ds}**\n\nCliquez ci-dessous pour modifier vos choix, puis activez **🔔 Mes alertes** dans **Quartiers**.`;
+      },
+      actions: [
+        { label: '🔔 Régler mes Alertes →', fn: "nemaDeepNavigate({ openModal: 'alerts' })" }
       ]
     },
     {
       id: 'app_maire',
-      badge: 'ℹ️ Guide de l’application',
-      keywords: ['rencontrer le maire', 'onglet maire', 'elus', 'reunion publique', 'reserver', 'salle', 'visio', 'video', 'questions prioritaires', 'engagements'],
-      title: 'Onglet Maire : Rencontres, Questions & Engagements',
-      answer: 'Dans l’onglet **Maire**, vous pouvez :\n• **Réserver une place** en salle ou en direct vidéo pour les rencontres de quartier avec le Maire et Nîmes Métropole.\n• **Voter (▲)** pour les questions citoyennes prioritaires ou poser la vôtre (avec correcteur ✨ Néma) : les plus votées sont traitées en début de séance.\n• **Vérifier le suivi des engagements** pris lors des séances précédentes (*Acté*, *En cours*, *Pilote prêt*).',
+      badge: '📅 Guide précis · Rencontres Maire',
+      exactPhrases: ['rencontrer le maire', 'onglet maire', 'poser une question au maire', 'reserver rencontre'],
+      keywords: ['maire', 'elus', 'rencontre', 'reunion publique', 'reserver', 'salle', 'visio', 'video', 'questions prioritaires', 'engagements'],
+      title: 'Onglet Maire : Rencontres, Questions prioritaires & Engagements',
+      answerFn: () => {
+        const evLines = (state.events || []).map(e => `• **${e.title}** (${e.date} · ${e.registered ? `✓ Inscrit en ${e.mode}` : `${e.seatsLeft} places`})`).join('\n');
+        return `Dans l’onglet **Maire**, vous pouvez réserver en salle ou en visio, voter **▲** les questions citoyennes prioritaires (ou poser la vôtre) et contrôler les engagements pris.\n\n**Prochaines rencontres :**\n${evLines}`;
+      },
       actions: [
-        { label: '📅 Ouvrir l’onglet Maire', fn: "aiNav('events')" }
+        { label: '📅 Ouvrir l’onglet Maire →', fn: "nemaDeepNavigate({ tab: 'events', spotlightMsg: 'Réservez une place ou votez une question prioritaire' })" }
       ]
     },
     {
       id: 'app_a11y',
-      badge: 'ℹ️ Guide de l’application',
+      badge: '♿ Guide précis · Accessibilité & Seniors',
+      exactPhrases: ['malvoyant', 'gros texte', 'agrandir police', 'contraste fort', 'lire la page', 'depliant accessibilite'],
       keywords: ['malvoyant', 'vieux', 'senior', 'seniors', 'police', 'gros texte', 'agrandir', 'taille', 'contraste', 'non voyant', 'aveugle', 'voix', 'lire la page', 'depliant', 'accessibilite'],
-      title: 'Confort de lecture : Malvoyants, Seniors & Synthèse vocale',
-      answer: 'En haut de **toutes les pages**, cliquez sur le bandeau **♿ Confort & Accessibilité** pour déplier les réglages :\n• **Taille d’écriture** : **Aa Normal**, **Aa+ Grand** ou **Aa++ Très grand** (mémorisé automatiquement).\n• **Contraste fort** : texte noir pur sur fond blanc avec bordures nettes.\n• **Lecture vocale** : activez **🔊 Voix auto** ou cliquez sur **▶ Lire cette page** pour écouter le contenu à voix haute.\n• **Vocaux (🎙️ / 🎧)** : dictez vos questions ou testez la traduction de messages vocaux (arabe, espagnol, anglais, français oral).',
+      title: 'Confort de lecture : Malvoyants, Seniors, Contraste & Voix',
+      answer: 'En haut de **toutes les pages**, le dépliant **♿ Confort & Accessibilité** donne accès en 1 tap à :\n• **Taille d’écriture** : **Aa Normal**, **Aa+ Grand** ou **Aa++ Très grand** (mémorisé automatiquement) ;\n• **👁️ Contraste fort** : texte noir pur sur fond blanc ;\n• **🔊 Voix auto** et **▶ Lire cette page** : lecture audio intégrale pour les personnes malvoyantes ou fatiguées visuellement.',
       actions: [
-        { label: '♿ Ouvrir le dépliant en haut', fn: 'closeAiDrawer(); toggleA11yDrawer(true);' },
+        { label: '♿ Ouvrir le dépliant en haut →', fn: "nemaDeepNavigate({ openModal: 'a11y', spotlightMsg: 'Dépliant Confort & Accessibilité ouvert en haut' })" },
         { label: 'Aa++ Passer en Très grand', fn: "setFontSize('xlarge', false)" },
         { label: '🔊 Activer la voix', fn: 'toggleAutoVoice()' }
       ]
     },
     {
-      id: 'app_offline',
-      badge: 'ℹ️ Guide de l’application',
-      keywords: ['sans smartphone', 'telephone fixe', 'allo nimes', '0 800', 'procuration', 'proche', 'bulletin papier', 'omr', 'magazine', 'fracture numerique'],
-      title: 'Participer sans smartphone (3 solutions gratuites)',
-      answer: 'Dans l’onglet **Accès**, 3 dispositifs inclusifs évitent toute fracture numérique sans surcharger les agents :\n1. **Procuration simplifiée** : aidez jusqu’à 2 proches avec leur *Code Foyer* et une confirmation vocale automatique sur leur téléphone fixe.\n2. **Allô Nîmes Citoyen (`0 800 30 30 30`)** : serveur vocal gratuit piloté par Néma pour voter (touche 1), réserver une rencontre (touche 2) ou dicter une idée (touche 3).\n3. **Bulletin auto-scanné (OMR)** : encart papier détachable du magazine municipal déposé en urnes (Halles, pharmacies, Carré d’Art).',
+      id: 'app_vocaux_traduction',
+      badge: '🎙️ Guide précis · Vocaux & Traduction',
+      exactPhrases: ['dicter une question', 'traduire un vocal', 'message vocal', 'parler en arabe', 'parler en espagnol'],
+      keywords: ['vocal', 'vocaux', 'dicter', 'micro', 'traduire', 'traduction', 'langue', 'arabe', 'espagnol', 'anglais', 'parler'],
+      title: 'Dictée vocale (🎙️) & Traduction multilingue de vocaux (🎧)',
+      answer: 'Dans la fenêtre **Néma** :\n• Cliquez sur **🎙️** (à gauche du champ texte) pour dicter votre question ou votre idée à voix haute en français ;\n• Cliquez sur **🎧** (en haut de la fenêtre Néma) pour tester la **traduction instantanée de messages vocaux** (arabe, espagnol, anglais, français oral senior) vers le français et obtenir une réponse sourcée.',
       actions: [
-        { label: '☎️ Ouvrir l’onglet Accès', fn: "aiNav('inclusion')" }
+        { label: '🎧 Ouvrir le traducteur de vocaux', fn: 'toggleVocalSimBar(true)' },
+        { label: '🎙️ Lancer le micro', fn: 'startVoiceDictation()' }
+      ]
+    },
+    {
+      id: 'app_demo',
+      badge: '🎬 Guide précis · Démo Guidée',
+      exactPhrases: ['lancer la demo', 'visite guidee', 'bouton demo'],
+      keywords: ['demo', 'visite guidee', 'demonstration', 'presentation rapide'],
+      title: 'Visite guidée Démo (1 bouton en haut à droite)',
+      answer: 'Le bouton unique **🎬 Démo** en haut à droite de l’en-tête lance une **visite interactive en 6 étapes** (~1 minute) pour présenter l’application à un proche, une association ou la mairie (Quartiers, Studio d’Idées, Ma Ville, 100 € d’impôts, Maire, Sans Smartphone).',
+      actions: [
+        { label: '🎬 Lancer la Démo maintenant →', fn: 'closeAiDrawer(); startDemoTour();' }
       ]
     },
     {
       id: 'app_install_share',
-      badge: 'ℹ️ Guide de l’application',
-      keywords: ['installer', 'ecran d accueil', 'iphone', 'android', 'application mobile', 'partager', 'lien public', 'qr', 'raccourci'],
-      title: 'Installer sur téléphone & Partager le lien public',
-      answer: 'L’application fonctionne directement dans votre navigateur sans téléchargement obligatoire.\n\n**Pour l’ajouter comme une vraie icône sur votre téléphone :**\n• **iPhone (Safari)** : touchez l’icône **Partager** (carré avec flèche vers le haut) → **Sur l’écran d’accueil** → **Ajouter**.\n• **Android (Chrome)** : touchez le menu **⋮** en haut à droite → **Ajouter à l’écran d’accueil**.\n\n**Lien public officiel :** https://chrisautier90-cmd.github.io/nimes-citoyen/',
+      badge: '📱 Guide précis · Installer & Partager',
+      exactPhrases: ['installer sur telephone', 'ecran d accueil', 'partager le lien', 'application mobile'],
+      keywords: ['installer', 'ecran accueil', 'iphone', 'safari', 'android', 'chrome', 'partager', 'lien public', 'raccourci', 'icone'],
+      title: 'Installer sur son téléphone & Partager l’application',
+      answer: 'Aucune boutique d’applis nécessaire ! Ajoutez-la en icône sur votre téléphone :\n• **iPhone (Safari)** : icône **Partager** (carré + flèche) → **Sur l’écran d’accueil** → **Ajouter**.\n• **Android (Chrome)** : menu **⋮** en haut à droite → **Ajouter à l’écran d’accueil**.\n\n**Lien public officiel :** https://chrisautier90-cmd.github.io/nimes-citoyen/',
       actions: [
         { label: '🔗 Copier / Partager le lien', fn: 'sharePublicAppLink()' }
       ]
     },
     {
       id: 'app_privacy',
-      badge: 'ℹ️ Guide de l’application',
-      keywords: ['rgpd', 'donnees personnelles', 'vie privee', 'securite', 'cookie', 'cookies', 'traceur', 'sauvegarde', 'effacer', 'reinitialiser'],
-      title: 'Vie privée, RGPD & stockage de vos données',
-      answer: 'Cette version web fonctionne **sans aucun cookie publicitaire ni traceur**.\n• Vos préférences (taille d’écriture, contraste, réglages admin) sont enregistrées **uniquement en local** dans votre navigateur (`localStorage`).\n• Aucune donnée personnelle n’est envoyée à un tiers à votre insu.\n• En cas de déploiement municipal officiel, un cadre RGPD complet (hébergement SecNumCloud en France, droit d’accès/suppression CNIL) s’applique.',
+      badge: '🔒 Guide précis · RGPD & Confidentialité',
+      exactPhrases: ['donnees personnelles', 'vie privee', 'rgpd', 'cookies'],
+      keywords: ['rgpd', 'donnees', 'vie privee', 'securite', 'cookie', 'cookies', 'traceur', 'confidentialite', 'localstorage'],
+      title: 'Vie privée, RGPD & Confidentialité',
+      answer: '• **0 cookie publicitaire, 0 traceur tiers**.\n• Vos réglages (taille de texte, contraste, alertes, signalements) restent stockés **uniquement en local** sur votre navigateur.\n• Côté administration, les factures fournisseurs utilisées pour calibrer les barèmes sont **strictement confidentielles** et jamais affichées ni exportées côté citoyens.',
       sources: [
         { label: 'CNIL — Vos droits RGPD', url: 'https://www.cnil.fr/fr/les-droits-pour-maitriser-vos-donnees-personnelles' }
       ]
     },
     {
       id: 'app_admin_help',
-      badge: 'ℹ️ Administration & Support',
-      keywords: ['admin', 'administrateur', 'support pro', 'nemo support', 'bug', 'probleme technique', 'modifier le site', 'mettre a jour', 'diagnostic'],
-      title: 'Accès Support Admin (Néma Support Pro)',
-      answer: 'L’espace **Néma Support Pro** est dédié aux administrateurs pour :\n• Modifier le contenu en direct par tchat (annonces, projets, budget, titre/couleurs) ;\n• Lancer un **diagnostic technique automatisé** (mobile, accessibilité, erreurs JS, liens) et corriger les anomalies ;\n• Exporter `index.html` mis à jour et suivre la marche à suivre de publication GitHub Pages.\n\n*(Code PIN démo par défaut : `30000`)*',
+      badge: '🛠️ Administration · Néma Support Pro',
+      exactPhrases: ['nemo support', 'nema support', 'support pro', 'acces admin', 'code pin admin', 'facture fournisseur'],
+      keywords: ['admin', 'administrateur', 'support pro', 'diagnostic', 'modifier site', 'mettre a jour', 'pin', '30000', 'facture fournisseur', 'baremes admin'],
+      title: 'Néma Support Pro (Accès Admin, Factures & Diagnostic)',
+      answer: 'Accessible depuis le dépliant **♿ Confort** en haut ou tout en bas de l’onglet **Accès** (PIN démo : `30000`) :\n• **Copilote Tchat** : publier annonces, piloter vigilance Canicule/Cévenole, modérer projets, suivre Signalements 15s ;\n• **Coffre Barèmes** : intégrer des factures fournisseurs confidentielles pour calibrer les estimations sans les exposer ;\n• **Diagnostic & Auto-Fix** : audit technique en 8 points + export `index.html` anonymisé pour GitHub Pages.',
       actions: [
-        { label: '🛠️ Ouvrir Néma Support Pro', fn: 'closeAiDrawer(); openAdminOverlay();' }
+        { label: '🛠️ Ouvrir Néma Support Pro →', fn: "nemaDeepNavigate({ openModal: 'admin' })" }
+      ]
+    },
+    {
+      id: 'app_overview',
+      badge: 'ℹ️ Vue d’ensemble de l’application',
+      isOverview: true,
+      exactPhrases: ['comment fonctionne l appli', 'comment fonctionne l application', 'comment marche l appli', 'mode d emploi de l appli', 'a quoi sert l appli', 'les 6 onglets', 'presentation de l appli'],
+      keywords: ['onglets', 'menu', 'presentation', 'appli', 'application', 'plateforme', 'nouveautes', 'decouvrir'],
+      title: 'Vue d’ensemble : les 6 onglets de Nîmes en Commun',
+      answer: 'L’application est organisée en **6 onglets en bas de l’écran** :\n• **Quartiers** : bandeau repliable **🌡️ Canicule & Cévenole**, projets par quartier avec **🏛️ Avant/Après** et **🤝 Équipage Citoyen** en 1 clic.\n• **Ma Ville** : annuaire officiel (sorties, sport, écoles, assos, Tango, ALABRI, *Je Participe*).\n• **Proposer** : switch **💡 Idée Citoyenne** (estimation Néma) / **⚡ Signalement 15s** (routage auto Ville / Agglo).\n• **Budget** : panier **1,5 M€**, simulateur **Mes 100 € d’impôts** et **Chantiers**.\n• **Maire** : rencontres en salle/visio et questions prioritaires.\n• **Accès** : **Code Foyer** (procuration), **Allô Nîmes 0 800**, **Bulletin papier OMR**.\n\n*Posez-moi une question sur n’importe quel sujet précis (ex. « Comment utiliser le code foyer ? ») pour un guide détaillé + redirection en 1 clic !*',
+      actions: [
+        { label: '🎬 Lancer la Démo 6 étapes', fn: 'closeAiDrawer(); startDemoTour();' },
+        { label: '⚡ Signalement 15s', fn: "nemaDeepNavigate({ tab: 'studio', subTab: 'signal' })" },
+        { label: '🔑 Utiliser le Code Foyer', fn: "handleAiQuery('Comment utiliser le code foyer ?')" }
       ]
     }
   ];
 
+  // Base locale & services publics officiels (avec redirections directes 1 clic vers les sites officiels)
   const EXTENDED_LOCAL_KB = [
     {
       id: 'urgences',
       badge: '✓ Numéros officiels',
-      keywords: ['urgence', 'urgences', 'samu', 'pompier', 'pompiers', 'police', '15', '17', '18', '112', '114', '3919', '3114', 'secours', 'numero utile', 'numeros utiles', 'police municipale'],
+      exactPhrases: ['numeros d urgence', 'police municipale', 'appeler les secours'],
+      keywords: ['urgence', 'urgences', 'samu', 'pompier', 'pompiers', 'police', '15', '17', '18', '112', '114', '3919', '3114', 'secours', 'police municipale'],
       title: 'Numéros d’urgence & sécurité à Nîmes',
-      answer: '• **15** : SAMU (urgence médicale)\n• **18** : Sapeurs-pompiers (incendie, accident)\n• **17** : Police secours\n• **112** : Numéro d’urgence européen\n• **114** : Urgences par SMS/visio (personnes sourdes ou malentendantes)\n• **3919** : Violences Femmes Info (anonyme, 24h/24)\n• **3114** : Prévention du suicide (24h/24)\n• **Police Municipale de Nîmes** : joignable via le standard de la Ville sur `nimes.fr` (pour les urgences immédiates, composez le **17**).',
+      answer: '• **15** : SAMU · **18** : Pompiers · **17** : Police secours · **112** : Urgence européenne\n• **114** : Urgences par SMS/visio (sourds/malentendants)\n• **3919** : Violences Femmes Info (24h/24) · **3114** : Prévention suicide\n• **Police Municipale de Nîmes** : via le portail officiel `nimes.fr` (pour toute urgence immédiate, composez le **17**).',
       sources: [
         { label: 'Service-Public — Urgences', url: 'https://www.service-public.fr/particuliers/vosdroits/F33954' },
         { label: 'Ville de Nîmes', url: 'https://www.nimes.fr/accueil' }
+      ],
+      actions: [
+        { label: '🌐 Ouvrir Service-Public Urgences ↗', fn: "nemaOpenExternal('https://www.service-public.fr/particuliers/vosdroits/F33954')" }
       ]
     },
     {
       id: 'sante_chu',
       badge: '✓ Source officielle',
-      keywords: ['sante', 'hopital', 'chu', 'caremeau', 'medecin', 'pharmacie', 'garde', 'canicule', 'soins'],
-      title: 'Santé, CHU Carémeau & Pharmacies de garde',
-      answer: '• **CHU de Nîmes (Hôpital Universitaire Carémeau)** : Place du Professeur Robert Debré — desservi par les lignes Tango (notamment T2 et T5).\n• **Pharmacie de garde** : consultez le service officiel **3237** (ou `3237.fr`) la nuit, le dimanche et les jours fériés.\n• **Médecin de garde (soirs/week-ends)** : appelez le **15** avant de vous déplacer aux urgences pour être orienté vers une maison médicale de garde.\n• **Registre Canicule (seniors / personnes isolées)** : inscription gratuite auprès du **CCAS de Nîmes**.',
+      exactPhrases: ['pharmacie de garde', 'chu caremeau', 'medecin de garde'],
+      keywords: ['sante', 'hopital', 'chu', 'caremeau', 'medecin', 'pharmacie', 'pharmacie garde', 'medecin garde', '3237', 'soins', 'ameli', 'cpam'],
+      title: 'Santé, CHU Carémeau & Pharmacies de garde à Nîmes',
+      answer: '• **CHU de Nîmes (Carémeau)** : Place du Professeur Robert Debré — desservi par les Tram’bus Tango (T2 / T5).\n• **Pharmacie de garde** : appelez le **3237** ou consultez `3237.fr`.\n• **Médecin de garde (soirs/week-ends)** : appelez le **15** avant de vous rendre aux urgences.\n• **Assurance Maladie (CPAM Gard)** : démarches sur `ameli.fr`.',
       sources: [
         { label: 'CHU de Nîmes', url: 'https://www.chu-nimes.fr/' },
-        { label: 'Pharmacies de garde (3237)', url: 'https://www.3237.fr/' }
+        { label: 'Pharmacies de garde (3237)', url: 'https://www.3237.fr/' },
+        { label: 'Ameli — Assurance Maladie', url: 'https://www.ameli.fr/' }
+      ],
+      actions: [
+        { label: '🏥 Site CHU de Nîmes ↗', fn: "nemaOpenExternal('https://www.chu-nimes.fr/')" },
+        { label: '💊 Trouver pharmacie de garde ↗', fn: "nemaOpenExternal('https://www.3237.fr/')" }
+      ]
+    },
+    {
+      id: 'eau_nimes',
+      badge: '✓ Service Agglo · Eau',
+      exactPhrases: ['fuite d eau', 'eau de nimes', 'facture d eau', 'abonnement eau', 'compteur d eau'],
+      keywords: ['fuite', 'eau potable', 'abonnement eau', 'facture eau', 'compteur', 'eau de nimes', 'coupure eau', 'assainissement'],
+      title: 'Eau potable, Fuite & Abonnement (Eau de Nîmes Métropole)',
+      answer: 'La gestion de l’eau potable et de l’assainissement relève de **Nîmes Métropole** via **Eau de Nîmes Métropole** :\n• **Abonnement, résiliation, facture ou relève de compteur** : directement sur votre espace client `eaudenimesmetropole.fr`.\n• **Fontaine publique en panne ou fuite sur voirie** : vous pouvez aussi envoyer un **⚡ Signalement 15s** dès maintenant !',
+      sources: [
+        { label: 'Eau de Nîmes Métropole', url: 'https://www.eaudenimesmetropole.fr/' },
+        { label: 'Nîmes Métropole — Eau', url: 'https://www.nimes-metropole.fr/plan-du-site' }
+      ],
+      actions: [
+        { label: '💧 Ouvrir Eau de Nîmes ↗', fn: "nemaOpenExternal('https://www.eaudenimesmetropole.fr/')" },
+        { label: '⚡ Signaler une fontaine / fuite', fn: "nemaDeepNavigate({ tab: 'studio', subTab: 'signal', focusId: 'quickSignalText', spotlightMsg: 'Signalement fontaine / eau prêt' })" }
+      ]
+    },
+    {
+      id: 'dechets_agglo',
+      badge: '✓ Service Agglo · Déchets',
+      exactPhrases: ['composteur gratuit', 'horaires decheterie', 'encombrants nimes', 'collecte dechets'],
+      keywords: ['dechet', 'dechets', 'decheterie', 'decheteries', 'encombrants', 'composteur', 'compost', 'poubelle', 'tri', 'collecte', 'vegetaux', 'broyage'],
+      title: 'Déchèteries, Encombrants, Tri & Composteur gratuit (Nîmes Métropole)',
+      answer: 'Les déchets sont gérés par **Nîmes Métropole** :\n• **Composteur individuel gratuit** & **Végétaux Mobil’** (broyage à domicile dès 70 ans ou handicap) : demande en ligne sur `nimes-metropole.fr`.\n• **Déchèteries & jours de collecte** : horaires et carte d’accès sur le portail Agglo.\n• **Conteneur plein ou dépôt sauvage dans votre rue ?** Utilisez le **⚡ Signalement 15s** (catégorie *Déchets*), routé automatiquement à l’Agglo.',
+      sources: [
+        { label: 'Nîmes Métropole — Déchets', url: 'https://www.nimes-metropole.fr/plan-du-site' }
+      ],
+      actions: [
+        { label: '♻️ Voir Agglo dans Ma Ville →', fn: "nemaDeepNavigate({ tab: 'maville', subTab: 'agglo', search: 'Déchèteries', spotlightMsg: 'Fiche Déchèteries & Composteurs affichée' })" },
+        { label: '⚡ Signaler un dépôt / conteneur', fn: "nemaDeepNavigate({ tab: 'studio', subTab: 'signal', spotlightMsg: 'Choisissez Déchets pour router à l’Agglo' })" },
+        { label: '🌐 Portail Nîmes Métropole ↗', fn: "nemaOpenExternal('https://www.nimes-metropole.fr/plan-du-site')" }
+      ]
+    },
+    {
+      id: 'ecoles_creches',
+      badge: '✓ Service Ville · Famille',
+      exactPhrases: ['inscription ecole', 'inscription creche', 'cantine scolaire', 'portail famille'],
+      keywords: ['ecole', 'ecoles', 'cantine', 'creche', 'creches', 'petite enfance', 'garde enfant', 'periscolaire', 'maternelle', 'portail famille', 'centre de loisirs', 'quotient familial'],
+      title: 'Écoles, Cantines, Crèches & Portail Famille à Nîmes',
+      answer: '• **Inscriptions scolaires (maternelle/élémentaire), cantines & périscolaire** : via le **Portail Famille** sur `nimes.fr` ou en mairie annexe (livret de famille + justificatif de domicile + carnet de santé).\n• **Crèches & Petite enfance** : pré-inscription auprès du Guichet Unique Petite Enfance de la Ville de Nîmes.\n• **Activités jeunesse (6–14 ans / 15–25 ans)** : auprès des **Centres Socio-Culturels (CSCS)** municipaux.',
+      sources: [
+        { label: 'Ville de Nîmes — Écoles', url: 'https://www.nimes.fr/accueil' },
+        { label: 'Je Participe — Enquête Écoles', url: 'https://jeparticipe.nimes.fr/themes' }
+      ],
+      actions: [
+        { label: '🎒 Ouvrir Écoles dans Ma Ville →', fn: "nemaDeepNavigate({ tab: 'maville', subTab: 'ecoles', spotlightMsg: 'Fiches Écoles & Démarches affichées' })" },
+        { label: '🌐 Ouvrir nimes.fr ↗', fn: "nemaOpenExternal('https://www.nimes.fr/accueil')" }
+      ]
+    },
+    {
+      id: 'impots_caf_aides',
+      badge: '✓ Services Publics Officiels',
+      exactPhrases: ['declaration impots', 'taxe fonciere', 'aide caf', 'demander apl', 'mes droits sociaux'],
+      keywords: ['caf', 'apl', 'rsa', 'allocations', 'prime activite', 'impots gouv', 'taxe fonciere', 'declaration impots', 'dgfip', 'tresor public', 'bourse', 'crous', 'droits sociaux'],
+      title: 'Impôts officiels, CAF, APL & Simulateur d’aides sociales',
+      answer: '• **Impôts & Taxe foncière** : démarches, déclaration et messagerie sécurisée sur `impots.gouv.fr`.\n• **CAF du Gard (APL, RSA, Prime d’activité, Allocations familiales)** : sur `caf.fr`.\n• **Tester toutes vos aides en 5 min** : simulateur officiel gratuit `mesdroitssociaux.gouv.fr`.\n\n*(Pour exprimer vos priorités sur l’usage de vos impôts locaux à Nîmes, utilisez le simulateur interne **Mes 100 €** !)*',
+      sources: [
+        { label: 'Impots.gouv.fr', url: 'https://www.impots.gouv.fr/' },
+        { label: 'CAF du Gard', url: 'https://www.caf.fr/' },
+        { label: 'MesDroitsSociaux.gouv.fr', url: 'https://www.mesdroitssociaux.gouv.fr/' }
+      ],
+      actions: [
+        { label: '💶 Simulateur Mes 100 € (appli) →', fn: "nemaDeepNavigate({ tab: 'budget', subTab: '100euros' })" },
+        { label: '🌐 Ouvrir impots.gouv.fr ↗', fn: "nemaOpenExternal('https://www.impots.gouv.fr/')" },
+        { label: '🌐 Ouvrir caf.fr ↗', fn: "nemaOpenExternal('https://www.caf.fr/')" }
+      ]
+    },
+    {
+      id: 'stationnement_nimes',
+      badge: '✓ Ville de Nîmes · Mobilité',
+      exactPhrases: ['stationnement nimes', 'payer parking', 'forfait post stationnement', 'parking relais'],
+      keywords: ['stationnement', 'parking', 'parkings', 'fps', 'horodateur', 'zone bleue', 'resident', 'garer', 'voiture'],
+      title: 'Stationnement, Parkings relais (P+R) & Zones à Nîmes',
+      answer: '• **Parkings relais (P+R)** : stationnez en périphérie (Parnasse, Costières, Caissargues…) et rejoignez l’Écusson en **Tram’bus Tango**.\n• **Stationnement résident & voirie** : abonnements, zones tarifaires et contestation FPS sur le portail officiel `nimes.fr`.',
+      sources: [
+        { label: 'Ville de Nîmes — Stationnement', url: 'https://www.nimes.fr/accueil' },
+        { label: 'Tango — Parkings Relais', url: 'https://www.tangobus.fr/' }
+      ],
+      actions: [
+        { label: '🌐 Stationnement sur nimes.fr ↗', fn: "nemaOpenExternal('https://www.nimes.fr/accueil')" },
+        { label: '🚌 Parkings Relais Tango ↗', fn: "nemaOpenExternal('https://www.tangobus.fr/')" }
       ]
     },
     {
       id: 'solidarite_ccas',
       badge: '✓ Source officielle',
-      keywords: ['ccas', 'aide sociale', 'logement social', 'hlm', 'mdph', 'handicap', 'apa', 'senior', 'retraite', 'precarite', 'alimentation', 'emploi', 'france travail', 'mission locale'],
-      title: 'Solidarité, CCAS, Logement, Handicap & Emploi',
-      answer: '• **CCAS de Nîmes** : accompagnement social, aides d’urgence, registre canicule et services aux seniors.\n• **Logement social** : demande unique en ligne sur `demande-logement-social.gouv.fr`.\n• **Handicap (MDPH du Gard)** : dossiers AAH, PCH, carte mobilité inclusion (CMI) auprès du Département du Gard.\n• **Emploi & Jeunes (16–25 ans)** : **France Travail** et **Mission Locale Jeunes Nîmes Métropole**.',
+      exactPhrases: ['logement social', 'france travail', 'mdph gard', 'aide sociale'],
+      keywords: ['ccas', 'aide sociale', 'logement social', 'hlm', 'mdph', 'handicap', 'apa', 'retraite', 'precarite', 'alimentation', 'emploi', 'france travail', 'mission locale'],
+      title: 'Solidarité, CCAS, Logement social, Handicap & Emploi',
+      answer: '• **CCAS de Nîmes** : aides d’urgence, accompagnement social, seniors et registre canicule.\n• **Logement social (HLM)** : dossier unique national sur `demande-logement-social.gouv.fr`.\n• **Handicap (MDPH du Gard)** : dossiers AAH, PCH, carte CMI via le Département du Gard (`gard.fr`).\n• **Emploi & Jeunes (16–25 ans)** : **France Travail** et **Mission Locale Jeunes Nîmes Métropole**.',
       sources: [
-        { label: 'Ville de Nîmes — Solidarité', url: 'https://www.nimes.fr/accueil' },
         { label: 'Demande Logement Social', url: 'https://www.demande-logement-social.gouv.fr/' },
-        { label: 'Département du Gard', url: 'https://www.gard.fr/' }
+        { label: 'Département du Gard (MDPH)', url: 'https://www.gard.fr/' },
+        { label: 'Ville de Nîmes', url: 'https://www.nimes.fr/accueil' }
+      ],
+      actions: [
+        { label: '🏠 Logement Social en ligne ↗', fn: "nemaOpenExternal('https://www.demande-logement-social.gouv.fr/')" },
+        { label: '🌐 Site Département du Gard ↗', fn: "nemaOpenExternal('https://www.gard.fr/')" }
       ]
     },
     {
       id: 'elections_demarches',
       badge: '✓ Source officielle',
-      keywords: ['voter', 'election', 'elections', 'liste electorale', 'listes electorales', 'procuration election', 'cni', 'carte identite', 'passeport', 'etat civil', 'naissance', 'mariage', 'pacs', 'recensement'],
-      title: 'Élections, Carte d’identité, Passeport & État civil',
-      answer: '• **Listes électorales** : vérifiez votre inscription ou inscrivez-vous en ligne sur `service-public.fr` (ou en mairie avec pièce d’identité + justificatif de domicile).\n• **Procuration électorale officielle** : démarrez-la sur `maprocuration.gouv.fr` puis validez-la en commissariat, gendarmerie ou avec l’Identité Numérique certifiée.\n• **CNI & Passeport** : faites votre pré-demande gratuite sur `ants.gouv.fr` puis prenez rendez-vous à l’Hôtel de Ville ou dans une mairie annexe de Nîmes.',
+      exactPhrases: ['carte d identite', 'renouveler passeport', 'liste electorale', 'procuration electorale', 'acte de naissance'],
+      keywords: ['election', 'elections', 'liste electorale', 'procuration electorale', 'cni', 'carte identite', 'passeport', 'etat civil', 'naissance', 'mariage', 'pacs', 'recensement', 'ants', 'titre sejour'],
+      title: 'CNI, Passeport, État civil & Listes électorales',
+      answer: '• **CNI & Passeport** : 1) Pré-demande gratuite sur `passeport.ants.gouv.fr` → 2) Rendez-vous à l’Hôtel de Ville ou mairie annexe de Nîmes.\n• **Listes électorales** : inscription ou vérification en ligne sur `service-public.fr`.\n• **Procuration électorale (élections nationales/municipales)** : via `maprocuration.gouv.fr` (distincte du **Code Foyer** de l’appli).\n• **Actes d’état civil** (naissance, mariage, décès) : demande gratuite en ligne sur `service-public.fr`.',
       sources: [
-        { label: 'Service-Public — Élections', url: 'https://www.service-public.fr/particuliers/vosdroits/N47' },
         { label: 'ANTS — CNI / Passeport', url: 'https://passeport.ants.gouv.fr/' },
-        { label: 'MaProcuration', url: 'https://www.maprocuration.gouv.fr/' }
+        { label: 'Service-Public — Élections', url: 'https://www.service-public.fr/particuliers/vosdroits/N47' },
+        { label: 'MaProcuration.gouv.fr', url: 'https://www.maprocuration.gouv.fr/' }
+      ],
+      actions: [
+        { label: '🪪 Pré-demande ANTS ↗', fn: "nemaOpenExternal('https://passeport.ants.gouv.fr/')" },
+        { label: '🗳️ MaProcuration.gouv.fr ↗', fn: "nemaOpenExternal('https://www.maprocuration.gouv.fr/')" }
       ]
     },
     {
       id: 'urbanisme_abf',
       badge: '✓ Source officielle',
-      keywords: ['plu', 'urbanisme', 'permis de construire', 'declaration prealable', 'travaux', 'abf', 'secteur sauvegarde', 'batiments de france', 'facade', 'patrimoine'],
-      title: 'Urbanisme, Travaux, PLU & Secteur sauvegardé (ABF)',
-      answer: '• **Autorisations d’urbanisme** (déclaration préalable, permis de construire) : dépôt dématérialisé ou au service urbanisme de la Ville de Nîmes selon les règles du **PLU**.\n• **Centre historique (Écusson) & abords des monuments (Arènes, Maison Carrée)** : tout projet modifiant l’aspect extérieur nécessite l’avis de l’**Architecte des Bâtiments de France (ABF)** (matériaux compatibles, dispositifs réversibles sans perçage).',
+      exactPhrases: ['permis de construire', 'declaration prealable', 'secteur sauvegarde', 'architecte des batiments de france'],
+      keywords: ['plu', 'urbanisme', 'permis construire', 'declaration prealable', 'travaux maison', 'abf', 'secteur sauvegarde', 'batiments france', 'facade', 'patrimoine'],
+      title: 'Urbanisme, PLU, Travaux & Secteur sauvegardé (ABF)',
+      answer: '• **Déclaration préalable / Permis de construire** : vérifiez le zonage du **PLU de Nîmes** et déposez votre dossier en ligne via le guichet urbanisme de `nimes.fr`.\n• **Centre historique (Écusson) & abords des monuments (Arènes, Maison Carrée)** : avis obligatoire de l’**Architecte des Bâtiments de France (ABF)** (matériaux compatibles, dispositifs réversibles).',
       sources: [
         { label: 'Service-Public — Urbanisme', url: 'https://www.service-public.fr/particuliers/vosdroits/N319' },
         { label: 'Ville de Nîmes', url: 'https://www.nimes.fr/accueil' }
+      ],
+      actions: [
+        { label: '📐 Guide Urbanisme officiel ↗', fn: "nemaOpenExternal('https://www.service-public.fr/particuliers/vosdroits/N319')" }
       ]
     },
     {
       id: 'inondations_meteo',
       badge: '✓ Source officielle',
-      keywords: ['inondation', 'inondations', 'cevenol', 'episode cevenol', 'vigicrues', 'meteo', 'alerte meteo', 'pluie', 'cadereau', 'cadereaux', 'alabri'],
-      title: 'Épisodes cévenols, Vigilance & Dispositif ALABRI',
-      answer: '• **En cas de fortes pluies (épisode cévenol)** : ne prenez pas votre voiture, ne descendez pas dans les sous-sols/parkings souterrains, montez à l’étage et suivez **Météo-France** & **Vigicrues**.\n• **Prévention logement (ALABRI — Nîmes Métropole)** : diagnostic gratuit de vulnérabilité inondation et aides publiques pouvant aller jusqu’à **80 %** pour installer batardeaux, clapets anti-retour ou pièces refuges.',
+      exactPhrases: ['episode cevenol', 'dispositif alabri', 'aide inondation', 'vigicrues gard'],
+      keywords: ['inondation', 'inondations', 'cevenol', 'vigicrues', 'meteo', 'pluie', 'cadereau', 'cadereaux', 'alabri', 'batardeau', 'crue'],
+      title: 'Épisodes cévenols, Vigilance & Aides ALABRI (jusqu’à 80 %)',
+      answer: '• **Réflexes en cas d’épisode cévenol** : ne prenez pas la voiture, évitez les parkings souterrains/sous-sols, montez à l’étage et consultez **Météo-France Gard** & **Vigicrues**.\n• **Dispositif ALABRI (Nîmes Métropole)** : diagnostic gratuit de votre logement + aides jusqu’à **80 %** pour batardeaux, clapets anti-retour ou pièces refuges.',
       sources: [
-        { label: 'Vigilance Météo-France', url: 'https://vigilance.meteofrance.fr/fr/gard' },
+        { label: 'Vigilance Météo Gard', url: 'https://vigilance.meteofrance.fr/fr/gard' },
         { label: 'Vigicrues', url: 'https://www.vigicrues.gouv.fr/' },
-        { label: 'Nîmes Métropole — Eau', url: 'https://www.nimes-metropole.fr/plan-du-site' }
+        { label: 'Nîmes Métropole — ALABRI', url: 'https://www.nimes-metropole.fr/plan-du-site' }
+      ],
+      actions: [
+        { label: '🌡️ Ouvrir Canicule & Cévenole →', fn: "nemaDeepNavigate({ tab: 'feed', openCanicule: true })" },
+        { label: '🌧️ Vigilance Météo Gard ↗', fn: "nemaOpenExternal('https://vigilance.meteofrance.fr/fr/gard')" }
       ]
     },
     {
       id: 'contre_pouvoirs_cada',
       badge: '✓ Source officielle',
-      keywords: ['cada', 'document administratif', 'transparence', 'defenseur des droits', 'conseil municipal', 'seance publique', 'petition', 'interpellation', 'contre pouvoirs', 'contre pouvoir', 'controle citoyen', 'tirage au sort'],
-      title: 'Contre-pouvoirs citoyens, Transparence & Recours',
-      answer: 'Plusieurs leviers légaux garantissent le contrôle citoyen à l’échelle locale :\n• **Séances du Conseil municipal** : elles sont **publiques** et les délibérations/budgets doivent être publiés.\n• **Droit d’accès aux documents administratifs (CADA)** : tout citoyen peut demander un contrat, un budget ou un rapport public auprès de la mairie ; en cas de refus, la **CADA** peut être saisie gratuitement.\n• **Droit de pétition locale** (art. L.1112-16 du CGCT) : les électeurs peuvent demander l’inscription d’une question relevant de la compétence communale à l’ordre du jour du conseil.\n• **Défenseur des droits** : recours gratuit en cas de litige avec un service public ou de discrimination.',
+      exactPhrases: ['contre pouvoirs', 'acces documents administratifs', 'defenseur des droits', 'droit de petition'],
+      keywords: ['cada', 'document administratif', 'transparence', 'defenseur droits', 'conseil municipal', 'seance publique', 'petition', 'interpellation', 'contre pouvoir', 'controle citoyen', 'tirage sort'],
+      title: 'Contre-pouvoirs citoyens, Transparence & Recours (CADA)',
+      answer: '• **Séances du Conseil municipal** : publiques, avec délibérations et budgets consultables.\n• **CADA (Accès aux documents administratifs)** : tout citoyen peut demander un contrat, budget ou rapport public à la mairie ; recours gratuit auprès de la **CADA** en cas de refus.\n• **Droit de pétition locale** (art. L.1112-16 CGCT) : inscrire une question communale à l’ordre du jour.\n• **Défenseur des droits** : recours gratuit contre un litige de service public ou une discrimination.',
       sources: [
         { label: 'CADA — Accès documents', url: 'https://www.cada.fr/' },
         { label: 'Défenseur des droits', url: 'https://www.defenseurdesdroits.fr/' },
         { label: 'Vie-publique — Démocratie locale', url: 'https://www.vie-publique.fr/fiches/20183-comment-les-citoyens-peuvent-ils-participer-la-democratie-locale' }
+      ],
+      actions: [
+        { label: '⚖️ Saisir / Consulter la CADA ↗', fn: "nemaOpenExternal('https://www.cada.fr/')" },
+        { label: '🛡️ Défenseur des droits ↗', fn: "nemaOpenExternal('https://www.defenseurdesdroits.fr/')" }
       ]
     },
     {
       id: 'mobilite_gares',
       badge: '✓ Source officielle',
-      keywords: ['gare', 'sncf', 'ter', 'lio', 'pont du gard', 'parking', 'stationnement', 'tango', 'bus', 'trambus', 'velo', 'nemovelo'],
-      title: 'Transports Tango, Vélos, Parkings relais & Gares SNCF',
-      answer: '• **Réseau Tango (Nîmes Métropole)** : lignes Tram’bus T1 à T5 (reliant notamment Vaunage, CHU Carémeau, Gare et Caissargues), bus de quartier et location **VéloTango / NemoVélo**.\n• **Trains & Régional (liO Occitanie)** : **Gare Nîmes-Centre** (TER + TGV centre-ville) et **Gare TGV Nîmes Pont-du-Gard** (reliée par navette TER).\n• **Parkings relais (P+R)** : stationnez en périphérie et rejoignez l’Écusson en Tram’bus.',
+      exactPhrases: ['bus tango', 'ligne t5', 'gare pont du gard', 'location velo'],
+      keywords: ['gare', 'sncf', 'ter', 'lio', 'pont gard', 'tango', 'bus', 'trambus', 't1', 't2', 't3', 't4', 't5', 'velo', 'nemovelo', 'velotango', 'abonnement bus'],
+      title: 'Transports Tango, VéloTango & Gares SNCF (Centre / Pont-du-Gard)',
+      answer: '• **Réseau Tango (Nîmes Métropole)** : lignes Tram’bus **T1 à T5** (dont T5 Vaunage–CHU–Gare et T4 Caissargues), bus de quartier et location **VéloTango / NemoVélo**.\n• **Trains & liO Occitanie** : **Gare Nîmes-Centre** (TER + TGV) et **Gare TGV Nîmes Pont-du-Gard** (navette TER).\n• **Arrêt dégradé ou panneau illisible ?** Envoyez un **⚡ Signalement 15s** (catégorie *Arrêt Tango*).',
       sources: [
         { label: 'Réseau Tango', url: 'https://www.tangobus.fr/' },
         { label: 'liO Trains Occitanie', url: 'https://www.lio-occitanie.fr/' }
       ],
       actions: [
-        { label: '🚌 Voir Agglo dans Ma Ville', fn: "aiNav('maville', 'agglo')" }
+        { label: '🚌 Voir Tango dans Ma Ville →', fn: "nemaDeepNavigate({ tab: 'maville', subTab: 'agglo', search: 'Tango' })" },
+        { label: '🌐 Horaires & Tarifs Tango ↗', fn: "nemaOpenExternal('https://www.tangobus.fr/')" }
       ]
     }
   ];
 
-  function scoreKnowledgeEntry(normQuery, tokens, entry) {
+  // ===========================================================================
+  // MOTEUR DE SCORING SÉMANTIQUE + RECHERCHE UNIVERSELLE EN DIRECT DANS L'APPLI
+  // ===========================================================================
+  function scoreKnowledgeEntry(normQuery, meaningfulTokens, expandedTokens, entry) {
     let score = 0;
-    const normTitle = normalizeFr(entry.title || '');
-    (entry.keywords || []).forEach((kw) => {
+
+    // 1. Correspondance exacte de syntagme / expression clé (très haute précision)
+    (entry.exactPhrases || []).forEach(phrase => {
+      const np = normalizeFr(phrase);
+      if (np && normQuery.includes(np)) score += 28;
+    });
+
+    // 2. Correspondance de mots-clés (exact + multi-mots + flou/racine, sans double-comptage d'un mot partiel)
+    const matchedKws = new Set();
+    const countedPartialTokens = new Set();
+    (entry.keywords || []).forEach(kw => {
       const nkw = normalizeFr(kw);
       if (!nkw) return;
-      if (normQuery.includes(nkw)) {
-        score += nkw.includes(' ') ? 12 : 7;
+      if (nkw.includes(' ')) {
+        if (normQuery.includes(nkw)) {
+          score += 18;
+          matchedKws.add(nkw);
+        } else {
+          const parts = tokenizeMeaningful(nkw);
+          if (parts.length > 0) {
+            const partHits = parts.filter(p => expandedTokens.some(qt => fuzzyTokenMatch(qt, p) >= 0.8));
+            if (partHits.length === parts.length) {
+              score += 14;
+              matchedKws.add(nkw);
+            } else if (partHits.length > 0) {
+              partHits.forEach(ph => {
+                if (!countedPartialTokens.has(ph)) {
+                  countedPartialTokens.add(ph);
+                  score += 2;
+                }
+              });
+            }
+          }
+        }
       } else {
-        const kwTokens = nkw.split(' ').filter(t => t.length >= 3);
-        kwTokens.forEach((kt) => {
-          if (tokens.includes(kt)) score += 3;
-        });
+        let bestSim = 0;
+        meaningfulTokens.forEach(qt => { bestSim = Math.max(bestSim, fuzzyTokenMatch(qt, nkw)); });
+        if (bestSim >= 0.95) { score += 11; matchedKws.add(nkw); }
+        else if (bestSim >= 0.78) { score += 8; matchedKws.add(nkw); }
+        else {
+          expandedTokens.forEach(et => {
+            if (fuzzyTokenMatch(et, nkw) >= 0.92) score += 4;
+          });
+        }
       }
     });
-    tokens.forEach((t) => {
-      if (t.length >= 4 && normTitle.includes(t)) score += 2;
+
+    // 3. Correspondance dans le titre & le contenu réel de la fiche (auto-indexation)
+    const titleTokens = tokenizeMeaningful(normalizeFr(entry.title || ''));
+    const bodyStr = typeof entry.answerFn === 'function' ? entry.answerFn() : (entry.answer || '');
+    const normBody = normalizeFr(bodyStr);
+
+    meaningfulTokens.forEach(qt => {
+      if (qt.length < 3) return;
+      if (titleTokens.some(tt => fuzzyTokenMatch(qt, tt) >= 0.82)) score += 5;
+      else if (normBody.includes(qt)) score += 2;
     });
+
+    // 4. Règle anti-détournement : app_overview ne doit JAMAIS gagner si l'utilisateur mentionne un sujet précis
+    if (entry.isOverview) {
+      const overviewWords = new Set(['appli', 'application', 'site', 'plateforme', 'onglets', 'onglet', 'menu', 'guide', 'mode', 'emploi', 'presentation', 'nouveautes', 'decouvrir', 'fonctionnement']);
+      const specificTokens = meaningfulTokens.filter(t => !overviewWords.has(t));
+      if (specificTokens.length > 0) {
+        score = Math.min(score, 3); // Ne peut pas écraser une question précise
+      }
+    }
+
+    if (entry.priorityBoost && score >= 10) score += entry.priorityBoost;
     return score;
   }
 
+  // Recherche en direct dans TOUTES les données vivantes de l'appli (projets, quartiers, Ma Ville, budget, chantiers, rencontres)
+  function searchLiveAppData(normQuery, meaningfulTokens) {
+    const results = [];
+    if (meaningfulTokens.length === 0) return results;
+
+    // A. Quartier précis demandé (ex. "Que se passe-t-il à Pissevin ?", "Projets Écusson")
+    QUARTERS.forEach(q => {
+      const qTokens = tokenizeMeaningful(normalizeFr(`${q.short} ${q.full} ${q.key}`));
+      const hit = meaningfulTokens.some(t => t.length >= 4 && qTokens.some(qt => fuzzyTokenMatch(t, qt) >= 0.85));
+      if (hit && meaningfulTokens.length <= 5 && !/(estime|combien|prix|cout|signal|fuite|code foyer)/.test(normQuery)) {
+        const qPosts = (state.posts || []).filter(p => p.territoryKey === q.key);
+        const qBudgets = (state.budgetProjects || []).filter(p => p.territoryKey === q.key);
+        const qWorks = (state.ongoingProjects || []).filter(p => p.territoryKey === q.key);
+        const qEvents = (state.events || []).filter(e => e.territoryKey === q.key);
+        const lines = [];
+        if (qPosts.length) lines.push(`**Projets citoyens (${qPosts.length}) :**\n` + qPosts.map(p => `• ${p.title} (${p.cost} · ${p.support} soutiens)`).join('\n'));
+        if (qBudgets.length) lines.push(`**Au Budget Participatif (${qBudgets.length}) :**\n` + qBudgets.map(p => `• ${p.title} (${formatEuro(p.cost)})`).join('\n'));
+        if (qWorks.length) lines.push(`**Chantiers en cours (${qWorks.length}) :**\n` + qWorks.map(p => `• ${p.title} — ${p.progress} % (${p.stage})`).join('\n'));
+        if (qEvents.length) lines.push(`**Rencontres Maire :**\n` + qEvents.map(e => `• ${e.title} (${e.date})`).join('\n'));
+        results.push({
+          score: 16,
+          badge: `📍 En direct · ${q.short}`,
+          title: `Tout ce qui bouge dans « ${q.full} »`,
+          text: lines.length ? lines.join('\n\n') : `Aucun projet spécifique n’est encore publié pour **${q.short}** — soyez le premier à proposer une idée ou un signalement !`,
+          actions: [
+            { label: `📍 Filtrer Quartiers sur ${q.short} →`, fn: `nemaDeepNavigate({ tab: 'feed', quarter: '${q.key}', spotlightMsg: 'Filtré sur ${q.short.replace(/'/g, "\\'")}' })` },
+            { label: '💡 Proposer une idée ici', fn: "nemaDeepNavigate({ tab: 'studio', subTab: 'idea' })" }
+          ],
+          sources: []
+        });
+      }
+    });
+
+    // B. Projets citoyens vivants (state.posts — inclut ceux ajoutés par citoyens/admin)
+    (state.posts || []).forEach(p => {
+      const textNorm = normalizeFr(`${p.title} ${p.summary} ${p.theme} ${p.author}`);
+      const postTokens = tokenizeMeaningful(textNorm);
+      let s = 0;
+      meaningfulTokens.forEach(t => {
+        if (t.length < 3) return;
+        if (postTokens.some(pt => fuzzyTokenMatch(t, pt) >= 0.85)) s += (normalizeFr(p.title).includes(t) ? 7 : 4);
+      });
+      if (s >= 10) {
+        const q = getQuarter(p.territoryKey);
+        const crew = typeof getCrewCount === 'function' ? getCrewCount(p.id) : 8;
+        results.push({
+          score: s,
+          badge: '📍 Projet citoyen en direct',
+          title: p.title,
+          text: `**Quartier :** ${q.full} · **Coût :** ${p.cost} (${p.competence})\n\n${p.summary}\n\n• **Soutiens :** ${p.support} · **Équipage Citoyen :** ${crew} volontaires\n• **Impact vivant :** ${p.livingImpact}`,
+          actions: [
+            { label: '🏛️ Voir Projection Avant/Après →', fn: `nemaDeepNavigate({ openModal: 'beforeAfter', postId: ${p.id} })` },
+            { label: '💬 Ouvrir le Débat & Équipage', fn: `nemaDeepNavigate({ openModal: 'postDetail', postId: ${p.id} })` }
+          ],
+          sources: []
+        });
+      }
+    });
+
+    // C. Fiches Ma Ville (CITY_DIRECTORY — inclut lieux précis : Paloma, Nemausa, Espeisses, Simone Veil, Maison Carrée...)
+    (CITY_DIRECTORY || []).forEach(item => {
+      const titleNorm = normalizeFr(item.title);
+      const fullTokens = tokenizeMeaningful(normalizeFr(`${item.title} ${item.desc} ${item.badge} ${item.practical}`));
+      let s = 0;
+      meaningfulTokens.forEach(t => {
+        if (t.length < 3) return;
+        if (fullTokens.some(ft => fuzzyTokenMatch(t, ft) >= 0.84)) s += (titleNorm.includes(t) ? 9 : 4);
+      });
+      if (s >= 9) {
+        const catObj = CITY_CATEGORIES.find(c => c.key === item.cat) || { icon: '🏛️', label: 'Ma Ville' };
+        const shortSearch = item.title.split(/[—:(]/)[0].trim().slice(0, 22).replace(/'/g, "\\'");
+        results.push({
+          score: s,
+          badge: `✓ Ma Ville · ${catObj.label}`,
+          title: item.title,
+          text: `${item.desc}\n\nℹ️ **Infos pratiques :** ${item.practical}`,
+          sources: [{ label: item.sourceLabel, url: item.url }],
+          actions: [
+            { label: `${catObj.icon} Voir dans Ma Ville →`, fn: `nemaDeepNavigate({ tab: 'maville', subTab: '${item.cat}', search: '${shortSearch}', spotlightMsg: 'Fiche affichée dans Ma Ville' })` },
+            { label: `🌐 Ouvrir ${item.sourceLabel} ↗`, fn: `nemaOpenExternal('${item.url}')` }
+          ]
+        });
+      }
+    });
+
+    // D. Projets du Budget Participatif (1,5 M€) & Chantiers en cours
+    (state.budgetProjects || []).forEach(bp => {
+      const bpTokens = tokenizeMeaningful(normalizeFr(`${bp.title} ${bp.desc} ${bp.domain}`));
+      let s = 0;
+      meaningfulTokens.forEach(t => {
+        if (t.length >= 3 && bpTokens.some(bt => fuzzyTokenMatch(t, bt) >= 0.85)) s += (normalizeFr(bp.title).includes(t) ? 7 : 4);
+      });
+      if (s >= 10) {
+        results.push({
+          score: s,
+          badge: '🗳️ Projet au Budget 1,5 M€',
+          title: bp.title,
+          text: `${bp.desc}\n\n• **Coût :** ${formatEuro(bp.cost)} (${bp.competence})\n• **Score Vivant :** ${bp.livingScore} · **${bp.votes} voix**`,
+          actions: [
+            { label: '🗳️ Voir dans Budget (1,5 M€) →', fn: "nemaDeepNavigate({ tab: 'budget', subTab: 'vote', spotlightMsg: 'Retrouvez ce projet dans votre panier 1,5 M€' })" }
+          ],
+          sources: []
+        });
+      }
+    });
+
+    return results.sort((a, b) => b.score - a.score);
+  }
+
+  // ===========================================================================
+  // COMMANDES DIRECTES & QUESTIONS DE SUIVI CONTEXTUELLES
+  // ===========================================================================
+  function tryFollowUpQuestion(normQuery, meaningfulTokens) {
+    if (!nemaContext.lastEntryId) return null;
+    const isShortFollowUp = meaningfulTokens.length <= 3 && /^(et |mais |c est |ou |comment |ouvre|ouvrir|y aller|vas y|le lien|lien|gratuit|combien|plus|detail|autre)/.test(normQuery);
+    if (!isShortFollowUp) return null;
+
+    if (/(ouvre|ouvrir|y aller|emmene|redirige|vas y|montre|lien)/.test(normQuery) && nemaContext.lastActions.length) {
+      return {
+        badge: '⚡ Suivi direct Néma',
+        text: `Voici l’accès direct en 1 clic concernant **${nemaContext.lastTitle}** :`,
+        actions: nemaContext.lastActions,
+        sources: nemaContext.lastSources
+      };
+    }
+    if (/(ou |trouv|page|onglet)/.test(normQuery) && nemaContext.lastFollowUps.where) {
+      return {
+        badge: '🎯 Précision Néma',
+        text: nemaContext.lastFollowUps.where,
+        actions: nemaContext.lastActions,
+        sources: nemaContext.lastSources
+      };
+    }
+    if (/(obten|avoir|recevoir|demander)/.test(normQuery) && nemaContext.lastFollowUps.obtain) {
+      return {
+        badge: '🎯 Précision Néma',
+        text: nemaContext.lastFollowUps.obtain,
+        actions: nemaContext.lastActions,
+        sources: nemaContext.lastSources
+      };
+    }
+    if (/(gratuit|payant|prix|combien|limite|fois)/.test(normQuery) && nemaContext.lastFollowUps.free) {
+      return {
+        badge: '🎯 Précision Néma',
+        text: nemaContext.lastFollowUps.free,
+        actions: nemaContext.lastActions,
+        sources: nemaContext.lastSources
+      };
+    }
+    return null;
+  }
+
   function tryDirectCitizenCommand(normQuery) {
-    if (/(tres grand|grossi|agrandi|plus gros|gros texte|grosse police|malvoyant)/.test(normQuery) && !normQuery.includes('comment')) {
+    if (/(tres grand|grossi|agrandi|plus gros|gros texte|grosse police)/.test(normQuery) && !normQuery.includes('comment')) {
       const target = normQuery.includes('tres') || normQuery.includes('malvoyant') ? 'xlarge' : 'large';
       setFontSize(target, false);
       return {
         badge: '⚡ Action exécutée',
-        text: `C’est fait ! J’ai activé le mode **${target === 'xlarge' ? 'Très grand texte (Aa++)' : 'Grand texte (Aa+)'}**. Vous pouvez ajuster ou revenir en normal à tout moment dans le dépliant **♿ Confort & Accessibilité** en haut de l’écran.`,
+        text: `C’est fait ! J’ai activé le mode **${target === 'xlarge' ? 'Très grand texte (Aa++)' : 'Grand texte (Aa+)'}**. Vous pouvez ajuster ou revenir en normal dans **♿ Confort & Accessibilité** en haut.`,
         actions: [
           { label: '👁️ Activer aussi Contraste fort', fn: 'toggleHighContrast()' },
           { label: 'Aa Revenir en Normal', fn: "setFontSize('normal', false)" }
@@ -906,49 +1581,143 @@
       setHighContrast(true, false);
       return {
         badge: '⚡ Action exécutée',
-        text: 'Le mode **Contraste fort** est maintenant activé pour une lecture optimale.',
+        text: 'Le mode **Contraste fort** est maintenant activé.',
         actions: [{ label: 'Désactiver le contraste', fn: 'toggleHighContrast()' }]
       };
     }
     if (/^(lis|lire)\s+(la\s+)?page/.test(normQuery)) {
       closeAiDrawer();
       readCurrentPageAloud();
-      return {
-        badge: '⚡ Action exécutée',
-        text: 'Je lance la lecture vocale de la page affichée.'
-      };
+      return { badge: '⚡ Action exécutée', text: 'Je lance la lecture vocale de la page affichée.' };
     }
-    if (/^(ouvre|aller|va|affiche).*(100|impot)/.test(normQuery)) {
-      aiNav('budget', '100euros');
-      return { badge: '⚡ Action exécutée', text: 'J’ouvre le simulateur **Mes 100 € d’impôts**.' };
+    if (/^(ouvre|ouvrir|aller|va|affiche|emmene).*(code foyer|procuration)/.test(normQuery)) {
+      nemaDeepNavigate({ tab: 'inclusion', subTab: 'procuration', focusId: 'procCode', spotlightMsg: 'Saisissez le Code Foyer ici' });
+      return { badge: '⚡ Redirection 1 clic', text: 'Je vous ai redirigé directement vers **Accès → Procuration** (champ **Code Foyer** prêt).' };
     }
-    if (/^(ouvre|aller|va|affiche).*(admin|support pro)/.test(normQuery)) {
-      closeAiDrawer();
-      openAdminOverlay();
-      return { badge: '⚡ Action exécutée', text: 'Ouverture de **Néma Support Pro (Admin)**.' };
+    if (/^(ouvre|ouvrir|aller|va|affiche).*(100|impot)/.test(normQuery)) {
+      nemaDeepNavigate({ tab: 'budget', subTab: '100euros', spotlightMsg: 'Simulateur Mes 100 € d’impôts ouvert' });
+      return { badge: '⚡ Redirection 1 clic', text: 'J’ouvre le simulateur **Mes 100 € d’impôts**.' };
+    }
+    if (/^(ouvre|ouvrir|aller|va|affiche).*(admin|support pro)/.test(normQuery)) {
+      nemaDeepNavigate({ openModal: 'admin' });
+      return { badge: '⚡ Redirection 1 clic', text: 'Ouverture de **Néma Support Pro (Admin)**.' };
     }
     if (/^(lance|demarre).*(demo|visite)/.test(normQuery)) {
       closeAiDrawer();
       startDemoTour();
       return { badge: '⚡ Action exécutée', text: 'Visite guidée lancée !' };
     }
-    if (/^(ouvre|affiche|faire|je veux).*(signalement|signaler)/.test(normQuery)) {
-      closeAiDrawer();
-      openQuickSignalMode();
-      return { badge: '⚡ Action exécutée', text: 'J’ouvre le mode **⚡ Signalement Éclair 15s** (routage automatique Ville / Agglo).' };
+    if (/^(ouvre|ouvrir|affiche|faire|je veux).*(signalement|signaler)/.test(normQuery)) {
+      nemaDeepNavigate({ tab: 'studio', subTab: 'signal', focusId: 'quickSignalText', spotlightMsg: 'Signalement Éclair 15s prêt' });
+      return { badge: '⚡ Redirection 1 clic', text: 'J’ouvre le mode **⚡ Signalement Éclair 15s** (routage automatique Ville / Agglo).' };
     }
-    if (/^(ouvre|affiche|voir).*(canicule|cevenol|ilots? frais)/.test(normQuery)) {
-      closeAiDrawer();
-      openCaniculeFromNema();
-      return { badge: '⚡ Action exécutée', text: 'J’ai déplié le bandeau **🌡️ Canicule & Cévenole** en haut de l’accueil.' };
+    if (/^(ouvre|ouvrir|affiche|voir).*(canicule|cevenol|ilots? frais)/.test(normQuery)) {
+      nemaDeepNavigate({ tab: 'feed', openCanicule: true, spotlightMsg: 'Bandeau Canicule & Cévenole déplié' });
+      return { badge: '⚡ Redirection 1 clic', text: 'J’ai déplié le bandeau **🌡️ Canicule & Cévenole** en haut de l’accueil.' };
     }
-    if (/^(ouvre|rejoindre|aider).*(entraide|voisin)/.test(normQuery)) {
-      closeAiDrawer();
-      openEntraideModal();
-      return { badge: '⚡ Action exécutée', text: 'J’ouvre **🤝 Entraide Voisins** pour aider un proche ou un senior de votre rue.' };
+    if (/^(ouvre|ouvrir|rejoindre|aider).*(entraide|voisin)/.test(normQuery)) {
+      nemaDeepNavigate({ openModal: 'entraide' });
+      return { badge: '⚡ Redirection 1 clic', text: 'J’ouvre **🤝 Entraide Voisins**.' };
     }
     return null;
   }
+
+  // Constructeur de solutions externes vérifiées (quand la question sort de l'appli locale)
+  function buildSmartSolutionFallback(userText, normQuery, partialScored, liveResults) {
+    const qClean = String(userText || '').trim();
+    const encNimes = encodeURIComponent(`site:nimes.fr ${qClean}`);
+    const encAgglo = encodeURIComponent(`site:nimes-metropole.fr ${qClean}`);
+    const encServPub = encodeURIComponent(`site:service-public.fr ${qClean}`);
+    const encWeb = encodeURIComponent(`${qClean} Nîmes officiel`);
+
+    const isAggloTopic = /(tango|bus|eau|dechet|decheterie|compost|inondation|alabri|cadereau|nemausa|paloma|agglo|metropole|commune)/.test(normQuery);
+    const isStateTopic = /(impot|caf|apl|rsa|passeport|cni|sejour|carte grise|permis|ameli|cpam|retraite|logement|tribunal|justice|loi|droit)/.test(normQuery);
+
+    const actions = [];
+    const sources = [];
+
+    // Proposer d'abord les pistes proches trouvées dans l'appli
+    partialScored.slice(0, 2).forEach(x => {
+      const safeTitle = x.entry.title.replace(/'/g, "\\'");
+      actions.push({ label: `🎯 ${x.entry.title.slice(0, 34)}${x.entry.title.length > 34 ? '…' : ''}`, fn: `handleAiQuery('${safeTitle}')` });
+    });
+
+    if (liveResults.length) {
+      actions.push(...(liveResults[0].actions || []).slice(0, 1));
+    }
+
+    // Boutons de redirection 1 clic vers les sites officiels pertinents
+    if (isStateTopic) {
+      actions.push({ label: '🇫🇷 Chercher sur service-public.fr ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encServPub}')` });
+      sources.push({ label: 'Service-Public.fr', url: `https://www.google.com/search?q=${encServPub}` });
+    }
+    if (isAggloTopic) {
+      actions.push({ label: '🚌 Chercher sur nimes-metropole.fr ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encAgglo}')` });
+      sources.push({ label: 'Nîmes Métropole', url: `https://www.google.com/search?q=${encAgglo}` });
+    }
+    actions.push({ label: '🏛️ Chercher sur nimes.fr ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encNimes}')` });
+    actions.push({ label: '🔎 Recherche officielle ciblée ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encWeb}')` });
+    sources.push({ label: 'Ville de Nîmes', url: `https://www.google.com/search?q=${encNimes}` });
+
+    const domainHint = isStateTopic
+      ? 'Cette demande semble relever d’une **démarche nationale (Service-Public / État)**.'
+      : isAggloTopic
+        ? 'Cette demande semble relever de **Nîmes Métropole (Agglo)**.'
+        : 'Je n’ai pas de fiche dédiée exacte dans l’application sur cette formulation précise — par **fiabilité**, je n’invente aucune information.';
+
+    return {
+      badge: '🔎 Recherche de solutions Néma',
+      text: `${domainHint}\n\nPour vous apporter la réponse la plus juste sans vous faire perdre de temps, cliquez en **1 clic** sur la source officielle ciblée ci-dessous (recherche déjà pré-remplie pour **« ${qClean.slice(0, 60)} »**) :`,
+      actions: actions.slice(0, 4),
+      sources
+    };
+  }
+
+  // Retour qualité citoyen (👍 / 👎) -> auto-amélioration + recherche approfondie immédiate
+  window.rateNemaReply = function (msgId, helpful) {
+    const msg = state.aiMessages.find(m => m.id === msgId);
+    if (!msg) return;
+    msg.rated = helpful ? 'up' : 'down';
+
+    if (helpful) {
+      renderAiMessages();
+      showToast('Merci ! Néma mémorise que cette réponse était utile.');
+      return;
+    }
+
+    // Enregistrer dans le journal Admin pour amélioration continue
+    adminStore.nemaFeedbackLog = adminStore.nemaFeedbackLog || [];
+    adminStore.nemaFeedbackLog.unshift({
+      time: new Date().toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+      query: msg.sourceQuery || nemaContext.lastQuery || '(question)',
+      matched: msg.matchedTitle || msg.badge || ''
+    });
+    if (adminStore.nemaFeedbackLog.length > 30) adminStore.nemaFeedbackLog.pop();
+    saveAdminStore();
+
+    // Déclencher immédiatement le mode "Chercher plus loin" avec redirections ciblées
+    const qOrig = msg.sourceQuery || nemaContext.lastQuery || '';
+    const normQ = normalizeFr(qOrig);
+    const encNimes = encodeURIComponent(`site:nimes.fr ${qOrig}`);
+    const encAgglo = encodeURIComponent(`site:nimes-metropole.fr ${qOrig}`);
+    const encSp = encodeURIComponent(`site:service-public.fr ${qOrig}`);
+    const deeper = {
+      id: 'ad' + Date.now(),
+      role: 'ai',
+      badge: '🔍 Recherche approfondie Néma',
+      text: `Compris, je vais chercher plus loin pour **« ${qOrig} »** !\n\nChoisissez une piste directe (dans l’appli ou vers le site officiel déjà ciblé sur votre question) — ou reformulez avec 2–3 mots-clés précis :`,
+      actions: [
+        { label: '🏛️ Chercher sur nimes.fr ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encNimes}')` },
+        { label: '🚌 Chercher sur Nîmes Métropole ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encAgglo}')` },
+        { label: '🇫🇷 Chercher sur Service-Public ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encSp}')` },
+        ...(normQ.includes('signal') ? [] : [{ label: '⚡ Faire un Signalement 15s', fn: "nemaDeepNavigate({ tab: 'studio', subTab: 'signal' })" }])
+      ],
+      sources: [],
+      hideFeedback: true
+    };
+    state.aiMessages.push(deeper);
+    renderAiMessages();
+  };
 
   async function tryOptionalExternalLlm(userText, mode) {
     const cfg = adminStore.llmConfig;
@@ -956,7 +1725,7 @@
     try {
       const sysPrompt = mode === 'admin'
         ? 'Tu es Néma Support Pro, ingénieur support senior pour l’application citoyenne Nîmes en Commun. Réponds en français, de manière claire, fiable, structurée et actionnable.'
-        : 'Tu es Néma, assistante citoyenne fiable pour la ville de Nîmes et Nîmes Métropole. Réponds en français de façon concise, neutre, vérifiable et bienveillante. Pour toute estimation de coût sans donnée municipale, privilégie systématiquement le meilleur rapport qualité-prix durable (ni le moins cher jetable, ni le plus cher luxe) et priorise les matériaux écologiques et locaux disponibles.';
+        : 'Tu es Néma, assistante citoyenne ultra-précise pour la ville de Nîmes et Nîmes Métropole. Réponds en français de façon concise, neutre, vérifiable, étape par étape et bienveillante. Pour toute estimation de coût sans donnée municipale, privilégie systématiquement le meilleur rapport qualité-prix durable et les matériaux écologiques locaux.';
       const res = await fetch(cfg.endpoint, {
         method: 'POST',
         headers: {
@@ -969,7 +1738,7 @@
             { role: 'system', content: sysPrompt },
             { role: 'user', content: userText }
           ],
-          temperature: 0.3
+          temperature: 0.25
         })
       });
       if (!res.ok) return null;
@@ -1001,10 +1770,12 @@
     }
   };
 
-  // Remplacer proprement aiQuickAction, handleAiQuery et renderAiMessages par la version 2.0
+  // Remplacer proprement aiQuickAction, handleAiQuery et renderAiMessages par la version 3.0
   window.aiQuickAction = function (type) {
     if (type === 'guide') {
       handleAiQuery('Comment fonctionne l’application Nîmes en Commun ?');
+    } else if (type === 'code_foyer') {
+      handleAiQuery('Comment utiliser le code foyer ?');
     } else if (type === 'urgences') {
       handleAiQuery('Quels sont les numéros d’urgence et de santé à Nîmes ?');
     } else if (type === 'corriger') {
@@ -1018,114 +1789,182 @@
     } else if (type === 'constitution') {
       handleAiQuery('Quels sont les contre-pouvoirs citoyens, la Constitution et mes droits ?');
     } else if (type === 'ecoles') {
-      handleAiQuery('Où trouver les infos sur les écoles, cantines et associations à Nîmes ?');
+      handleAiQuery('Où trouver les infos sur les écoles, cantines et crèches à Nîmes ?');
     }
   };
 
   window.handleAiQuery = async function (userText, skipUserBubble) {
     if (!skipUserBubble) state.aiMessages.push({ id: 'u' + Date.now(), role: 'user', text: userText });
     const norm = normalizeFr(userText);
-    const tokens = norm.split(' ').filter(t => t.length >= 2);
+    const meaningfulTokens = tokenizeMeaningful(norm);
+    const expandedTokens = expandQueryWithSynonyms(norm, meaningfulTokens);
+    const intent = detectIntent(norm);
     const low = userText.toLowerCase();
-    let reply = { id: 'a' + Date.now(), role: 'ai', badge: '✨ Néma IA', text: '', sources: [], actions: [] };
+    let reply = {
+      id: 'a' + Date.now(),
+      role: 'ai',
+      badge: '✨ Néma IA',
+      text: '',
+      sources: [],
+      actions: [],
+      sourceQuery: userText,
+      matchedTitle: ''
+    };
 
-    // 1. Commandes directes exécutables
+    // 1. Commandes directes exécutables (ex. "Ouvre signalement", "Ouvre code foyer", "Agrandis le texte")
     const cmdHit = tryDirectCitizenCommand(norm);
     if (cmdHit) {
       reply.badge = cmdHit.badge;
       reply.text = cmdHit.text;
       reply.actions = cmdHit.actions || [];
     } else {
-      // 2. Estimation budget & faisabilité (Hiérarchie : 1. Barème calibré -> 2. Barème standard -> 3. Dernier recours Qualité-Prix & Éco-matériaux)
-      const wantsEstimate = /(estime|estimation|combien coute|combien pour|faisabilit|bareme|cout d |prix d |tarif d |chiffrer|chiffrage)/.test(norm);
-      const explicitFix = /^(corrige|corriges|corriger|orthographe|reformule)\s*:?\s*/i.test(userText);
-      const stripped = userText.replace(/^(corrige|corriges|corriger|orthographe|reformule)\s*:?\s*/i, '').trim();
-      const check = correctFrenchText(stripped || userText);
-
-      if (wantsEstimate) {
-        const cleanIdea = userText.replace(/.*?(estime[rz]?|faisabilité|combien coûte|combien coute|combien pour|chiffrer|prix d['’]?une?|co[ûu]t d['’]?une?)[^:]*:?\s*/i, '').trim() || userText;
-        const est = estimateBudgetAndFeasibility(cleanIdea, cleanIdea, '', norm.includes('ecusson') ? 'ecusson' : 'all');
-        const lines = est.breakdown.map(b => `• ${b.label} : **${formatEuro(b.cost)}**`).join('\n');
-        const checksTxt = est.checks.map(c => `• ${c}`).join('\n');
-        const safeIdea = cleanIdea.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-
-        const isEcoFallback = est.sourceTier === 'eco_search' || est.sourceTier === 'eco_generic';
-        reply.badge = est.sourceTier === 'calibrated'
-          ? '💶 Estimation calibrée (±' + est.marginPct + '%)'
-          : isEcoFallback
-            ? '🌿 Qualité-Prix & Éco-matériaux'
-            : '💶 Estimation indicative';
-
-        let extraSection = '';
-        if (est.pricePositioning) extraSection += `\n⚖️ ${est.pricePositioning}`;
-        if (est.ecoMaterials && est.ecoMaterials.length) {
-          extraSection += `\n🌿 **Matériaux écologiques privilégiés :** ${est.ecoMaterials[0]}`;
-        }
-
-        // Si dernier recours générique ET connecteur IA externe actif, enrichir par recherche LLM qualité-prix éco
-        let llmNote = '';
-        if (est.sourceTier === 'eco_generic') {
-          const llmEst = await tryOptionalExternalLlm(`Estime le prix réaliste en France (collectivité) pour : "${cleanIdea}". Retiens uniquement le meilleur rapport qualité-prix durable (ni le moins cher low-cost, ni le plus cher luxe) et priorise les matériaux écologiques locaux. Réponse courte en 4 lignes max.`, 'citizen');
-          if (llmEst) llmNote = `\n\n🌐 **Complément recherche marché :**\n${llmEst}`;
-        }
-
-        reply.text = `**Estimation Néma — ${est.sourceLabel}**\n\n💶 **Fourchette estimée :** ${est.rangeLabel} (soit ~${formatEuro(est.estimatedTotal)})\n✅ **Faisabilité indicative :** ${est.feasibility.level}\n🏛️ **Compétence probable :** ${est.competence}${extraSection}\n\n**Détail indicatif :**\n${lines}\n\n**Points de vigilance à vérifier :**\n${checksTxt}${llmNote}\n\n*À titre indicatif : l’instruction et le chiffrage définitifs reviennent aux services techniques.*`;
-        reply.sources = est.searchLinks && est.searchLinks.length ? est.searchLinks : [];
-        reply.actions = [{ label: '➕ Appliquer dans le Studio d’Idées', fn: `aiApplyEstimateToStudio('${safeIdea}')` }];
-      } else if (explicitFix || (check.changes.length >= 2 && !low.includes('?') && norm.length > 20 && !/(comment|ou |quel|quoi|pourquoi|quand)/.test(norm))) {
-        const safeArg = check.corrected.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        reply.badge = '✍️ Correction orthographique';
-        reply.text = `Voici votre texte corrigé :\n\n« **${check.corrected}** »\n\nCorrections : ${check.changes.length ? check.changes.join(' · ') : 'Aucune faute détectée !'}`;
-        reply.actions = [{ label: '✨ Copier dans le Studio d’Idées', fn: `aiCopyToStudio('${safeArg}')` }];
+      // 2. Question de suivi contextuelle ("et où je le trouve ?", "c'est gratuit ?", "ouvre-le")
+      const followHit = tryFollowUpQuestion(norm, meaningfulTokens);
+      if (followHit) {
+        reply.badge = followHit.badge;
+        reply.text = followHit.text;
+        reply.actions = followHit.actions || [];
+        reply.sources = followHit.sources || [];
       } else {
-        // 3. Recherche pondérée dans TOUTES les bases vérifiées (Guide Appli + Local Nîmes + Civique + Annuaire)
-        const allKb = [
-          ...APP_GUIDE_KB,
-          ...EXTENDED_LOCAL_KB,
-          ...CIVIC_KB.map(e => ({ ...e, badge: '✓ Source officielle' }))
-        ];
-        const scored = allKb
-          .map(entry => ({ entry, score: scoreKnowledgeEntry(norm, tokens, entry) }))
-          .filter(x => x.score >= 5)
-          .sort((a, b) => b.score - a.score);
+        // 3. Estimation budget & faisabilité (Hiérarchie : 1. Barème calibré -> 2. Barème standard -> 3. Qualité-Prix & Éco-matériaux)
+        const wantsEstimate = /(estime|estimation|combien coute|combien pour|faisabilit|bareme|cout d |prix d |tarif d |chiffrer|chiffrage)/.test(norm) && !/(code foyer|procuration|impot)/.test(norm);
+        const explicitFix = /^(corrige|corriges|corriger|orthographe|reformule)\s*:?\s*/i.test(userText);
+        const stripped = userText.replace(/^(corrige|corriges|corriger|orthographe|reformule)\s*:?\s*/i, '').trim();
+        const check = correctFrenchText(stripped || userText);
 
-        const dirHit = findDirectoryMatches(low);
+        const realSpellingChanges = (check.changes || []).filter(c =>
+          c !== 'Majuscule initiale' &&
+          c !== 'Ponctuation finale' &&
+          !/^(nimes|pissevin|ecusson|arenes|garrigue)\s+→/i.test(c)
+        );
+        const looksLikeDraftSentence = realSpellingChanges.length >= 3 && !low.includes('?') && norm.length >= 36 && /(je voudrai|j aimerai|il faudrai|sa serai|ca serai|par ce qu|pck|pcq)/.test(norm);
 
-        if (scored.length > 0 && (scored[0].score >= 7 || !dirHit.cat)) {
-          const best = scored[0].entry;
-          reply.badge = best.badge || '✓ Information fiable';
-          reply.text = `**${best.title}**\n\n${best.answer}`;
-          reply.sources = best.sources || [];
-          reply.actions = best.actions || [];
-          if (scored.length > 1 && scored[1].score >= 6) {
-            const secondTitle = scored[1].entry.title.replace(/'/g, "\\'");
-            reply.actions = [
-              ...reply.actions,
-              { label: `Voir aussi : ${scored[1].entry.title.slice(0, 28)}…`, fn: `handleAiQuery('${secondTitle}')` }
-            ];
+        if (wantsEstimate) {
+          const cleanIdea = userText.replace(/.*?(estime[rz]?|faisabilité|combien coûte|combien coute|combien pour|chiffrer|prix d['’]?une?|co[ûu]t d['’]?une?)[^:]*:?\s*/i, '').trim() || userText;
+          const est = estimateBudgetAndFeasibility(cleanIdea, cleanIdea, '', norm.includes('ecusson') ? 'ecusson' : 'all');
+          const lines = est.breakdown.map(b => `• ${b.label} : **${formatEuro(b.cost)}**`).join('\n');
+          const checksTxt = est.checks.map(c => `• ${c}`).join('\n');
+          const safeIdea = cleanIdea.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+          const isEcoFallback = est.sourceTier === 'eco_search' || est.sourceTier === 'eco_generic';
+          reply.badge = est.sourceTier === 'calibrated'
+            ? '💶 Estimation calibrée (±' + est.marginPct + '%)'
+            : isEcoFallback
+              ? '🌿 Qualité-Prix & Éco-matériaux'
+              : '💶 Estimation indicative';
+
+          let extraSection = '';
+          if (est.pricePositioning) extraSection += `\n⚖️ ${est.pricePositioning}`;
+          if (est.ecoMaterials && est.ecoMaterials.length) {
+            extraSection += `\n🌿 **Matériaux écologiques privilégiés :** ${est.ecoMaterials[0]}`;
           }
-        } else if (dirHit.cat) {
-          const catObj = CITY_CATEGORIES.find(c => c.key === dirHit.cat);
-          reply.badge = '✓ Annuaire Ma Ville';
-          reply.text = `Informations trouvées dans **Ma Ville (${catObj.label})** :\n\n` + dirHit.items.slice(0, 3).map(i => `• **${i.title}** — ${i.desc}`).join('\n');
-          reply.sources = dirHit.items.slice(0, 2).map(i => ({ label: i.sourceLabel, url: i.url }));
-          reply.actions = [{ label: `${catObj.icon} Ouvrir « ${catObj.label} »`, fn: `aiNav('maville', '${dirHit.cat}')` }];
+
+          let llmNote = '';
+          if (est.sourceTier === 'eco_generic') {
+            const llmEst = await tryOptionalExternalLlm(`Estime le prix réaliste en France (collectivité) pour : "${cleanIdea}". Retiens uniquement le meilleur rapport qualité-prix durable et priorise les matériaux écologiques locaux. Réponse courte en 4 lignes max.`, 'citizen');
+            if (llmEst) llmNote = `\n\n🌐 **Complément recherche marché :**\n${llmEst}`;
+          }
+
+          reply.text = `**Estimation Néma — ${est.sourceLabel}**\n\n💶 **Fourchette estimée :** ${est.rangeLabel} (soit ~${formatEuro(est.estimatedTotal)})\n✅ **Faisabilité indicative :** ${est.feasibility.level}\n🏛️ **Compétence probable :** ${est.competence}${extraSection}\n\n**Détail indicatif :**\n${lines}\n\n**Points de vigilance à vérifier :**\n${checksTxt}${llmNote}\n\n*À titre indicatif : l’instruction et le chiffrage définitifs reviennent aux services techniques.*`;
+          reply.sources = est.searchLinks && est.searchLinks.length ? est.searchLinks : [];
+          reply.actions = [{ label: '➕ Appliquer dans le Studio d’Idées →', fn: `aiApplyEstimateToStudio('${safeIdea}')` }];
+        } else if (explicitFix || looksLikeDraftSentence) {
+          const safeArg = check.corrected.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          reply.badge = '✍️ Correction orthographique';
+          reply.text = `Voici votre texte corrigé :\n\n« **${check.corrected}** »\n\nCorrections : ${check.changes.length ? check.changes.join(' · ') : 'Aucune faute détectée !'}`;
+          reply.actions = [{ label: '✨ Copier dans le Studio d’Idées →', fn: `aiCopyToStudio('${safeArg}')` }];
         } else {
-          // 4. Option IA connectée si configurée par l'admin
-          const llmReply = await tryOptionalExternalLlm(userText, 'citizen');
-          if (llmReply) {
-            reply.badge = '🌐 IA Connectée (Option Admin)';
-            reply.text = llmReply;
-          } else {
-            reply.badge = 'ℹ️ Guide & Aide Néma';
-            reply.text = `Je n’ai pas de fiche officielle exacte sur cette formulation précise — par souci de **fiabilité**, je préfère ne pas inventer de réponse.\n\nVoici ce sur quoi je peux vous aider immédiatement :`;
+          // 4. Scoring sémantique haute précision sur TOUTES les bases + Recherche universelle en direct dans l'appli
+          const allKb = [
+            ...APP_GUIDE_KB,
+            ...EXTENDED_LOCAL_KB,
+            ...CIVIC_KB.map(e => ({ ...e, badge: '✓ Source officielle' }))
+          ];
+          const scored = allKb
+            .map(entry => ({ entry, score: scoreKnowledgeEntry(norm, meaningfulTokens, expandedTokens, entry) }))
+            .filter(x => x.score >= 4)
+            .sort((a, b) => b.score - a.score);
+
+          const liveResults = searchLiveAppData(norm, meaningfulTokens);
+          const dirHit = findDirectoryMatches(low);
+
+          const bestKb = scored[0] || null;
+          const bestLive = liveResults[0] || null;
+
+          // Arbitrage fin : si un élément vivant de l'appli (projet, quartier, lieu précis Ma Ville) score plus haut que la KB, on le privilégie !
+          if (bestLive && (!bestKb || bestLive.score > bestKb.score + 2) && bestLive.score >= 10) {
+            reply.badge = bestLive.badge;
+            reply.matchedTitle = bestLive.title;
+            reply.text = `**${bestLive.title}**\n\n${bestLive.text}`;
+            reply.sources = bestLive.sources || [];
+            reply.actions = [...(bestLive.actions || [])];
+            if (bestKb && bestKb.score >= 10) {
+              const t2 = bestKb.entry.title.replace(/'/g, "\\'");
+              reply.actions.push({ label: `Voir aussi : ${bestKb.entry.title.slice(0, 26)}…`, fn: `handleAiQuery('${t2}')` });
+            }
+            nemaContext.lastEntryId = 'live_' + bestLive.title;
+            nemaContext.lastTitle = bestLive.title;
+            nemaContext.lastQuery = userText;
+            nemaContext.lastActions = reply.actions;
+            nemaContext.lastSources = reply.sources;
+            nemaContext.lastFollowUps = {};
+          } else if (bestKb && bestKb.score >= 10) {
+            const best = bestKb.entry;
+            const answerBody = typeof best.answerFn === 'function' ? best.answerFn() : best.answer;
+            reply.badge = best.badge || '✓ Réponse précise Néma';
+            reply.matchedTitle = best.title;
+            reply.text = `**${best.title}**\n\n${answerBody}`;
+            reply.sources = best.sources || [];
+            reply.actions = [...(best.actions || [])];
+
+            // Si intention ACTION_OPEN ou WHERE_IS et qu'il y a un bouton principal, ajouter une note d'accès rapide
+            if ((intent === 'WHERE_IS' || intent === 'ACTION_OPEN') && reply.actions.length > 0) {
+              reply.text += '\n\n👇 *Cliquez sur le bouton ci-dessous pour être redirigé automatiquement au bon endroit.*';
+            }
+
+            // Si un 2e sujet pertinent existe aussi, le proposer en 1 clic
+            if (scored.length > 1 && scored[1].score >= 10 && !scored[1].entry.isOverview) {
+              const secondTitle = scored[1].entry.title.replace(/'/g, "\\'");
+              reply.actions.push({
+                label: `Voir aussi : ${scored[1].entry.title.slice(0, 26)}…`,
+                fn: `handleAiQuery('${secondTitle}')`
+              });
+            }
+
+            // Mettre à jour la mémoire conversationnelle
+            nemaContext.lastEntryId = best.id;
+            nemaContext.lastTitle = best.title;
+            nemaContext.lastQuery = userText;
+            nemaContext.lastActions = best.actions || [];
+            nemaContext.lastSources = best.sources || [];
+            nemaContext.lastFollowUps = best.followUps || {};
+          } else if (dirHit.cat) {
+            const catObj = CITY_CATEGORIES.find(c => c.key === dirHit.cat);
+            reply.badge = `✓ Ma Ville · ${catObj.label}`;
+            reply.matchedTitle = catObj.label;
+            reply.text = `Informations trouvées dans **Ma Ville (${catObj.label})** :\n\n` + dirHit.items.slice(0, 3).map(i => `• **${i.title}** — ${i.desc}`).join('\n');
+            reply.sources = dirHit.items.slice(0, 2).map(i => ({ label: i.sourceLabel, url: i.url }));
             reply.actions = [
-              { label: '❓ Mode d’emploi appli', fn: "aiQuickAction('guide')" },
-              { label: '🆘 Urgences & Santé', fn: "aiQuickAction('urgences')" },
-              { label: '💶 Estimer une idée', fn: "aiQuickAction('estimer')" },
-              { label: '⚖️ Droits & Contre-pouvoirs', fn: "aiQuickAction('constitution')" },
-              { label: '🏛️ Explorer Ma Ville', fn: "aiNav('maville')" }
+              { label: `${catObj.icon} Ouvrir « ${catObj.label} » →`, fn: `nemaDeepNavigate({ tab: 'maville', subTab: '${dirHit.cat}', spotlightMsg: 'Catégorie ${catObj.label.replace(/'/g, "\\'")} affichée' })` }
             ];
+            if (dirHit.items[0] && dirHit.items[0].url) {
+              reply.actions.push({ label: `🌐 ${dirHit.items[0].sourceLabel} ↗`, fn: `nemaOpenExternal('${dirHit.items[0].url}')` });
+            }
+          } else {
+            // 5. Connecteur IA externe si activé par l'admin, sinon Recherche de solutions ciblées + redirection 1 clic
+            const llmReply = await tryOptionalExternalLlm(userText, 'citizen');
+            if (llmReply) {
+              reply.badge = '🌐 IA Connectée (Option Admin)';
+              reply.text = llmReply;
+              reply.actions = buildSmartSolutionFallback(userText, norm, scored, liveResults).actions.slice(0, 2);
+            } else {
+              const smartFb = buildSmartSolutionFallback(userText, norm, scored, liveResults);
+              reply.badge = smartFb.badge;
+              reply.text = smartFb.text;
+              reply.actions = smartFb.actions;
+              reply.sources = smartFb.sources;
+              nemaContext.lastQuery = userText;
+            }
           }
         }
       }
@@ -1149,6 +1988,7 @@
         return `<div class="flex justify-end"><div class="max-w-[88%] bg-[#1C1917] text-white px-3 py-2 rounded-2xl rounded-br-sm leading-relaxed">${formatted}</div></div>`;
       }
       const badgeTxt = m.badge || '✨ Néma IA';
+      const showFeedback = m.id !== 'm0' && !m.hideFeedback;
       return `
         <div class="flex justify-start">
           <div class="max-w-[95%] bg-white border border-[#E4DCCE] text-[#1C1917] px-3 py-2.5 rounded-2xl rounded-bl-sm space-y-2 shadow-sm">
@@ -1159,6 +1999,12 @@
             <div class="leading-relaxed">${formatted}</div>
             ${m.sources && m.sources.length ? `<div class="pt-1 border-t border-[#F2ECE2] flex flex-wrap items-center gap-1 text-[10px]"><span class="font-bold text-[#57534E]">Sources :</span>${m.sources.map(s => `<a href="${s.url}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-full bg-[#EEF7F1] text-[#1F5E3B] font-semibold hover:underline">${s.label} ↗</a>`).join('')}</div>` : ''}
             ${m.actions && m.actions.length ? `<div class="flex flex-wrap gap-1.5 pt-0.5">${m.actions.map(a => `<button onclick="${a.fn}" class="px-2.5 py-1.5 rounded-lg bg-[#EDF3F9] hover:bg-[#DCE9F7] text-[#1D3E63] text-[11px] font-bold cursor-pointer">${a.label}</button>`).join('')}</div>` : ''}
+            ${showFeedback ? `
+              <div class="pt-1 border-t border-[#F2ECE2] flex items-center justify-between gap-2 text-[10px] text-[#78716C]">
+                <span>${m.rated === 'up' ? '✓ Merci pour votre retour !' : m.rated === 'down' ? '🔍 Recherche élargie lancée ci-dessous' : 'Réponse précise ?'}</span>
+                ${!m.rated ? `<div class="flex gap-1"><button type="button" onclick="rateNemaReply('${m.id}', true)" class="px-2 py-0.5 rounded bg-[#EEF7F1] text-[#1F5E3B] font-bold cursor-pointer">👍 Oui</button><button type="button" onclick="rateNemaReply('${m.id}', false)" class="px-2 py-0.5 rounded bg-[#FDF2F4] text-[#C41E3A] font-bold cursor-pointer">👎 Chercher plus loin</button></div>` : ''}
+              </div>
+            ` : ''}
           </div>
         </div>
       `;
@@ -1166,14 +2012,14 @@
     box.scrollTop = box.scrollHeight;
   };
 
-  // Enrichir le message d'accueil initial de Néma
+  // Enrichir le message d'accueil initial de Néma 3.0
   if (state.aiMessages && state.aiMessages[0] && state.aiMessages[0].id === 'm0') {
-    state.aiMessages[0].badge = '✨ Néma IA · Guide & Renseignements';
-    state.aiMessages[0].text = 'Bonjour ! Je suis **Néma**, l’assistante IA de **Nîmes en Commun**.\n\nJe vous guide sur **toutes les nouveautés et fonctions de l’appli** :\n• **Nouveautés Nîmes** : bandeau **Canicule & Cévenole** (îlots frais, cadereaux ALABRI, Entraide Voisins), projections **Avant/Après**, **Équipage Citoyen** en 1 clic et **Signalement Éclair 15s** routé auto (Ville / Agglo) ;\n• **Mode d’emploi & Accessibilité** (onglets, votes, 100 € d’impôts, alertes, gros texte `Aa++`, lecture audio, sans smartphone) ;\n• **Budget & orthographe** (estimation qualité-prix / matériaux éco, correction d’un texte) ;\n• **Vie pratique à Nîmes & Droits** (urgences, santé, Tango, écoles, Constitution, contre-pouvoirs).\n\n*Astuce : vous pouvez me donner un ordre direct, ex. « Ouvre signalement », « Ouvre canicule », « Agrandis le texte » ou « Lis la page ».*';
+    state.aiMessages[0].badge = '✨ Néma IA 3.0 · Précise & Directe';
+    state.aiMessages[0].text = 'Bonjour ! Je suis **Néma**, l’assistante IA de **Nîmes en Commun**.\n\nPosez-moi n’importe quelle question **précise** — je réponds étape par étape et je vous **redirige en 1 clic** vers la bonne page de l’appli (avec surlignage visuel) ou vers le site officiel :\n• **Appli & Nouveautés** : *Code Foyer / Procuration*, *Canicule & Cévenole*, *Avant/Après*, *Équipage Citoyen*, *Signalement 15s*, *100 € d’impôts*, *Budget 1,5 M€*, *Accessibilité `Aa++`* ;\n• **Projets & Quartiers en direct** : demandez ce qui se passe dans votre quartier (ex. *« Pissevin »*, *« Écusson »*, *« Nemausa »*) ;\n• **Budget, Éco-matériaux & Orthographe** + **Démarches Nîmes & Droits** (Eau, Déchets, Tango, Écoles, CNI, CAF, Impôts, CADA).';
     state.aiMessages[0].actions = [
-      { label: '❓ Mode d’emploi appli', fn: "aiQuickAction('guide')" },
-      { label: '⚡ Signalement 15s', fn: 'openQuickSignalMode(); closeAiDrawer();' },
-      { label: '🌡️ Canicule & Entraide', fn: 'openCaniculeFromNema(); closeAiDrawer();' },
+      { label: '🔑 Utiliser le Code Foyer', fn: "aiQuickAction('code_foyer')" },
+      { label: '⚡ Signalement 15s', fn: "nemaDeepNavigate({ tab: 'studio', subTab: 'signal', focusId: 'quickSignalText', spotlightMsg: 'Signalement 15s prêt' })" },
+      { label: '🌡️ Canicule & Entraide', fn: "nemaDeepNavigate({ tab: 'feed', openCanicule: true })" },
       { label: '💶 Estimer une idée', fn: "aiQuickAction('estimer')" }
     ];
   }
@@ -1424,6 +2270,7 @@
       publicConfig.snapshots = [];
       publicConfig.invoiceHistory = [];
       publicConfig.auditLog = [];
+      publicConfig.nemaFeedbackLog = [];
       const marker = '<!-- NIMES_EMBEDDED_CONFIG -->';
       const payload = `${marker}<script>window.__NIMES_EMBEDDED_CONFIG__ = ${JSON.stringify(publicConfig).replace(/<\//g, '<\\/')};</script>`;
       if (html.includes(marker)) {
@@ -1760,9 +2607,16 @@
         { label: '🌡️ Activer Alerte Canicule', fn: "runAdminQuickCmd('vigilance canicule')" }
       ];
     }
+    // 11d. Suivi des questions citoyens marquées "👎 Chercher plus loin" (auto-amélioration)
+    else if (/(questions? citoyen|feedback|retours? nema|non resolu|ameliorer nema)/.test(norm)) {
+      const fb = adminStore.nemaFeedbackLog || [];
+      reply.text = fb.length
+        ? `**Questions citoyens signalées pour enrichir Néma (${fb.length}) :**\n` + fb.slice(0, 8).map(f => `• [${f.time}] « **${f.query}** » *(réponse affichée : ${f.matched || 'recherche externe'})*`).join('\n')
+        : '✅ **0 question non satisfaite enregistrée !** Toutes les réponses Néma ont été jugées satisfaisantes jusqu’ici.';
+    }
     // 12. Aide commandes admin
     else if (/(aide|help|commandes|que peux tu faire|quoi faire)/.test(norm)) {
-      reply.text = `**Commandes directes de Néma Support Pro :**\n• \`Facture : Libellé | Montant | Année | Catégorie\` — Intégrer une facture confidentielle pour calibrer les barèmes\n• \`barèmes\` / \`factures démo\` — Voir les barèmes calibrés ou charger 4 factures d’exemple\n• \`vigilance canicule\` / \`vigilance cevenole\` / \`vigilance normale\` — Piloter le bandeau Canicule & Cévenole\n• \`signalements\` — Suivre les Signalements 15s, l’Entraide Voisins et les Équipages Citoyens\n• \`diagnostic\` — Audit complet (mobile, onglets, Néma FAB, RGAA, liens, logs)\n• \`autofix\` — Réparation automatique des anomalies détectées\n• \`Annonce : Votre message\` — Publier un bandeau officiel en haut de l’appli\n• \`Supprimer annonce\` — Retirer le bandeau\n• \`Ajouter projet : Titre | Quartier | Coût\` — Publier un nouveau projet\n• \`Valider projet #1\` / \`Supprimer projet #3\` — Modérer les projets\n• \`Budget 2000000\` — Modifier le plafond du budget participatif\n• \`Titre : Nouveau nom\` / \`Couleur : bleu\` — Personnaliser l’en-tête\n• \`Annuler\` — Restaurer le dernier Snapshot\n• \`Déployer\` / \`Exporter\` — Télécharger \`index.html\` anonymisé & guide GitHub Pages`;
+      reply.text = `**Commandes directes de Néma Support Pro :**\n• \`Facture : Libellé | Montant | Année | Catégorie\` — Intégrer une facture confidentielle pour calibrer les barèmes\n• \`barèmes\` / \`factures démo\` — Voir les barèmes calibrés ou charger 4 factures d’exemple\n• \`vigilance canicule\` / \`vigilance cevenole\` / \`vigilance normale\` — Piloter le bandeau Canicule & Cévenole\n• \`signalements\` — Suivre les Signalements 15s, l’Entraide Voisins et les Équipages Citoyens\n• \`feedback\` — Voir les questions citoyens à enrichir dans Néma\n• \`diagnostic\` — Audit complet (mobile, onglets, Néma FAB, RGAA, liens, logs)\n• \`autofix\` — Réparation automatique des anomalies détectées\n• \`Annonce : Votre message\` — Publier un bandeau officiel en haut de l’appli\n• \`Supprimer annonce\` — Retirer le bandeau\n• \`Ajouter projet : Titre | Quartier | Coût\` — Publier un nouveau projet\n• \`Valider projet #1\` / \`Supprimer projet #3\` — Modérer les projets\n• \`Budget 2000000\` — Modifier le plafond du budget participatif\n• \`Titre : Nouveau nom\` / \`Couleur : bleu\` — Personnaliser l’en-tête\n• \`Annuler\` — Restaurer le dernier Snapshot\n• \`Déployer\` / \`Exporter\` — Télécharger \`index.html\` anonymisé & guide GitHub Pages`;
     }
     // 13. Fallback LLM externe optionnel ou réponse guidée
     else {
