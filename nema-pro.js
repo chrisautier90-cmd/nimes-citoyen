@@ -838,16 +838,16 @@
         const used = typeof state.procurationsUsed === 'number' ? state.procurationsUsed : 0;
         const max = typeof state.maxProcurations === 'number' ? state.maxProcurations : 2;
         const left = Math.max(0, max - used);
-        return `Le **Code Foyer** (format \`NIM-30000-XXXX\`, ex. \`NIM-30000-4821\`) permet d’**aider un proche sans smartphone** (senior, parent, voisin) à voter sur les projets citoyens **sans aucun déplacement ni saisie en mairie**.\n\n**Mode d’emploi exact en 4 étapes :**\n1. Ouvrez l’onglet **Accès** (en bas à droite) → sous-onglet **Procuration**.\n2. Saisissez le **Code Foyer** du proche dans le 1er champ (format \`NIM-30000-XXXX\`).\n3. Indiquez son **numéro de téléphone fixe** (ex. \`04 66 21 00 42\`) : un appel vocal automatique lui confirme le choix à voix haute.\n4. Sélectionnez le projet souhaité dans la liste déroulante puis cliquez sur **« Confirmer par appel vocal & voter »**.\n\n**Où obtenir un Code Foyer ?** Il figure sur le courrier/encart citoyen envoyé dans le magazine municipal de Nîmes ou est remis gratuitement en mairie annexe sur justificatif de domicile.\n**État actuel sur votre appareil :** \`${used}/${max}\` procuration(s) utilisée(s) (${left > 0 ? `il vous reste **${left}** procuration(s) disponible(s)` : '**plafond anti-fraude de 2 proches atteint**'}).`;
+        return `Le **Code Foyer** (ex. \`NIM-30000-4821\`) vous permet de **voter pour un proche sans smartphone**, sans aucun passage en mairie.\n\n**En 3 gestes :**\n1. Ouvrez le formulaire ci-dessous (**Accès → Procuration**).\n2. Tapez le **Code Foyer** + son **téléphone fixe**.\n3. Choisissez son projet : un appel vocal gratuit lui confirme son vote.\n\n*Il vous reste **${left}/${max}** procuration(s). Voulez-vous que je vous y emmène tout de suite ?*`;
       },
       followUps: {
-        where: 'Le champ **Code Foyer** se trouve dans l’onglet **Accès** (icône personnes tout à droite en bas) → sous-onglet **Procuration**. Cliquez sur le bouton ci-dessous pour y aller directement avec le champ surligné !',
-        obtain: 'Le **Code Foyer** (`NIM-30000-XXXX`) est attribué par foyer fiscal/résidentiel à Nîmes : il est imprimé sur l’encart citoyen du magazine municipal ou délivré gratuitement à l’Hôtel de Ville / mairies annexes sur simple justificatif de domicile.',
-        free: 'Oui, l’utilisation du **Code Foyer** et l’appel vocal automatique de confirmation sur téléphone fixe sont **100 % gratuits** et limités à **2 proches maximum** par aidant pour éviter toute fraude.'
+        where: 'C’est dans **Accès** (tout à droite en bas) → **Procuration**. Touchez le bouton ci-dessous, j’ouvre directement le champ !',
+        obtain: 'Le **Code Foyer** est imprimé sur l’encart du magazine municipal de Nîmes, ou remis gratuitement en mairie annexe avec un justificatif de domicile.',
+        free: 'Oui, c’est **100 % gratuit** (appel vocal inclus), limité à **2 proches maximum** par aidant.'
       },
       actions: [
-        { label: '🔑 Aller saisir le Code Foyer →', fn: "nemaDeepNavigate({ tab: 'inclusion', subTab: 'procuration', focusId: 'procCode', spotlightMsg: 'Saisissez le Code Foyer dans ce champ !' })" },
-        { label: '☎️ Ou utiliser Allô Nîmes (0 800)', fn: "nemaDeepNavigate({ tab: 'inclusion', subTab: 'allo', spotlightMsg: 'Serveur vocal gratuit 0 800 30 30 30' })" }
+        { label: '🔑 Ouvrir le formulaire Code Foyer →', fn: "nemaDeepNavigate({ tab: 'inclusion', subTab: 'procuration', focusId: 'procCode', spotlightMsg: 'Tapez le Code Foyer ici !' })" },
+        { label: '❓ Où obtenir ce code ?', fn: "handleAiQuery('où obtenir le code foyer ?')" }
       ],
       sources: [
         { label: 'Ville de Nîmes — Mairies annexes', url: 'https://www.nimes.fr/accueil' }
@@ -957,13 +957,13 @@
     },
     {
       id: 'app_signalement_15s',
-      badge: '⚡ Guide précis · Signalement 15s',
+      badge: '⚡ Signalement par Néma',
       exactPhrases: ['signalement 15s', 'signalement eclair', 'bouton signalement', 'signaler un probleme', 'envoyer une photo', 'signaler une fuite', 'signaler un nid de poule'],
       keywords: ['signalement', 'signaler', '15s', '15 secondes', 'eclair', 'photo', 'localisation', 'gps', 'nid de poule', 'fontaine cassee', 'trottoir', 'lampadaire', 'depot sauvage', 'arret tango', 'routage'],
-      title: 'Bouton Signalement rapide (Photo, Localisation GPS ou Texte)',
-      answer: 'Le bouton **⚡ Signaler** est accessible en **1 tap directement sur l’accueil Quartiers** (à côté de *Filtres* et *🔔 Mes alertes*) ou dans l’onglet **Proposer → ⚡ Signalement 15s**.\n\n**Ultra-simple, 3 façons au choix :**\n1. Choisissez la problématique (**💧 Fontaine**, **🛣️ Voirie**, **♻️ Déchets**, **🚌 Arrêt Tango**, **🌧️ Cadereau** ou **💡 Éclairage / Autre**) : Néma **route automatiquement** vers la **Ville de Nîmes** ou **Nîmes Métropole**.\n2. Cliquez sur **📍 Me localiser (GPS)** ou indiquez la rue/quartier.\n3. Ajoutez une **📸 Photo** et/ou un **texte** (*les deux sont facultatifs* : vous pouvez envoyer juste la problématique + la localisation !) puis cliquez sur **⚡ Envoyer au bon service** (`SIG-NIM-XXXX`).',
+      title: 'Signaler un problème avec Néma (Photo, GPS ou Texte)',
+      answer: 'Je m’occupe de votre signalement **directement ici dans le tchat** ! Touchez le bouton ci-dessous (ou dites-moi simplement ce que vous voyez) :\n• Choisissez le motif + **📍 votre position GPS** et/ou une **📸 photo** *(même sans texte)* ;\n• Je route automatiquement vers la **Ville de Nîmes** ou **Nîmes Métropole** avec numéro de suivi immédiat.',
       actions: [
-        { label: '⚡ Ouvrir le Signalement maintenant →', fn: "nemaDeepNavigate({ tab: 'studio', subTab: 'signal', focusId: 'btnDetectGps', spotlightMsg: 'Choisissez la problématique, localisez ou ajoutez une photo !' })" }
+        { label: '⚡ Démarrer un signalement ici →', fn: 'startAiSignalementFlow()' }
       ]
     },
     {
@@ -1627,9 +1627,8 @@
       startDemoTour();
       return { badge: '⚡ Action exécutée', text: 'Visite guidée lancée !' };
     }
-    if (/^(ouvre|ouvrir|affiche|faire|je veux).*(signalement|signaler)/.test(normQuery)) {
-      nemaDeepNavigate({ tab: 'studio', subTab: 'signal', focusId: 'btnDetectGps', spotlightMsg: 'Signalement rapide prêt (Photo, GPS ou Texte)' });
-      return { badge: '⚡ Redirection 1 clic', text: 'J’ouvre le **⚡ Signalement rapide** (photo, localisation GPS ou texte — routage auto Ville / Agglo).' };
+    if (/^(ouvre|ouvrir|affiche|faire|je veux|signaler|signalement)/.test(normQuery) && /(signalement|signaler)/.test(normQuery)) {
+      return { triggerSignalCard: true };
     }
     if (/^(ouvre|ouvrir|affiche|voir).*(canicule|cevenol|ilots? frais)/.test(normQuery)) {
       nemaDeepNavigate({ tab: 'feed', openCanicule: true, spotlightMsg: 'Bandeau Canicule, Cévenole & Entraide déplié' });
@@ -1743,26 +1742,258 @@
     renderAiMessages();
   };
 
-  async function tryOptionalExternalLlm(userText, mode) {
-    const cfg = adminStore.llmConfig;
-    if (!cfg || !cfg.enabled || !cfg.endpoint || !cfg.apiKey) return null;
+  // ===========================================================================
+  // 1b. MOTEUR GÉNÉRATIF AGENTIQUE NÉMA 4.0 (GEMINI / MISTRAL / OPENAI / PROXY)
+  //     + ASSISTANT SIGNALEMENT CONVERSATIONNEL INTÉGRÉ AU TCHAT
+  // ===========================================================================
+  function isGenerativeAiActive() {
+    const cfg = adminStore && adminStore.llmConfig;
+    if (!cfg || !cfg.enabled) return false;
+    const prov = cfg.provider || 'gemini';
+    if (prov === 'proxy') return Boolean(cfg.endpoint && cfg.endpoint.trim());
+    return Boolean(cfg.apiKey && cfg.apiKey.trim());
+  }
+
+  function getActiveAiLabel() {
+    if (!isGenerativeAiActive()) return 'Mode Local';
+    const cfg = adminStore.llmConfig || {};
+    const prov = cfg.provider || 'gemini';
+    if (prov === 'gemini') return '🧠 Gemini actif';
+    if (prov === 'proxy') return '🧠 IA Cloud active';
+    if (prov === 'mistral') return '🧠 Mistral actif';
+    return '🧠 IA active';
+  }
+
+  function syncNemaEngineBadge() {
+    const el = document.getElementById('nemaEngineStatus');
+    if (!el) return;
+    const active = isGenerativeAiActive();
+    el.textContent = getActiveAiLabel();
+    el.className = active
+      ? 'px-1.5 py-0.5 rounded-full bg-emerald-400/25 border border-emerald-300/60 text-emerald-100 text-[9.5px] font-extrabold'
+      : 'px-1.5 py-0.5 rounded-full bg-white/20 text-white/90 text-[9.5px] font-bold';
+  }
+
+  function buildLiveAppContextPrompt(mode) {
+    const tabNames = { feed: 'Quartiers', maville: 'Ma Ville', studio: 'Proposer', budget: 'Budget', events: 'Maire', inclusion: 'Accès' };
+    const postsTxt = (state.posts || []).slice(0, 6).map(p => `[#${p.id}] ${p.title} (${getQuarter(p.territoryKey).short}, ${p.cost}, ${p.support} soutiens)`).join(' ; ');
+    const eventsTxt = (state.events || []).slice(0, 3).map(e => `${e.title} (${e.date}, ${e.seatsLeft} places)`).join(' ; ');
+    const worksTxt = (state.ongoingProjects || []).map(w => `${w.title} (${w.progress}%)`).join(' ; ');
+    const sigCount = (typeof innov !== 'undefined' && innov.quickSignals) ? innov.quickSignals.length : 0;
+    const helpCount = (typeof innov !== 'undefined' && innov.helpRequests) ? innov.helpRequests.length : 0;
+    const vig = (typeof innov !== 'undefined' && innov.vigilance) ? innov.vigilance : 'normale';
+
+    if (mode === 'admin') {
+      const diag = typeof runFullTechnicalDiagnostic === 'function' ? runFullTechnicalDiagnostic() : { score: 100, checks: [] };
+      const issues = (diag.checks || []).filter(c => c.status !== 'ok').map(c => `${c.title}: ${c.detail}`).join(' | ') || 'Aucune anomalie';
+      const fb = (adminStore.nemaFeedbackLog || []).slice(0, 5).map(f => `"${f.query}"`).join(', ') || 'Aucun';
+      const invCount = (adminStore.invoiceHistory || []).length;
+      return `Tu es Néma Support Pro, copilote technique, UX et éditorial de niveau Antigravity/Gemini pour l’application citoyenne "Nîmes en Commun" (GitHub Pages).
+STYLE : Réponds en français naturel, direct, clair, structuré, bienveillant et orienté solution. Jamais de blabla ni de pavés indigestes.
+
+ÉTAT EN DIRECT DE L’APPLI :
+- Score diagnostic technique : ${diag.score}/100 (${issues}) · Erreurs JS runtime : ${runtimeErrors.length}
+- Vigilance accueil : ${vig} · Plafond budget : ${formatEuro(state.budgetCap)} · Projets : ${(state.posts || []).length}
+- Signalements 15s : ${sigCount} · Demandes Coup de pouce : ${helpCount} · Factures en coffre privé : ${invCount}
+- Questions citoyens marquées à améliorer : ${fb}
+
+ACTIONS AGENTIQUES QUE TU PEUX EXÉCUTER (écris la balise sur une ligne dédiée à la fin de ta réponse si tu veux agir) :
+- [[ADMIN:announcement|info|Texte]] (ou warn / urgent) : publier un bandeau officiel
+- [[ADMIN:vigilance|canicule]] (ou cevenole / normale) : changer le bandeau Canicule & Cévenole
+- [[ADMIN:autofix]] : réparer automatiquement les anomalies détectées
+- [[ADMIN:budget|2000000]] : modifier le plafond budget
+- [[ADMIN:export_html]] : exporter index.html public anonymisé (0 facture exposée)
+- [[ADMIN:undo]] : restaurer le dernier Snapshot`;
+    }
+
+    return `Tu es Néma, l’assistante IA citoyenne de "Nîmes en Commun" (Ville de Nîmes & Nîmes Métropole).
+EXIGENCE DE QUALITÉ ABSOLUE (niveau Gemini) :
+- Parle en français naturel, chaleureux, ultra-clair et facile à prendre en main (2 à 5 phrases courtes max, pas de mur de texte ni de jargon administratif).
+- Réponds toujours au plus juste à la question exacte. Si un point est ambigu, pose une courte question de clarification.
+- Pour toute estimation de prix sans barème municipal : vise le meilleur rapport qualité-prix durable (ni low-cost fragile, ni luxe) et privilégie les matériaux écologiques locaux. Ne mentionne JAMAIS de factures fournisseurs.
+- Propose toujours un raccourci d’action concret en 1 clic quand c’est utile.
+
+FONCTIONS DE L’APPLI EN DIRECT (onglet actuel : ${tabNames[state.activeTab] || state.activeTab}) :
+- Signalement rapide : guidé directement ici dans le tchat (6 motifs : fontaine, voirie, dechets, tango, cadereau, eclairage — avec photo facultative, localisation GPS et routage auto Ville de Nîmes / Nîmes Métropole).
+- Accès sans smartphone : Code Foyer (format NIM-30000-XXXX, onglet Accès → Procuration, ${state.procurationsUsed}/${state.maxProcurations} utilisées, appel vocal gratuit sur fixe), Allô Nîmes 0 800 30 30 30, Bulletin papier OMR.
+- Canicule, Cévenole & Entraide (dépliant 1 ligne en haut de Quartiers, vigilance actuelle : ${vig}) : îlots frais, cadereaux/ALABRI 80 %, Entraide Voisins (aider un senior) + Besoin d’un coup de pouce (${helpCount} demandes de service de quartier).
+- Projets en cours : ${postsTxt} (chacun a un bouton rouge "🏛️ Avant/Après" et "🤝 Équipage" en 1 clic).
+- Budget : Voter 1,5 M€ (reçu scellé), Mes 100 € d’impôts, Chantiers (${worksTxt}).
+- Rencontres Maire : ${eventsTxt}.
+- Accessibilité : dépliant "♿ Confort" en haut de chaque page (Aa / Aa+ / Aa++, Contraste fort, Voix).
+
+BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse pour afficher un vrai bouton interactif ou agir) :
+- [[ACTION:signal_card|voirie|ecusson|]] : ouvrir la carte interactive de signalement (motifs : fontaine, voirie, dechets, tango, cadereau, eclairage)
+- [[ACTION:nav|inclusion|procuration|procCode|🔑 Ouvrir le formulaire Code Foyer →]]
+- [[ACTION:nav|budget|100euros||💶 Ouvrir Mes 100 € d’impôts →]]
+- [[ACTION:nav|budget|vote||🗳️ Ouvrir le panier Budget 1,5 M€ →]]
+- [[ACTION:nav|feed|all||📍 Voir les projets Quartiers →]]
+- [[ACTION:modal|beforeAfter|1|🏛️ Voir un Avant/Après →]]
+- [[ACTION:modal|helpRequest||🙋 Besoin d’un coup de pouce →]]
+- [[ACTION:modal|entraide||🤝 Entraide Voisins →]]
+- [[ACTION:modal|alerts||🔔 Régler mes alertes →]]
+- [[ACTION:modal|a11y||♿ Ouvrir Confort & Gros texte →]]
+- [[ACTION:external|https://www.nimes.fr/accueil|🌐 Ouvrir nimes.fr ↗]] (ou nimes-metropole.fr, service-public.fr, tangobus.fr, eaudenimesmetropole.fr, caf.fr, impots.gouv.fr, passeport.ants.gouv.fr)`;
+  }
+
+  function parseAgentDirectives(rawText, mode) {
+    let text = String(rawText || '').trim();
+    const actions = [];
+    const executed = [];
+    let inlineSignalPayload = null;
+
+    if (mode === 'citizen') {
+      text = text.replace(/\[\[ACTION:([^\]]+)\]\]/g, (_, inner) => {
+        const parts = inner.split('|').map(s => s.trim());
+        const kind = parts[0];
+        if (kind === 'signal_card') {
+          inlineSignalPayload = {
+            cat: parts[1] || 'voirie',
+            quarter: parts[2] || innov.signalQuarter || 'ecusson',
+            location: parts[3] || ''
+          };
+        } else if (kind === 'nav') {
+          const tab = parts[1] || 'feed';
+          const sub = parts[2] || '';
+          const focus = parts[3] || '';
+          const label = parts[4] || '👉 Ouvrir la page concernée →';
+          const safeFocus = focus.replace(/'/g, "\\'");
+          actions.push({
+            label,
+            fn: `nemaDeepNavigate({ tab: '${tab.replace(/'/g, "\\'")}', subTab: '${sub.replace(/'/g, "\\'")}', focusId: '${safeFocus}', spotlightMsg: 'Redirigé par Néma' })`
+          });
+        } else if (kind === 'modal') {
+          const mName = parts[1] || '';
+          const arg = parts[2] || '';
+          const label = parts[3] || '👉 Ouvrir →';
+          const postPart = arg && /^\d+$/.test(arg) ? `, postId: ${Number(arg)}` : '';
+          actions.push({ label, fn: `nemaDeepNavigate({ openModal: '${mName.replace(/'/g, "\\'")}'${postPart} })` });
+        } else if (kind === 'external' && /^https?:\/\//i.test(parts[1] || '')) {
+          const url = parts[1].replace(/'/g, "\\'");
+          const label = parts[2] || '🌐 Ouvrir le site officiel ↗';
+          actions.push({ label, fn: `nemaOpenExternal('${url}')` });
+        } else if (kind === 'font') {
+          const lvl = parts[1] || 'xlarge';
+          if (typeof setFontSize === 'function') setFontSize(lvl, false);
+        }
+        return '';
+      });
+    } else if (mode === 'admin') {
+      text = text.replace(/\[\[ADMIN:([^\]]+)\]\]/g, (_, inner) => {
+        const parts = inner.split('|').map(s => s.trim());
+        const kind = parts[0];
+        if (kind === 'announcement' && parts[2]) {
+          createSnapshot('Avant annonce Gemini');
+          adminStore.announcement = { level: parts[1] || 'info', text: parts[2] };
+          recordAudit('Annonce publiée (IA)', parts[2]);
+          applyAdminOverridesToApp();
+          executed.push('📢 Annonce publiée en haut de l’appli');
+          actions.push({ label: '↺ Annuler', fn: 'restoreSnapshot(0)' });
+        } else if (kind === 'vigilance' && parts[1]) {
+          innov.vigilance = parts[1];
+          innov.caniculeOpen = parts[1] !== 'normale';
+          saveInnovStore();
+          recordAudit('Vigilance (IA)', parts[1]);
+          render();
+          executed.push(`🌡️ Vigilance passée en mode ${parts[1]}`);
+        } else if (kind === 'autofix') {
+          const fx = runAutoFixAll();
+          executed.push(`🔧 Auto-Fix exécuté (${fx.fixed.length} action(s))`);
+        } else if (kind === 'budget' && Number(parts[1]) >= 100000) {
+          createSnapshot('Avant budget IA');
+          adminStore.budgetCapOverride = Number(parts[1]);
+          applyAdminOverridesToApp();
+          render();
+          executed.push(`💶 Plafond budget mis à jour : ${formatEuro(Number(parts[1]))}`);
+        } else if (kind === 'export_html') {
+          actions.push({ label: '📦 Télécharger index.html public', fn: 'exportReadyHtmlForGithub()' });
+        } else if (kind === 'undo' && (adminStore.snapshots || []).length) {
+          restoreSnapshot(0);
+          executed.push('↺ Dernier Snapshot restauré');
+        }
+        return '';
+      });
+    }
+
+    return {
+      text: text.replace(/\n{3,}/g, '\n\n').trim(),
+      actions,
+      executed,
+      inlineSignalPayload
+    };
+  }
+
+  async function callGenerativeBrain(userText, mode) {
+    const cfg = adminStore && adminStore.llmConfig;
+    if (!isGenerativeAiActive()) return null;
+
+    const provider = cfg.provider || 'gemini';
+    const sysPrompt = buildLiveAppContextPrompt(mode);
+    const historySrc = mode === 'admin' ? adminChatMessages : state.aiMessages;
+    const recentHistory = (historySrc || [])
+      .filter(m => m && !m.typing && m.type !== 'signal_card' && m.text)
+      .slice(-10)
+      .map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: String(m.text).slice(0, 1200) }));
+
+    // Garantir que le message courant est bien en fin d'historique
+    if (!recentHistory.length || recentHistory[recentHistory.length - 1].content !== userText) {
+      recentHistory.push({ role: 'user', content: userText });
+    }
+
     try {
-      const sysPrompt = mode === 'admin'
-        ? 'Tu es Néma Support Pro, ingénieur support senior pour l’application citoyenne Nîmes en Commun. Réponds en français, de manière claire, fiable, structurée et actionnable.'
-        : 'Tu es Néma, assistante citoyenne ultra-précise pour la ville de Nîmes et Nîmes Métropole. Réponds en français de façon concise, neutre, vérifiable, étape par étape et bienveillante. Pour toute estimation de coût sans donnée municipale, privilégie systématiquement le meilleur rapport qualité-prix durable et les matériaux écologiques locaux.';
-      const res = await fetch(cfg.endpoint, {
+      if (provider === 'gemini') {
+        const model = (cfg.model || 'gemini-2.5-flash').trim();
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey.trim())}`;
+        const contents = recentHistory.map(m => ({
+          role: m.role === 'user' ? 'user' : 'model',
+          parts: [{ text: m.content }]
+        }));
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: sysPrompt }] },
+            contents,
+            generationConfig: { temperature: 0.45, maxOutputTokens: 750 }
+          })
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+        const txt = Array.isArray(parts) ? parts.map(p => p.text || '').join('') : '';
+        return txt ? txt.trim() : null;
+      }
+
+      if (provider === 'proxy') {
+        const res = await fetch(cfg.endpoint.trim(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mode,
+            model: cfg.model || 'gemini-2.5-flash',
+            systemPrompt: sysPrompt,
+            messages: recentHistory
+          })
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        const txt = data.reply || data.text || (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
+        return txt ? String(txt).trim() : null;
+      }
+
+      // OpenAI / Mistral / Groq / OpenRouter / Ollama compatible
+      const endpoint = (cfg.endpoint || (provider === 'mistral' ? 'https://api.mistral.ai/v1/chat/completions' : 'https://api.openai.com/v1/chat/completions')).trim();
+      const model = (cfg.model || (provider === 'mistral' ? 'mistral-small-latest' : 'gpt-4o-mini')).trim();
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${cfg.apiKey}`
+          'Authorization': `Bearer ${cfg.apiKey.trim()}`
         },
         body: JSON.stringify({
-          model: cfg.model || 'gpt-4o-mini',
-          messages: [
-            { role: 'system', content: sysPrompt },
-            { role: 'user', content: userText }
-          ],
-          temperature: 0.25
+          model,
+          messages: [{ role: 'system', content: sysPrompt }, ...recentHistory],
+          temperature: 0.4
         })
       });
       if (!res.ok) return null;
@@ -1772,6 +2003,239 @@
     } catch (e) {
       return null;
     }
+  }
+
+  async function tryOptionalExternalLlm(userText, mode) {
+    return callGenerativeBrain(userText, mode);
+  }
+
+  // --- Assistant Signalement 100 % intégré dans le tchat Néma ---
+  let aiSignalDraft = {
+    activeCardId: null,
+    cat: 'voirie',
+    quarter: 'ecusson',
+    location: '',
+    coords: null,
+    text: '',
+    photo: null,
+    submittedId: null
+  };
+
+  function detectNaturalSignalIntent(userText, norm) {
+    const isQuestionGuide = /^(comment|ou |pourquoi|c est quoi|quel)/.test(norm) && !/(signaler|nid de poule|fuite|casse|panne|deborde|eteint|bouche|degrade)/.test(norm);
+    if (isQuestionGuide) return null;
+
+    const patterns = [
+      { cat: 'fontaine', re: /(fontaine.*(panne|casse|fuit|coule|hs|marche plus)|fuite.*(eau|fontaine|tuyau|rue))/ },
+      { cat: 'voirie', re: /(nid de poule|trottoir.*(casse|abime|defonce|trou)|chaussee.*(abime|trou)|route.*(trou|defonce)|plaque.*(egout|casse))/ },
+      { cat: 'dechets', re: /(poubelle.*(pleine|deborde|casse)|conteneur.*(plein|deborde)|depot sauvage|encombrant.*(rue|trottoir)|ordure|dechet.*(rue|trottoir))/ },
+      { cat: 'tango', re: /(arret.*(tango|bus).*(casse|degrade|sale|illisible)|abribus.*(casse|degrade|vitre)|panneau.*tango)/ },
+      { cat: 'cadereau', re: /(cadereau.*(bouche|branche|encombre|sale|obstacle)|grille.*(pluviale|bouche|egout))/ },
+      { cat: 'eclairage', re: /(lampadaire.*(eteint|casse|panne|hs|clignote)|eclairage.*(panne|eteint|hs)|banc.*(casse|abime)|jeu.*casse)/ }
+    ];
+
+    for (const p of patterns) {
+      if (p.re.test(norm)) {
+        const qHit = QUARTERS.find(q => norm.includes(normalizeFr(q.key)) || norm.includes(normalizeFr(q.short.split('/')[0])));
+        const locMatch = userText.match(/\b(rue|avenue|boulevard|place|impasse|chemin|allée|allee|devant|près de|pres de)\s+[^,.!?]{3,45}/i);
+        return {
+          cat: p.cat,
+          quarter: qHit ? qHit.key : (innov.signalQuarter || 'ecusson'),
+          location: locMatch ? locMatch[0].trim() : '',
+          text: userText.trim()
+        };
+      }
+    }
+    return null;
+  }
+
+  window.startAiSignalementFlow = function (opts) {
+    const o = opts || {};
+    openAiDrawer();
+    const cardId = 'sigcard-' + Date.now();
+    aiSignalDraft = {
+      activeCardId: cardId,
+      cat: o.cat || (typeof innov !== 'undefined' ? innov.signalCat : 'voirie') || 'voirie',
+      quarter: o.quarter || (typeof innov !== 'undefined' ? innov.signalQuarter : 'ecusson') || 'ecusson',
+      location: o.location || '',
+      coords: null,
+      text: o.text || '',
+      photo: null,
+      submittedId: null
+    };
+    const catInfo = typeof getSignalType === 'function' ? getSignalType(aiSignalDraft.cat) : { label: 'Problème', service: 'Ville de Nîmes' };
+    const intro = o.text
+      ? `Compris ! Je prépare votre signalement **${catInfo.label}** vers **${catInfo.service}**.\nAjoutez si vous le souhaitez votre **📍 position GPS** ou une **📸 photo**, puis validez en 1 clic :`
+      : `Je m’occupe de transmettre votre signalement au bon service (**Ville de Nîmes** ou **Nîmes Métropole**) !\n\nChoisissez le motif ci-dessous, puis ajoutez **📍 votre position** et/ou une **📸 photo** *(vous pouvez envoyer sans rien écrire)* :`;
+
+    state.aiMessages.push({
+      id: cardId,
+      role: 'ai',
+      type: 'signal_card',
+      badge: '⚡ Assistant Signalement · Néma',
+      text: intro,
+      hideFeedback: true
+    });
+    renderAiMessages();
+  };
+
+  window.aiSignalSetCat = function (cat) {
+    aiSignalDraft.cat = cat;
+    if (typeof innov !== 'undefined') { innov.signalCat = cat; saveInnovStore(); }
+    renderAiMessages();
+  };
+  window.aiSignalSetQuarter = function (q) {
+    aiSignalDraft.quarter = q;
+    if (typeof innov !== 'undefined') { innov.signalQuarter = q; saveInnovStore(); }
+  };
+  window.aiSignalSetLoc = function (val) {
+    aiSignalDraft.location = val;
+  };
+  window.aiSignalSetText = function (val) {
+    aiSignalDraft.text = val;
+  };
+  window.aiSignalGps = function () {
+    if (!('geolocation' in navigator)) {
+      showToast('GPS indisponible — indiquez simplement la rue ou le quartier.');
+      return;
+    }
+    showToast('📍 Localisation GPS en cours…');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude).toFixed(5);
+        const lng = Number(pos.coords.longitude).toFixed(5);
+        aiSignalDraft.coords = { lat, lng };
+        aiSignalDraft.location = `Position GPS (${lat}, ${lng})`;
+        renderAiMessages();
+        showToast('📍 Position GPS enregistrée !');
+      },
+      () => {
+        const qName = getQuarter(aiSignalDraft.quarter).short;
+        aiSignalDraft.coords = { lat: '43.83670', lng: '4.36005' };
+        aiSignalDraft.location = `Quartier ${qName} (position manuelle)`;
+        renderAiMessages();
+        showToast('Position quartier enregistrée (modifiable ci-dessous).');
+      },
+      { enableHighAccuracy: true, timeout: 7000 }
+    );
+  };
+  window.aiSignalPhoto = function (input) {
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (ev) {
+      const img = new Image();
+      img.onload = function () {
+        try {
+          const maxW = 520;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          aiSignalDraft.photo = canvas.toDataURL('image/jpeg', 0.72);
+        } catch (err) {
+          aiSignalDraft.photo = ev.target.result;
+        }
+        renderAiMessages();
+        showToast('📸 Photo jointe au signalement !');
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+  window.aiSignalClearPhoto = function () {
+    aiSignalDraft.photo = null;
+    renderAiMessages();
+  };
+  window.aiSignalSubmit = function (cardId) {
+    const catInfo = getSignalType(aiSignalDraft.cat);
+    const qInfo = getQuarter(aiSignalDraft.quarter);
+    const raw = (aiSignalDraft.text || '').trim();
+    const cleaned = raw
+      ? correctFrenchText(raw).corrected
+      : `Signalement : ${catInfo.label} (${aiSignalDraft.location || qInfo.short}${aiSignalDraft.photo ? ' · photo jointe' : ''}).`;
+    const sigId = 'SIG-NIM-' + Math.floor(1000 + Math.random() * 9000);
+
+    innov.quickSignals = innov.quickSignals || [];
+    innov.quickSignals.unshift({
+      id: sigId,
+      cat: aiSignalDraft.cat,
+      quarter: aiSignalDraft.quarter,
+      location: aiSignalDraft.location || qInfo.short,
+      coords: aiSignalDraft.coords ? { ...aiSignalDraft.coords } : null,
+      photo: aiSignalDraft.photo || null,
+      text: cleaned,
+      service: catInfo.service,
+      badgeColor: catInfo.color,
+      date: 'À l’instant',
+      status: 'Routé automatiquement par Néma'
+    });
+    saveInnovStore();
+    aiSignalDraft.submittedId = sigId;
+
+    // Verrouiller la carte en résumé envoyé + message de confirmation chaleureux
+    const msg = state.aiMessages.find(m => m.id === cardId);
+    if (msg) {
+      msg.type = 'signal_done';
+      msg.text = `✅ **Signalement transmis (${sigId}) !**\n• **Motif :** ${catInfo.icon} ${catInfo.label}\n• **Lieu :** ${aiSignalDraft.location || qInfo.short}\n• **Service destinataire :** ${catInfo.service}${aiSignalDraft.photo ? '\n• **Pièce jointe :** 📸 Photo transmise' : ''}`;
+      msg.actions = [
+        { label: '📋 Voir mes signalements →', fn: "nemaDeepNavigate({ tab: 'studio', subTab: 'signal', spotlightMsg: 'Historique de vos signalements' })" },
+        { label: '⚡ Nouveau signalement', fn: 'startAiSignalementFlow()' }
+      ];
+    }
+    aiSignalDraft.activeCardId = null;
+    renderAiMessages();
+    render();
+    showToast(`⚡ ${sigId} envoyé → ${catInfo.org} !`);
+  };
+
+  function renderInlineSignalCardHtml(m) {
+    const activeCat = getSignalType(aiSignalDraft.cat);
+    return `
+      <div class="mt-2 bg-[#FAF8F4] border border-[#DFD6C7] rounded-xl p-2.5 space-y-2.5">
+        <div class="grid grid-cols-3 gap-1">
+          ${SIGNAL_TYPES.map(t => `
+            <button type="button" onclick="aiSignalSetCat('${t.key}')" class="py-1.5 px-1 rounded-lg text-[10.5px] font-bold border cursor-pointer text-center ${aiSignalDraft.cat === t.key ? 'bg-[#1C1917] text-white border-[#1C1917]' : 'bg-white text-[#1C1917] border-[#E4DCCE]'}">
+              <span class="block text-sm leading-none mb-0.5">${t.icon}</span>
+              <span>${t.label}</span>
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="rounded-lg px-2.5 py-1.5 text-[10.5px] font-semibold border" style="background:${activeCat.bg}; border-color:${activeCat.color}33; color:${activeCat.color};">
+          🎯 Routage auto → <strong>${activeCat.service}</strong>
+        </div>
+
+        <div class="flex gap-1.5">
+          <button type="button" onclick="aiSignalGps()" class="flex-1 py-1.5 px-2 rounded-lg bg-[#1D3E63] text-white text-[11px] font-bold cursor-pointer">📍 Me localiser (GPS)</button>
+          <label class="flex-1 py-1.5 px-2 rounded-lg bg-white border border-[#D8CEBE] text-[#1C1917] text-[11px] font-bold cursor-pointer text-center">
+            📸 ${aiSignalDraft.photo ? 'Changer photo' : 'Photo (facultatif)'}
+            <input type="file" accept="image/*" capture="environment" onchange="aiSignalPhoto(this)" class="hidden" />
+          </label>
+        </div>
+
+        ${aiSignalDraft.photo ? `
+          <div class="relative rounded-lg overflow-hidden border border-[#E4DCCE]">
+            <img src="${aiSignalDraft.photo}" alt="Aperçu photo" class="w-full max-h-28 object-cover" />
+            <button type="button" onclick="aiSignalClearPhoto()" class="absolute top-1 right-1 px-2 py-0.5 rounded bg-black/70 text-white text-[10px] font-bold cursor-pointer">✕</button>
+          </div>
+        ` : ''}
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <select onchange="aiSignalSetQuarter(this.value)" class="bg-white border border-[#D8CEBE] rounded-lg px-2 py-1.5 text-[11px]">
+            ${QUARTERS.map(q => `<option value="${q.key}" ${aiSignalDraft.quarter === q.key ? 'selected' : ''}>${q.short}</option>`).join('')}
+          </select>
+          <input type="text" value="${escapeHtml(aiSignalDraft.location || '')}" oninput="aiSignalSetLoc(this.value)" placeholder="Rue / repère (facultatif)" class="bg-white border border-[#D8CEBE] rounded-lg px-2 py-1.5 text-[11px] outline-none" />
+        </div>
+
+        <input type="text" value="${escapeHtml(aiSignalDraft.text || '')}" oninput="aiSignalSetText(this.value)" placeholder="Précision écrite (facultatif — envoyable vide)" class="w-full bg-white border border-[#D8CEBE] rounded-lg px-2.5 py-1.5 text-[11px] outline-none" />
+
+        <button type="button" onclick="aiSignalSubmit('${m.id}')" class="w-full py-2 rounded-xl bg-[#C41E3A] hover:bg-[#9B162D] text-white text-xs font-extrabold cursor-pointer">
+          ⚡ Envoyer au bon service
+        </button>
+      </div>
+    `;
   }
 
   window.sharePublicAppLink = async function () {
@@ -1794,12 +2258,13 @@
     }
   };
 
-  // Remplacer proprement aiQuickAction, handleAiQuery et renderAiMessages par la version 3.0
   window.aiQuickAction = function (type) {
     if (type === 'guide') {
       handleAiQuery('Comment fonctionne l’application Nîmes en Commun ?');
     } else if (type === 'code_foyer') {
       handleAiQuery('Comment utiliser le code foyer ?');
+    } else if (type === 'coup_de_pouce') {
+      handleAiQuery('Comment demander un coup de pouce dans mon quartier ?');
     } else if (type === 'urgences') {
       handleAiQuery('Quels sont les numéros d’urgence et de santé à Nîmes ?');
     } else if (type === 'corriger') {
@@ -1824,6 +2289,24 @@
     const expandedTokens = expandQueryWithSynonyms(norm, meaningfulTokens);
     const intent = detectIntent(norm);
     const low = userText.toLowerCase();
+
+    // Indicateur de réflexion naturel
+    const typingId = 'typing-' + Date.now();
+    state.aiMessages.push({
+      id: typingId,
+      role: 'ai',
+      typing: true,
+      badge: isGenerativeAiActive() ? `${getActiveAiLabel()} · Rédige…` : '✨ Néma réfléchit…',
+      text: '…',
+      hideFeedback: true
+    });
+    renderAiMessages();
+
+    const removeTyping = () => {
+      const idx = state.aiMessages.findIndex(m => m.id === typingId);
+      if (idx >= 0) state.aiMessages.splice(idx, 1);
+    };
+
     let reply = {
       id: 'a' + Date.now(),
       role: 'ai',
@@ -1835,14 +2318,56 @@
       matchedTitle: ''
     };
 
-    // 1. Commandes directes exécutables (ex. "Ouvre signalement", "Ouvre code foyer", "Agrandis le texte")
+    // 1. Commandes directes exécutables (ex. "Agrandis le texte", "Ouvre code foyer", "Signaler un problème")
     const cmdHit = tryDirectCitizenCommand(norm);
+    const naturalSignal = !cmdHit ? detectNaturalSignalIntent(userText, norm) : null;
+    const wantsEstimate = /(estime|estimation|combien coute|combien pour|faisabilit|bareme|cout d |prix d |tarif d |chiffrer|chiffrage)/.test(norm) && !/(code foyer|procuration|impot)/.test(norm);
+    const explicitFix = /^(corrige|corriges|corriger|orthographe|reformule)\s*:?\s*/i.test(userText);
+
     if (cmdHit) {
+      removeTyping();
+      if (cmdHit.triggerSignalCard) {
+        startAiSignalementFlow();
+        return;
+      }
       reply.badge = cmdHit.badge;
       reply.text = cmdHit.text;
       reply.actions = cmdHit.actions || [];
-    } else {
-      // 2. Question de suivi contextuelle ("et où je le trouve ?", "c'est gratuit ?", "ouvre-le")
+    } else if (naturalSignal) {
+      // 2. Signalement naturel détecté -> carte interactive directement dans le tchat Néma !
+      removeTyping();
+      startAiSignalementFlow(naturalSignal);
+      return;
+    } else if (isGenerativeAiActive() && !wantsEstimate && !explicitFix) {
+      // 3. MOTEUR GÉNÉRATIF GEMINI / LLM EN PRIORITÉ (Qualité conversationnelle maximale + Actions agentiques)
+      const rawLlm = await callGenerativeBrain(userText, 'citizen');
+      removeTyping();
+      if (rawLlm) {
+        const parsed = parseAgentDirectives(rawLlm, 'citizen');
+        if (parsed.inlineSignalPayload) {
+          if (parsed.text) {
+            state.aiMessages.push({
+              id: 'a' + Date.now(),
+              role: 'ai',
+              badge: getActiveAiLabel(),
+              text: parsed.text,
+              actions: parsed.actions,
+              sourceQuery: userText
+            });
+          }
+          startAiSignalementFlow(parsed.inlineSignalPayload);
+          return;
+        }
+        reply.badge = getActiveAiLabel();
+        reply.text = parsed.text;
+        reply.actions = parsed.actions;
+        nemaContext.lastQuery = userText;
+      }
+    }
+
+    // 4. Si pas de réponse générative (mode local rapide, ou estimation barème, ou correction orthographe)
+    if (!reply.text) {
+      removeTyping();
       const followHit = tryFollowUpQuestion(norm, meaningfulTokens);
       if (followHit) {
         reply.badge = followHit.badge;
@@ -1850,12 +2375,8 @@
         reply.actions = followHit.actions || [];
         reply.sources = followHit.sources || [];
       } else {
-        // 3. Estimation budget & faisabilité (Hiérarchie : 1. Barème calibré -> 2. Barème standard -> 3. Qualité-Prix & Éco-matériaux)
-        const wantsEstimate = /(estime|estimation|combien coute|combien pour|faisabilit|bareme|cout d |prix d |tarif d |chiffrer|chiffrage)/.test(norm) && !/(code foyer|procuration|impot)/.test(norm);
-        const explicitFix = /^(corrige|corriges|corriger|orthographe|reformule)\s*:?\s*/i.test(userText);
         const stripped = userText.replace(/^(corrige|corriges|corriger|orthographe|reformule)\s*:?\s*/i, '').trim();
         const check = correctFrenchText(stripped || userText);
-
         const realSpellingChanges = (check.changes || []).filter(c =>
           c !== 'Majuscule initiale' &&
           c !== 'Ponctuation finale' &&
@@ -1867,7 +2388,6 @@
           const cleanIdea = userText.replace(/.*?(estime[rz]?|faisabilité|combien coûte|combien coute|combien pour|chiffrer|prix d['’]?une?|co[ûu]t d['’]?une?)[^:]*:?\s*/i, '').trim() || userText;
           const est = estimateBudgetAndFeasibility(cleanIdea, cleanIdea, '', norm.includes('ecusson') ? 'ecusson' : 'all');
           const lines = est.breakdown.map(b => `• ${b.label} : **${formatEuro(b.cost)}**`).join('\n');
-          const checksTxt = est.checks.map(c => `• ${c}`).join('\n');
           const safeIdea = cleanIdea.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
           const isEcoFallback = est.sourceTier === 'eco_search' || est.sourceTier === 'eco_generic';
@@ -1878,27 +2398,24 @@
               : '💶 Estimation indicative';
 
           let extraSection = '';
-          if (est.pricePositioning) extraSection += `\n⚖️ ${est.pricePositioning}`;
           if (est.ecoMaterials && est.ecoMaterials.length) {
-            extraSection += `\n🌿 **Matériaux écologiques privilégiés :** ${est.ecoMaterials[0]}`;
+            extraSection += `\n🌿 **Matériaux éco conseillés :** ${est.ecoMaterials[0]}`;
           }
-
           let llmNote = '';
-          if (est.sourceTier === 'eco_generic') {
-            const llmEst = await tryOptionalExternalLlm(`Estime le prix réaliste en France (collectivité) pour : "${cleanIdea}". Retiens uniquement le meilleur rapport qualité-prix durable et priorise les matériaux écologiques locaux. Réponse courte en 4 lignes max.`, 'citizen');
-            if (llmEst) llmNote = `\n\n🌐 **Complément recherche marché :**\n${llmEst}`;
+          if (est.sourceTier === 'eco_generic' && isGenerativeAiActive()) {
+            const llmEst = await callGenerativeBrain(`Donne une estimation courte et claire (3 lignes max) en meilleur rapport qualité-prix durable + matériaux écologiques pour : "${cleanIdea}".`, 'citizen');
+            if (llmEst) llmNote = `\n\n🧠 **Complément IA :**\n${llmEst}`;
           }
 
-          reply.text = `**Estimation Néma — ${est.sourceLabel}**\n\n💶 **Fourchette estimée :** ${est.rangeLabel} (soit ~${formatEuro(est.estimatedTotal)})\n✅ **Faisabilité indicative :** ${est.feasibility.level}\n🏛️ **Compétence probable :** ${est.competence}${extraSection}\n\n**Détail indicatif :**\n${lines}\n\n**Points de vigilance à vérifier :**\n${checksTxt}${llmNote}\n\n*À titre indicatif : l’instruction et le chiffrage définitifs reviennent aux services techniques.*`;
+          reply.text = `Pour **${cleanIdea}**, comptez environ **${est.rangeLabel}** (~${formatEuro(est.estimatedTotal)}), côté **${est.competence}**.\n\n**Faisabilité :** ${est.feasibility.level}${extraSection}\n\n**Détail :**\n${lines}${llmNote}`;
           reply.sources = est.searchLinks && est.searchLinks.length ? est.searchLinks : [];
-          reply.actions = [{ label: '➕ Appliquer dans le Studio d’Idées →', fn: `aiApplyEstimateToStudio('${safeIdea}')` }];
+          reply.actions = [{ label: '➕ Utiliser dans le Studio d’Idées →', fn: `aiApplyEstimateToStudio('${safeIdea}')` }];
         } else if (explicitFix || looksLikeDraftSentence) {
           const safeArg = check.corrected.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-          reply.badge = '✍️ Correction orthographique';
-          reply.text = `Voici votre texte corrigé :\n\n« **${check.corrected}** »\n\nCorrections : ${check.changes.length ? check.changes.join(' · ') : 'Aucune faute détectée !'}`;
+          reply.badge = '✍️ Texte corrigé';
+          reply.text = `Voici une version bien propre de votre message :\n\n« **${check.corrected}** »`;
           reply.actions = [{ label: '✨ Copier dans le Studio d’Idées →', fn: `aiCopyToStudio('${safeArg}')` }];
         } else {
-          // 4. Scoring sémantique haute précision sur TOUTES les bases + Recherche universelle en direct dans l'appli
           const allKb = [
             ...APP_GUIDE_KB,
             ...EXTENDED_LOCAL_KB,
@@ -1911,21 +2428,15 @@
 
           const liveResults = searchLiveAppData(norm, meaningfulTokens);
           const dirHit = findDirectoryMatches(low);
-
           const bestKb = scored[0] || null;
           const bestLive = liveResults[0] || null;
 
-          // Arbitrage fin : si un élément vivant de l'appli (projet, quartier, lieu précis Ma Ville) score plus haut que la KB, on le privilégie !
           if (bestLive && (!bestKb || bestLive.score > bestKb.score + 2) && bestLive.score >= 10) {
             reply.badge = bestLive.badge;
             reply.matchedTitle = bestLive.title;
             reply.text = `**${bestLive.title}**\n\n${bestLive.text}`;
             reply.sources = bestLive.sources || [];
             reply.actions = [...(bestLive.actions || [])];
-            if (bestKb && bestKb.score >= 10) {
-              const t2 = bestKb.entry.title.replace(/'/g, "\\'");
-              reply.actions.push({ label: `Voir aussi : ${bestKb.entry.title.slice(0, 26)}…`, fn: `handleAiQuery('${t2}')` });
-            }
             nemaContext.lastEntryId = 'live_' + bestLive.title;
             nemaContext.lastTitle = bestLive.title;
             nemaContext.lastQuery = userText;
@@ -1935,27 +2446,15 @@
           } else if (bestKb && bestKb.score >= 10) {
             const best = bestKb.entry;
             const answerBody = typeof best.answerFn === 'function' ? best.answerFn() : best.answer;
-            reply.badge = best.badge || '✓ Réponse précise Néma';
+            reply.badge = best.badge || '✨ Néma';
             reply.matchedTitle = best.title;
-            reply.text = `**${best.title}**\n\n${answerBody}`;
+            reply.text = answerBody;
             reply.sources = best.sources || [];
             reply.actions = [...(best.actions || [])];
-
-            // Si intention ACTION_OPEN ou WHERE_IS et qu'il y a un bouton principal, ajouter une note d'accès rapide
-            if ((intent === 'WHERE_IS' || intent === 'ACTION_OPEN') && reply.actions.length > 0) {
-              reply.text += '\n\n👇 *Cliquez sur le bouton ci-dessous pour être redirigé automatiquement au bon endroit.*';
-            }
-
-            // Si un 2e sujet pertinent existe aussi, le proposer en 1 clic
-            if (scored.length > 1 && scored[1].score >= 10 && !scored[1].entry.isOverview) {
+            if (scored.length > 1 && scored[1].score >= 11 && !scored[1].entry.isOverview) {
               const secondTitle = scored[1].entry.title.replace(/'/g, "\\'");
-              reply.actions.push({
-                label: `Voir aussi : ${scored[1].entry.title.slice(0, 26)}…`,
-                fn: `handleAiQuery('${secondTitle}')`
-              });
+              reply.actions.push({ label: `Voir aussi : ${scored[1].entry.title.slice(0, 24)}…`, fn: `handleAiQuery('${secondTitle}')` });
             }
-
-            // Mettre à jour la mémoire conversationnelle
             nemaContext.lastEntryId = best.id;
             nemaContext.lastTitle = best.title;
             nemaContext.lastQuery = userText;
@@ -1966,29 +2465,16 @@
             const catObj = CITY_CATEGORIES.find(c => c.key === dirHit.cat);
             reply.badge = `✓ Ma Ville · ${catObj.label}`;
             reply.matchedTitle = catObj.label;
-            reply.text = `Informations trouvées dans **Ma Ville (${catObj.label})** :\n\n` + dirHit.items.slice(0, 3).map(i => `• **${i.title}** — ${i.desc}`).join('\n');
+            reply.text = `Voici ce que j’ai trouvé dans **${catObj.label}** :\n` + dirHit.items.slice(0, 2).map(i => `• **${i.title}** — ${i.desc}`).join('\n');
             reply.sources = dirHit.items.slice(0, 2).map(i => ({ label: i.sourceLabel, url: i.url }));
-            reply.actions = [
-              { label: `${catObj.icon} Ouvrir « ${catObj.label} » →`, fn: `nemaDeepNavigate({ tab: 'maville', subTab: '${dirHit.cat}', spotlightMsg: 'Catégorie ${catObj.label.replace(/'/g, "\\'")} affichée' })` }
-            ];
-            if (dirHit.items[0] && dirHit.items[0].url) {
-              reply.actions.push({ label: `🌐 ${dirHit.items[0].sourceLabel} ↗`, fn: `nemaOpenExternal('${dirHit.items[0].url}')` });
-            }
+            reply.actions = [{ label: `${catObj.icon} Ouvrir « ${catObj.label} » →`, fn: `nemaDeepNavigate({ tab: 'maville', subTab: '${dirHit.cat}' })` }];
           } else {
-            // 5. Connecteur IA externe si activé par l'admin, sinon Recherche de solutions ciblées + redirection 1 clic
-            const llmReply = await tryOptionalExternalLlm(userText, 'citizen');
-            if (llmReply) {
-              reply.badge = '🌐 IA Connectée (Option Admin)';
-              reply.text = llmReply;
-              reply.actions = buildSmartSolutionFallback(userText, norm, scored, liveResults).actions.slice(0, 2);
-            } else {
-              const smartFb = buildSmartSolutionFallback(userText, norm, scored, liveResults);
-              reply.badge = smartFb.badge;
-              reply.text = smartFb.text;
-              reply.actions = smartFb.actions;
-              reply.sources = smartFb.sources;
-              nemaContext.lastQuery = userText;
-            }
+            const smartFb = buildSmartSolutionFallback(userText, norm, scored, liveResults);
+            reply.badge = smartFb.badge;
+            reply.text = smartFb.text;
+            reply.actions = smartFb.actions;
+            reply.sources = smartFb.sources;
+            nemaContext.lastQuery = userText;
           }
         }
       }
@@ -2000,6 +2486,7 @@
   };
 
   window.renderAiMessages = function () {
+    syncNemaEngineBadge();
     const box = document.getElementById('aiMessages');
     if (!box) return;
     box.innerHTML = state.aiMessages.map(m => {
@@ -2011,8 +2498,12 @@
       if (m.role === 'user') {
         return `<div class="flex justify-end"><div class="max-w-[88%] bg-[#1C1917] text-white px-3 py-2 rounded-2xl rounded-br-sm leading-relaxed">${formatted}</div></div>`;
       }
+      if (m.typing) {
+        return `<div class="flex justify-start"><div class="bg-white border border-[#E4DCCE] text-[#57534E] px-3 py-2 rounded-2xl rounded-bl-sm text-xs animate-pulse">${escapeHtml(m.badge || '✨ Néma réfléchit…')}</div></div>`;
+      }
       const badgeTxt = m.badge || '✨ Néma IA';
       const showFeedback = m.id !== 'm0' && !m.hideFeedback;
+      const inlineSignalHtml = m.type === 'signal_card' && aiSignalDraft.activeCardId === m.id ? renderInlineSignalCardHtml(m) : '';
       return `
         <div class="flex justify-start">
           <div class="max-w-[95%] bg-white border border-[#E4DCCE] text-[#1C1917] px-3 py-2.5 rounded-2xl rounded-bl-sm space-y-2 shadow-sm">
@@ -2021,11 +2512,12 @@
               <button onclick="speakAiMessageById('${m.id}')" class="px-2 py-0.5 rounded-md bg-[#F6F2EA] text-[10px] font-bold cursor-pointer">🔊 Écouter</button>
             </div>
             <div class="leading-relaxed">${formatted}</div>
+            ${inlineSignalHtml}
             ${m.sources && m.sources.length ? `<div class="pt-1 border-t border-[#F2ECE2] flex flex-wrap items-center gap-1 text-[10px]"><span class="font-bold text-[#57534E]">Sources :</span>${m.sources.map(s => `<a href="${s.url}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-full bg-[#EEF7F1] text-[#1F5E3B] font-semibold hover:underline">${s.label} ↗</a>`).join('')}</div>` : ''}
             ${m.actions && m.actions.length ? `<div class="flex flex-wrap gap-1.5 pt-0.5">${m.actions.map(a => `<button onclick="${a.fn}" class="px-2.5 py-1.5 rounded-lg bg-[#EDF3F9] hover:bg-[#DCE9F7] text-[#1D3E63] text-[11px] font-bold cursor-pointer">${a.label}</button>`).join('')}</div>` : ''}
             ${showFeedback ? `
               <div class="pt-1 border-t border-[#F2ECE2] flex items-center justify-between gap-2 text-[10px] text-[#78716C]">
-                <span>${m.rated === 'up' ? '✓ Merci pour votre retour !' : m.rated === 'down' ? '🔍 Recherche élargie lancée ci-dessous' : 'Réponse précise ?'}</span>
+                <span>${m.rated === 'up' ? '✓ Merci !' : m.rated === 'down' ? '🔍 Recherche élargie ci-dessous' : 'Ça vous aide ?'}</span>
                 ${!m.rated ? `<div class="flex gap-1"><button type="button" onclick="rateNemaReply('${m.id}', true)" class="px-2 py-0.5 rounded bg-[#EEF7F1] text-[#1F5E3B] font-bold cursor-pointer">👍 Oui</button><button type="button" onclick="rateNemaReply('${m.id}', false)" class="px-2 py-0.5 rounded bg-[#FDF2F4] text-[#C41E3A] font-bold cursor-pointer">👎 Chercher plus loin</button></div>` : ''}
               </div>
             ` : ''}
@@ -2036,14 +2528,14 @@
     box.scrollTop = box.scrollHeight;
   };
 
-  // Enrichir le message d'accueil initial de Néma 3.0
+  // Message d'accueil ultra-clair & humain (zéro pavé !)
   if (state.aiMessages && state.aiMessages[0] && state.aiMessages[0].id === 'm0') {
-    state.aiMessages[0].badge = '✨ Néma IA 3.0 · Précise & Directe';
-    state.aiMessages[0].text = 'Bonjour ! Je suis **Néma**, l’assistante IA de **Nîmes en Commun**.\n\nPosez-moi n’importe quelle question **précise** — je réponds étape par étape et je vous **redirige en 1 clic** vers la bonne page de l’appli (avec surlignage visuel) ou vers le site officiel :\n• **Appli & Nouveautés** : *Code Foyer / Procuration*, *Canicule & Cévenole*, *Avant/Après*, *Équipage Citoyen*, *Signalement 15s*, *100 € d’impôts*, *Budget 1,5 M€*, *Accessibilité `Aa++`* ;\n• **Projets & Quartiers en direct** : demandez ce qui se passe dans votre quartier (ex. *« Pissevin »*, *« Écusson »*, *« Nemausa »*) ;\n• **Budget, Éco-matériaux & Orthographe** + **Démarches Nîmes & Droits** (Eau, Déchets, Tango, Écoles, CNI, CAF, Impôts, CADA).';
+    state.aiMessages[0].badge = '✨ Néma IA · Bonjour !';
+    state.aiMessages[0].text = 'Bonjour ! Je suis **Néma**, votre assistante pour **Nîmes en Commun**.\n\nParlez-moi naturellement : je peux **envoyer un signalement** (photo + GPS), vous **expliquer n’importe quelle fonction simplement** ou vous **emmener au bon endroit en 1 clic**.\n\nQue voulez-vous faire ?';
     state.aiMessages[0].actions = [
+      { label: '⚡ Signaler un problème', fn: 'startAiSignalementFlow()' },
       { label: '🔑 Utiliser le Code Foyer', fn: "aiQuickAction('code_foyer')" },
-      { label: '⚡ Signalement 15s', fn: "nemaDeepNavigate({ tab: 'studio', subTab: 'signal', focusId: 'quickSignalText', spotlightMsg: 'Signalement 15s prêt' })" },
-      { label: '🌡️ Canicule & Entraide', fn: "nemaDeepNavigate({ tab: 'feed', openCanicule: true })" },
+      { label: '🙋 Demander un coup de pouce', fn: "nemaDeepNavigate({ openModal: 'helpRequest' })" },
       { label: '💶 Estimer une idée', fn: "aiQuickAction('estimer')" }
     ];
   }
@@ -2290,7 +2782,11 @@
       applyCalibratedBaremeToRuntime();
       const publicConfig = structuredClone(adminStore);
       // CONFIDENTIALITÉ ABSOLUE : ne JAMAIS embarquer les factures fournisseurs, les clés API ni les logs internes dans le site public
-      publicConfig.llmConfig = { enabled: false, endpoint: '', model: '', apiKey: '' };
+      if (publicConfig.llmConfig && publicConfig.llmConfig.enabled && publicConfig.llmConfig.provider === 'proxy' && publicConfig.llmConfig.endpoint) {
+        publicConfig.llmConfig = { enabled: true, provider: 'proxy', endpoint: publicConfig.llmConfig.endpoint, model: publicConfig.llmConfig.model || 'gemini-2.5-flash', apiKey: '' };
+      } else {
+        publicConfig.llmConfig = { enabled: false, provider: 'gemini', endpoint: '', model: 'gemini-2.5-flash', apiKey: '' };
+      }
       publicConfig.snapshots = [];
       publicConfig.invoiceHistory = [];
       publicConfig.auditLog = [];
@@ -2642,18 +3138,24 @@
     else if (/(aide|help|commandes|que peux tu faire|quoi faire)/.test(norm)) {
       reply.text = `**Commandes directes de Néma Support Pro :**\n• \`Facture : Libellé | Montant | Année | Catégorie\` — Intégrer une facture confidentielle pour calibrer les barèmes\n• \`barèmes\` / \`factures démo\` — Voir les barèmes calibrés ou charger 4 factures d’exemple\n• \`vigilance canicule\` / \`vigilance cevenole\` / \`vigilance normale\` — Piloter le bandeau Canicule & Cévenole\n• \`signalements\` — Suivre les Signalements 15s, l’Entraide Voisins et les Équipages Citoyens\n• \`feedback\` — Voir les questions citoyens à enrichir dans Néma\n• \`diagnostic\` — Audit complet (mobile, onglets, Néma FAB, RGAA, liens, logs)\n• \`autofix\` — Réparation automatique des anomalies détectées\n• \`Annonce : Votre message\` — Publier un bandeau officiel en haut de l’appli\n• \`Supprimer annonce\` — Retirer le bandeau\n• \`Ajouter projet : Titre | Quartier | Coût\` — Publier un nouveau projet\n• \`Valider projet #1\` / \`Supprimer projet #3\` — Modérer les projets\n• \`Budget 2000000\` — Modifier le plafond du budget participatif\n• \`Titre : Nouveau nom\` / \`Couleur : bleu\` — Personnaliser l’en-tête\n• \`Annuler\` — Restaurer le dernier Snapshot\n• \`Déployer\` / \`Exporter\` — Télécharger \`index.html\` anonymisé & guide GitHub Pages`;
     }
-    // 13. Fallback LLM externe optionnel ou réponse guidée
+    // 13. Cerveau Générative Agentique (Gemini / Mistral / OpenAI / Proxy) ou réponse guidée
     else {
-      const llmReply = await tryOptionalExternalLlm(text, 'admin');
-      if (llmReply) {
-        reply.text = `🌐 **Copilote IA Connecté :**\n\n${llmReply}`;
-      } else {
-        reply.text = `Je suis prêt à agir ! Essayez une commande directe ou utilisez un bouton ci-dessous :\n• \`Facture : ...\` · \`barèmes\` · \`vigilance canicule\` · \`signalements\` · \`diagnostic\` · \`autofix\` · \`Annonce : ...\` · \`Déployer\``;
+      if (isGenerativeAiActive()) {
+        const rawLlm = await callGenerativeBrain(text, 'admin');
+        if (rawLlm) {
+          const parsed = parseAgentDirectives(rawLlm, 'admin');
+          const execNote = parsed.executed.length ? `\n\n**⚡ Actions exécutées :**\n${parsed.executed.map(x => `• ${x}`).join('\n')}` : '';
+          reply.text = `🧠 **${getActiveAiLabel()} (Support Pro) :**\n\n${parsed.text}${execNote}`;
+          reply.actions = parsed.actions;
+        }
+      }
+      if (!reply.text) {
+        reply.text = `En mode local, utilisez une commande directe (\`diagnostic\`, \`autofix\`, \`Facture : ...\`, \`vigilance canicule\`, \`signalements\`, \`Annonce : ...\`).\n\n💡 **Astuce Qualité Gemini / Antigravity :** activez votre clé **Google Gemini gratuite** (30 secondes dans **📦 Studio**) pour dialoguer librement avec Néma & Néma Support Pro !`;
         reply.actions = [
-          { label: '🧾 Gérer les factures & barèmes', fn: "setAdminTab('baremes')" },
-          { label: '⚡ Suivi Signalements & Terrain', fn: "runAdminQuickCmd('signalements')" },
+          { label: '🧠 Activer Gemini (Gratuit) →', fn: "setAdminTab('studio')" },
           { label: '🩺 Diagnostic complet', fn: "runAdminQuickCmd('diagnostic')" },
-          { label: '📋 Liste des commandes', fn: "runAdminQuickCmd('aide')" }
+          { label: '⚡ Suivi Signalements', fn: "runAdminQuickCmd('signalements')" },
+          { label: '📋 Commandes', fn: "runAdminQuickCmd('aide')" }
         ];
       }
     }
@@ -2770,18 +3272,91 @@
     showToast('✅ Réglages appliqués en direct !');
   };
 
+  window.adminSelectLlmProvider = function (prov) {
+    adminStore.llmConfig = adminStore.llmConfig || {};
+    adminStore.llmConfig.provider = prov;
+    if (prov === 'gemini') {
+      adminStore.llmConfig.model = 'gemini-2.5-flash';
+      adminStore.llmConfig.endpoint = '';
+    } else if (prov === 'mistral') {
+      adminStore.llmConfig.model = 'mistral-small-latest';
+      adminStore.llmConfig.endpoint = 'https://api.mistral.ai/v1/chat/completions';
+    } else if (prov === 'openai') {
+      adminStore.llmConfig.model = 'gpt-4o-mini';
+      adminStore.llmConfig.endpoint = 'https://api.openai.com/v1/chat/completions';
+    } else if (prov === 'proxy') {
+      adminStore.llmConfig.model = 'gemini-2.5-flash';
+    }
+    saveAdminStore();
+    renderAdminOverlay();
+  };
+
   window.adminStudioSaveLlm = function (e) {
     e.preventDefault();
+    const prov = document.getElementById('admLlmProvider').value || 'gemini';
+    const epEl = document.getElementById('admLlmEndpoint');
+    const keyEl = document.getElementById('admLlmKey');
+    const modEl = document.getElementById('admLlmModel');
     adminStore.llmConfig = {
       enabled: document.getElementById('admLlmEnabled').checked,
-      endpoint: document.getElementById('admLlmEndpoint').value.trim(),
-      model: document.getElementById('admLlmModel').value.trim(),
-      apiKey: document.getElementById('admLlmKey').value.trim()
+      provider: prov,
+      endpoint: epEl ? epEl.value.trim() : '',
+      model: modEl ? modEl.value.trim() : 'gemini-2.5-flash',
+      apiKey: keyEl ? keyEl.value.trim() : ''
     };
     saveAdminStore();
-    recordAudit('Connecteur IA', adminStore.llmConfig.enabled ? `Activé (${adminStore.llmConfig.model || 'défaut'})` : 'Désactivé (100 % local)');
+    syncNemaEngineBadge();
+    recordAudit('Moteur IA Néma', adminStore.llmConfig.enabled ? `${prov.toUpperCase()} (${adminStore.llmConfig.model})` : 'Désactivé (Mode Local)');
     renderAdminOverlay();
-    showToast('⚙️ Configuration IA enregistrée localement.');
+    showToast(adminStore.llmConfig.enabled ? `🧠 ${getActiveAiLabel()} enregistré ! Cliquez sur « ⚡ Tester ».` : 'Mode Local activé.');
+  };
+
+  window.adminTestLlmConnection = async function () {
+    if (!isGenerativeAiActive()) {
+      showToast('Cochez « Activer » et renseignez votre clé Gemini (ou URL Proxy) puis cliquez sur Enregistrer.');
+      return;
+    }
+    showToast('⚡ Test de connexion Gemini / IA en cours…');
+    const reply = await callGenerativeBrain('Dis simplement bonjour en 1 phrase courte en confirmant que tu es bien connecté pour Nîmes en Commun.', 'citizen');
+    if (reply) {
+      adminChatMessages.push({
+        id: 'atest' + Date.now(),
+        role: 'ai',
+        text: `✅ **Connexion IA vérifiée avec succès (${getActiveAiLabel()}) !**\n\nRéponse test :\n« *${reply}* »\n\nNéma Citoyenne et Néma Support Pro fonctionnent maintenant en **qualité générative complète**.`
+      });
+      adminActiveTab = 'chat';
+      renderAdminOverlay();
+      syncNemaEngineBadge();
+      showToast('✅ IA générative opérationnelle !');
+    } else {
+      showToast('❌ Échec du test : vérifiez votre clé API, le modèle (ex. gemini-2.5-flash) ou l’URL du proxy.');
+    }
+  };
+
+  window.copyCloudflareWorkerProxy = async function () {
+    const workerCode = `export default {
+  async fetch(request, env) {
+    const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
+    if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+    const { model = "gemini-2.5-flash", systemPrompt = "", messages = [] } = await request.json();
+    const url = \`https://generativelanguage.googleapis.com/v1beta/models/\${encodeURIComponent(model)}:generateContent?key=\${env.GEMINI_API_KEY}\`;
+    const contents = messages.map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] }));
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ system_instruction: { parts: [{ text: systemPrompt }] }, contents, generationConfig: { temperature: 0.45, maxOutputTokens: 750 } })
+    });
+    const d = await r.json();
+    const reply = d?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
+    return new Response(JSON.stringify({ reply }), { headers: { ...cors, "Content-Type": "application/json" } });
+  }
+};`;
+    try {
+      await navigator.clipboard.writeText(workerCode);
+      showToast('📋 Code Cloudflare Worker copié ! Ajoutez le secret GEMINI_API_KEY dans Cloudflare.');
+    } catch (e) {
+      showToast('Copie impossible : autorisez le presse-papiers.');
+    }
   };
 
   window.adminImportConfigJson = function (input) {
@@ -3196,17 +3771,44 @@
             ${(adminStore.auditLog || []).length ? `<div class="pt-1 border-t border-slate-100 space-y-1">${adminStore.auditLog.slice(0, 5).map(l => `<div class="text-[11px] text-slate-600"><strong>${l.time}</strong> · ${escapeHtml(l.action)} — ${escapeHtml(l.detail)}</div>`).join('')}</div>` : ''}
           </div>
 
-          <!-- Connecteur IA externe optionnel (BYOK) -->
-          <form onsubmit="adminStudioSaveLlm(event)" class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2">
-            <div class="font-bold text-slate-900">🌐 Connecteur IA Externe (Optionnel · Souverain)</div>
-            <p class="text-[11px] text-slate-600">Par défaut Néma fonctionne 100 % sans clé API. Vous pouvez brancher une API compatible OpenAI / Mistral / Ollama (clé gardée uniquement sur cet appareil).</p>
-            <label class="flex items-center gap-2 font-semibold"><input id="admLlmEnabled" type="checkbox" ${adminStore.llmConfig && adminStore.llmConfig.enabled ? 'checked' : ''} /> Activer le mode IA connectée</label>
-            <input id="admLlmEndpoint" type="url" value="${escapeHtml(adminStore.llmConfig ? adminStore.llmConfig.endpoint : '')}" placeholder="https://api.mistral.ai/v1/chat/completions" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
-            <div class="grid grid-cols-2 gap-2">
-              <input id="admLlmModel" type="text" value="${escapeHtml(adminStore.llmConfig ? adminStore.llmConfig.model : '')}" placeholder="Modèle (ex: mistral-small)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
-              <input id="admLlmKey" type="password" value="${escapeHtml(adminStore.llmConfig ? adminStore.llmConfig.apiKey : '')}" placeholder="Clé API (locale)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
+          <!-- Moteur IA Générative (Qualité Gemini / Antigravity pour Néma & Support Pro) -->
+          <form onsubmit="adminStudioSaveLlm(event)" class="bg-emerald-50/70 border border-emerald-300 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-slate-900">🧠 Moteur IA · Qualité Gemini / Antigravity</div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isGenerativeAiActive() ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'}">${getActiveAiLabel()}</span>
             </div>
-            <button type="submit" class="w-full py-2 rounded-xl bg-slate-800 text-white font-bold cursor-pointer">Enregistrer connecteur</button>
+            <p class="text-[11px] text-slate-700 leading-snug">
+              Connectez <strong>Google Gemini (gratuit via <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="underline font-bold text-emerald-800">Google AI Studio ↗</a>)</strong>, Mistral ou un Proxy Cloudflare pour donner à <strong>Néma</strong> et <strong>Néma Support Pro</strong> une vraie intelligence conversationnelle &amp; agentique.
+            </p>
+            <label class="flex items-center gap-2 font-bold text-slate-900 cursor-pointer">
+              <input id="admLlmEnabled" type="checkbox" ${adminStore.llmConfig && adminStore.llmConfig.enabled ? 'checked' : ''} />
+              Activer l’IA générative dans Néma &amp; Support Pro
+            </label>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="admLlmProvider" onchange="adminSelectLlmProvider(this.value)" class="bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold">
+                <option value="gemini" ${(!adminStore.llmConfig || !adminStore.llmConfig.provider || adminStore.llmConfig.provider === 'gemini') ? 'selected' : ''}>✨ Google Gemini (Gratuit)</option>
+                <option value="proxy" ${adminStore.llmConfig && adminStore.llmConfig.provider === 'proxy' ? 'selected' : ''}>☁️ Proxy Public (Cloudflare)</option>
+                <option value="mistral" ${adminStore.llmConfig && adminStore.llmConfig.provider === 'mistral' ? 'selected' : ''}>🇫🇷 Mistral AI</option>
+                <option value="openai" ${adminStore.llmConfig && adminStore.llmConfig.provider === 'openai' ? 'selected' : ''}>🌐 OpenAI / Compatible</option>
+              </select>
+              <input id="admLlmModel" type="text" value="${escapeHtml((adminStore.llmConfig && adminStore.llmConfig.model) || 'gemini-2.5-flash')}" placeholder="gemini-2.5-flash" class="bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
+            </div>
+            ${(!adminStore.llmConfig || !adminStore.llmConfig.provider || adminStore.llmConfig.provider === 'gemini') ? `
+              <input id="admLlmKey" type="password" value="${escapeHtml(adminStore.llmConfig ? adminStore.llmConfig.apiKey : '')}" placeholder="Collez votre clé Gemini AI Studio (AIza…)" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
+            ` : adminStore.llmConfig.provider === 'proxy' ? `
+              <input id="admLlmEndpoint" type="url" value="${escapeHtml(adminStore.llmConfig.endpoint || '')}" placeholder="https://nema-proxy.votre-compte.workers.dev" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
+            ` : `
+              <input id="admLlmEndpoint" type="url" value="${escapeHtml(adminStore.llmConfig.endpoint || '')}" placeholder="https://api.mistral.ai/v1/chat/completions" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
+              <input id="admLlmKey" type="password" value="${escapeHtml(adminStore.llmConfig.apiKey || '')}" placeholder="Clé API (stockée en local uniquement)" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
+            `}
+            <div class="flex gap-2">
+              <button type="submit" class="flex-1 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer">💾 Enregistrer</button>
+              <button type="button" onclick="adminTestLlmConnection()" class="px-3 py-2 rounded-xl bg-slate-900 text-white font-bold cursor-pointer">⚡ Tester</button>
+            </div>
+            <div class="pt-1 border-t border-emerald-200 flex items-center justify-between gap-2 text-[10.5px]">
+              <span class="text-slate-600">Pour tous les Nîmois (sans exposer votre clé) :</span>
+              <button type="button" onclick="copyCloudflareWorkerProxy()" class="font-bold text-emerald-800 underline cursor-pointer shrink-0">📋 Copier code Proxy</button>
+            </div>
           </form>
         </div>
       `;
@@ -4018,8 +4620,8 @@
             <button onclick="toggleOnlyMyAlerts()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${state.onlyMyAlertsFilter ? 'bg-[#1F5E3B] text-white border-[#1F5E3B]' : 'bg-white text-[#57534E] border-[#E4DCCE]'}">
               🔔 Mes alertes
             </button>
-            <button type="button" onclick="openQuickSignalMode()" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#C41E3A] hover:bg-[#9B162D] text-white shadow-sm cursor-pointer">
-              ⚡ Signaler
+            <button type="button" onclick="startAiSignalementFlow()" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#C41E3A] hover:bg-[#9B162D] text-white shadow-sm cursor-pointer">
+              ⚡ Signaler (IA)
             </button>
           </div>
           <span class="text-[11px] text-[#57534E] shrink-0">${filtered.length} projet${filtered.length > 1 ? 's' : ''}</span>
@@ -4099,7 +4701,7 @@
     const modeSwitch = `
       <div class="flex gap-1.5 bg-white p-1 rounded-xl border border-[#E4DCCE] mb-3">
         <button type="button" onclick="setProposerMode('idea')" class="flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer ${innov.proposerMode === 'idea' ? 'bg-[#1C1917] text-white' : 'text-[#57534E]'}">💡 Idée Citoyenne</button>
-        <button type="button" onclick="setProposerMode('signal')" class="flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer ${innov.proposerMode === 'signal' ? 'bg-[#C41E3A] text-white' : 'text-[#57534E]'}">⚡ Signalement 15s</button>
+        <button type="button" onclick="startAiSignalementFlow()" class="flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer ${innov.proposerMode === 'signal' ? 'bg-[#C41E3A] text-white' : 'bg-[#FDF2F4] text-[#C41E3A]'}">⚡ Signaler avec Néma</button>
       </div>
     `;
 
@@ -4107,80 +4709,20 @@
       return modeSwitch + origRenderStudio();
     }
 
-    const activeCat = getSignalType(innov.signalCat);
     const recentSignals = innov.quickSignals || [];
-
     return `
       ${modeSwitch}
       <section class="space-y-3.5 animate-fade">
-        <form onsubmit="submitQuickSignalForm(event)" class="card-nimes p-4 space-y-3">
-          <div>
-            <span class="text-[10px] font-bold uppercase text-[#C41E3A]">Signalement Éclair · Photo, GPS ou Texte</span>
-            <h2 class="font-roman text-[16px] font-bold">Signaler un problème dans la ville</h2>
-          </div>
-
-          <div class="grid grid-cols-3 gap-1.5">
-            ${SIGNAL_TYPES.map(t => `
-              <button type="button" onclick="setQuickSignalCat('${t.key}')" class="py-2 px-1.5 rounded-xl text-[11px] font-bold border cursor-pointer text-center ${innov.signalCat === t.key ? 'bg-[#1C1917] text-white border-[#1C1917]' : 'bg-[#FAF8F4] text-[#1C1917] border-[#E4DCCE]'}">
-                <span class="block text-base leading-none mb-1">${t.icon}</span>
-                <span>${t.label}</span>
-              </button>
-            `).join('')}
-          </div>
-
-          <!-- Routage automatique en temps réel -->
-          <div class="rounded-xl px-3 py-2 text-[11px] border flex items-center justify-between gap-2" style="background:${activeCat.bg}; border-color:${activeCat.color}33; color:${activeCat.color};">
-            <span><strong>Routage auto :</strong> ${activeCat.service}</span>
-            <span class="font-extrabold shrink-0">✓</span>
-          </div>
-
-          <!-- Localisation GPS en 1 clic + Quartier -->
-          <div class="space-y-2 bg-[#FAF8F4] border border-[#E4DCCE] rounded-xl p-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold text-[#1C1917]">📍 Localisation</span>
-              <button id="btnDetectGps" type="button" onclick="detectSignalLocation()" class="px-2.5 py-1 rounded-lg bg-[#1D3E63] hover:bg-[#152E4A] text-white text-[11px] font-bold cursor-pointer">
-                📍 Me localiser (GPS)
-              </button>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-              <select onchange="updateQuickSignalQuarter(this.value)" class="w-full bg-white border border-[#D8CEBE] rounded-xl px-2.5 py-2 text-xs">
-                ${QUARTERS.map(q => `<option value="${q.key}" ${innov.signalQuarter === q.key ? 'selected' : ''}>${q.short}</option>`).join('')}
-              </select>
-              <input id="quickSignalLoc" type="text" value="${escapeHtml(innov.signalLocation || '')}" oninput="updateQuickSignalLocation(this.value)" placeholder="Rue, place ou repère (facultatif)" class="w-full bg-white border border-[#D8CEBE] rounded-xl px-2.5 py-2 text-xs outline-none" />
-            </div>
-          </div>
-
-          <!-- Photo facultative (caméra ou galerie) -->
-          <div class="space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <label class="px-3 py-2 rounded-xl bg-white border border-[#D8CEBE] hover:bg-[#FAF8F4] text-xs font-bold text-[#1C1917] cursor-pointer inline-flex items-center gap-1.5">
-                📸 ${pendingSignalPhoto ? 'Changer la photo' : 'Ajouter une photo (facultatif)'}
-                <input type="file" accept="image/*" capture="environment" onchange="handleSignalPhotoSelect(this)" class="hidden" />
-              </label>
-              ${pendingSignalPhoto ? `<button type="button" onclick="clearSignalPhoto()" class="px-2.5 py-1.5 rounded-lg bg-[#FDF2F4] text-[#C41E3A] text-[11px] font-bold cursor-pointer">✕ Retirer</button>` : '<span class="text-[10px] text-[#78716C]">Caméra ou galerie</span>'}
-            </div>
-            ${pendingSignalPhoto ? `
-              <div class="rounded-xl overflow-hidden border border-[#E4DCCE] bg-white p-1.5">
-                <img src="${pendingSignalPhoto.dataUrl}" alt="Aperçu signalement" class="w-full max-h-36 object-cover rounded-lg" />
-              </div>
-            ` : ''}
-          </div>
-
-          <!-- Texte facultatif (on peut envoyer juste problématique + localisation ou photo) -->
-          <div>
-            <label class="block text-xs font-bold mb-1">Détail écrit <span class="font-normal text-[#78716C]">(facultatif — vous pouvez envoyer sans texte)</span></label>
-            <textarea id="quickSignalText" rows="2" oninput="updateQuickSignalText(this.value)" placeholder="${escapeHtml(activeCat.placeholder)}" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs outline-none">${escapeHtml(innov.signalText || '')}</textarea>
-          </div>
-
-          <div class="flex gap-2">
-            <button type="button" onclick="fixQuickSignalWithNema()" class="px-3 py-2 rounded-xl bg-[#EDF3F9] border border-[#C9DCF0] text-[#1D3E63] text-xs font-bold cursor-pointer">✨ Corriger</button>
-            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#C41E3A] hover:bg-[#9B162D] text-white text-xs font-extrabold cursor-pointer">⚡ Envoyer au bon service</button>
-          </div>
-        </form>
+        <div class="card-nimes p-4 space-y-2.5 text-center">
+          <div class="text-2xl">✨⚡</div>
+          <h2 class="font-roman text-[16px] font-bold">Signaler un problème avec Néma IA</h2>
+          <p class="text-xs text-[#57534E]">Décrivez ce que vous voyez ou envoyez simplement le motif + 📍 GPS / 📸 photo : Néma transmet aussitôt à la Ville de Nîmes ou à Nîmes Métropole.</p>
+          <button type="button" onclick="startAiSignalementFlow()" class="w-full py-2.5 rounded-xl bg-[#C41E3A] hover:bg-[#9B162D] text-white text-xs font-extrabold cursor-pointer">✨ Démarrer un signalement dans Néma →</button>
+        </div>
 
         <div class="space-y-2">
           <h3 class="font-roman text-sm font-bold px-1">Mes derniers signalements (${recentSignals.length})</h3>
-          ${recentSignals.slice(0, 5).map(sig => {
+          ${recentSignals.slice(0, 6).map(sig => {
             const tInfo = getSignalType(sig.cat);
             const qInfo = getQuarter(sig.quarter);
             return `
@@ -4213,5 +4755,6 @@
   }
 
   applyAdminOverridesToApp();
+  syncNemaEngineBadge();
   if (typeof render === 'function') render();
 })();

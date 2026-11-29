@@ -428,8 +428,11 @@
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-base shrink-0">✨</div>
               <div class="min-w-0">
-                <div class="font-roman font-bold text-sm leading-tight">Néma · Experte Nîmes &amp; Guide Appli</div>
-                <div class="text-[10px] text-white/85 truncate">Aide Appli · Budget · Urgences · Droit · Vocaux</div>
+                <div class="flex items-center gap-1.5">
+                  <span class="font-roman font-bold text-sm leading-tight">Néma IA</span>
+                  <span id="nemaEngineStatus" class="px-1.5 py-0.5 rounded-full bg-white/20 text-[9.5px] font-bold">Mode Local</span>
+                </div>
+                <div class="text-[10px] text-white/85 truncate">Signalement · Guide · Budget · Nîmes</div>
               </div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
@@ -440,13 +443,12 @@
 
           <!-- Raccourcis thématiques Néma -->
           <div class="px-3 py-2 bg-white border-b border-[#E4DCCE] flex gap-1.5 overflow-x-auto pill-scroll shrink-0">
-            <button onclick="aiQuickAction('guide')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#1C1917] text-white whitespace-nowrap cursor-pointer">❓ Mode d’emploi</button>
-            <button onclick="aiQuickAction('urgences')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FDF2F4] text-[#C41E3A] border border-[#F5CCD4] whitespace-nowrap cursor-pointer">🆘 Urgences &amp; Santé</button>
-            <button onclick="aiQuickAction('estimer')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FCF6E8] text-[#9A6512] border border-[#EFE0B9] whitespace-nowrap cursor-pointer">💶 Estimer une idée</button>
-            <button onclick="aiQuickAction('sorties')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FDF2F4] text-[#C41E3A] border border-[#F5CCD4] whitespace-nowrap cursor-pointer">🎭 Sorties &amp; Sport</button>
-            <button onclick="aiQuickAction('constitution')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#EDF3F9] text-[#1D3E63] border border-[#C9DCF0] whitespace-nowrap cursor-pointer">⚖️ Droits &amp; Contre-pouvoirs</button>
-            <button onclick="aiQuickAction('ecoles')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#EEF7F1] text-[#1F5E3B] border border-[#B8DBC4] whitespace-nowrap cursor-pointer">🎒 Écoles &amp; Assos</button>
-            <button onclick="aiQuickAction('corriger')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F6F2EA] text-[#1C1917] border border-[#DFD6C7] whitespace-nowrap cursor-pointer">✍️ Corriger</button>
+            <button onclick="startAiSignalementFlow()" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#C41E3A] text-white whitespace-nowrap cursor-pointer">⚡ Signaler</button>
+            <button onclick="aiQuickAction('code_foyer')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#EEF7F1] text-[#1F5E3B] border border-[#B8DBC4] whitespace-nowrap cursor-pointer">🔑 Code Foyer</button>
+            <button onclick="aiQuickAction('estimer')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FCF6E8] text-[#9A6512] border border-[#EFE0B9] whitespace-nowrap cursor-pointer">💶 Estimer</button>
+            <button onclick="aiQuickAction('coup_de_pouce')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#EDF3F9] text-[#1D3E63] border border-[#C9DCF0] whitespace-nowrap cursor-pointer">🙋 Coup de pouce</button>
+            <button onclick="aiQuickAction('urgences')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FDF2F4] text-[#C41E3A] border border-[#F5CCD4] whitespace-nowrap cursor-pointer">🆘 Urgences</button>
+            <button onclick="aiQuickAction('guide')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#1C1917] text-white whitespace-nowrap cursor-pointer">❓ Guide</button>
           </div>
 
           <!-- Traducteur de vocaux -->
@@ -1933,6 +1935,6 @@
     syncA11yPanel();
     render();
   </script>
-  <script src="./nema-pro.js?v=3.2"></script>
+  <script src="./nema-pro.js?v=4.0"></script>
 </body>
 </html>
