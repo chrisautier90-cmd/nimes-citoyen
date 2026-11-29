@@ -2,550 +2,1643 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nîmes Citoyen — Plateforme participative des habitants de Nîmes</title>
-  <meta
-    name="description"
-    content="Nîmes Citoyen : proposez vos idées, soutenez les initiatives de quartier, participez aux concertations locales et signalez les besoins du quotidien à Nîmes."
-  />
-  <meta property="og:title" content="Nîmes Citoyen — Plateforme participative" />
-  <meta
-    property="og:description"
-    content="Construisons ensemble la ville de Nîmes : propositions citoyennes, concertations et vie de quartier."
-  />
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://chrisautier90-cmd.github.io/nimes-citoyen/" />
-  <link rel="canonical" href="https://chrisautier90-cmd.github.io/nimes-citoyen/" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-    rel="stylesheet"
-  />
-  <link rel="stylesheet" href="./styles.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Nîmes en Commun — Démo Interactive, 100 € d'Impôts &amp; IA Néma</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --nimes-red: #C41E3A;
+      --nimes-red-dark: #9B162D;
+      --nimes-red-soft: #FDF2F4;
+      --nimes-stone: #F6F2EA;
+      --nimes-stone-2: #ECE5D8;
+      --nimes-border: #E4DCCE;
+      --nimes-ink: #1C1917;
+      --nimes-muted: #57534E;
+      --nimes-garrigue: #1F5E3B;
+      --nimes-garrigue-soft: #ECF6F0;
+      --nimes-denim: #1D3E63;
+      --nimes-denim-soft: #EDF3F9;
+      --nimes-ochre: #B97E1F;
+      --nimes-ochre-soft: #FCF6E8;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #E8E1D4;
+      color: var(--nimes-ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .a11y-large { font-size: 16px !important; }
+    .a11y-large .text-xs { font-size: 14px !important; line-height: 1.5 !important; }
+    .a11y-large .text-\[11px\] { font-size: 13px !important; }
+    .a11y-large .text-\[10px\] { font-size: 12px !important; }
+    .a11y-large .card-nimes { border-width: 2px; border-color: #1C1917; }
+
+    .font-roman {
+      font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+      letter-spacing: -0.015em;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    .roman-header-bg {
+      background: linear-gradient(155deg, #B51933 0%, #C41E3A 55%, #9B162D 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .roman-header-bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: 0.08;
+      background-image: radial-gradient(circle at 18px 100%, transparent 12px, #ffffff 12.5px, #ffffff 15px, transparent 15.5px);
+      background-size: 36px 24px;
+      background-position: bottom;
+      background-repeat: repeat-x;
+      pointer-events: none;
+    }
+
+    .stage-wrapper {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 10px 24px;
+      background: radial-gradient(circle at 20% 0%, #F4EFE5 0%, #E5DDD0 100%);
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 438px;
+      background: var(--nimes-stone);
+      border-radius: 30px;
+      box-shadow: 0 24px 60px rgba(28, 25, 23, 0.22), 0 0 0 6px #231F1D, 0 0 0 8px #4A423B;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 855px;
+      max-height: calc(100vh - 76px);
+      position: relative;
+      transition: max-width 0.25s ease, border-radius 0.25s ease;
+    }
+
+    .app-shell.wide-mode {
+      max-width: 920px;
+      border-radius: 18px;
+      box-shadow: 0 18px 48px rgba(28, 25, 23, 0.14), 0 0 0 1px var(--nimes-border);
+      height: calc(100vh - 76px);
+    }
+
+    @media (max-width: 520px) {
+      .stage-wrapper { padding: 0; background: var(--nimes-stone); }
+      .desktop-toolbar { display: none !important; }
+      .app-shell {
+        max-width: 100%;
+        border-radius: 0;
+        box-shadow: none;
+        height: 100vh;
+        max-height: 100vh;
+      }
+    }
+
+    .app-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+      padding-bottom: 104px;
+    }
+    .app-scroll::-webkit-scrollbar { width: 5px; }
+    .app-scroll::-webkit-scrollbar-thumb { background: #D5CBB9; border-radius: 99px; }
+
+    .card-nimes {
+      background: #FFFFFF;
+      border: 1px solid var(--nimes-border);
+      border-radius: 16px;
+      box-shadow: 0 2px 8px rgba(28, 25, 23, 0.04);
+    }
+
+    .pill-scroll::-webkit-scrollbar { display: none; }
+    .pill-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .nav-btn { transition: color 0.15s ease, transform 0.15s ease; }
+    .nav-btn.active { color: var(--nimes-red); }
+    .nav-btn:active { transform: scale(0.95); }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade { animation: fadeUp 0.22s ease-out; }
+
+    .toast-box {
+      position: absolute;
+      bottom: 76px;
+      left: 16px;
+      right: 16px;
+      z-index: 80;
+      pointer-events: none;
+      display: flex;
+      justify-content: center;
+    }
+
+    .ai-fab {
+      position: absolute;
+      right: 14px;
+      bottom: 72px;
+      z-index: 35;
+      background: linear-gradient(135deg, #1D3E63 0%, #1F5E3B 100%);
+      color: #FFFFFF;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 8px 24px rgba(29, 62, 99, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .ai-fab:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(29, 62, 99, 0.42); }
+  </style>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a href="#accueil" class="brand" id="brand-home">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M3 20h18" />
-            <path d="M5 20v-7a7 7 0 0 1 14 0v7" />
-            <path d="M9 20v-5a3 3 0 0 1 6 0v5" />
-          </svg>
+  <div class="stage-wrapper">
+    <!-- Barre de démo desktop -->
+    <div class="desktop-toolbar w-full max-w-[920px] flex flex-wrap items-center justify-between gap-2 mb-3 px-2 text-xs text-[#57534E]">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#DFD6C7] font-semibold text-[#1C1917]">
+          <span class="w-2 h-2 rounded-full bg-[#C41E3A]"></span>
+          Nîmes en Commun · Démo Interactive
         </span>
-        <span>
-          Nîmes Citoyen
-          <span class="brand-sub">Initiative locale &amp; ouverte</span>
-        </span>
-      </a>
-
-      <nav aria-label="Navigation principale">
-        <ul class="nav-links" id="nav-links">
-          <li><a href="#propositions">Propositions</a></li>
-          <li><a href="#concertations">Concertations</a></li>
-          <li><a href="#signalements">Vie de quartier</a></li>
-          <li><a href="#a-propos">À propos</a></li>
-        </ul>
-      </nav>
-
-      <div class="header-actions">
-        <button type="button" class="btn btn-primary" id="open-proposal-modal-header">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          <span>Proposer une idée</span>
-        </button>
-        <button
-          type="button"
-          class="menu-toggle"
-          id="menu-toggle"
-          aria-expanded="false"
-          aria-controls="nav-links"
-          aria-label="Ouvrir le menu de navigation"
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M4 7h16M4 12h16M4 17h16" />
-          </svg>
-        </button>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button onclick="startDemoTour()" class="px-3 py-1 rounded-lg bg-[#C41E3A] hover:bg-[#9B162D] text-white font-bold shadow-sm cursor-pointer">🎬 Lancer la Démo Guidée (6 étapes)</button>
+        <button id="btnViewMobile" onclick="setShellMode('mobile')" class="px-2.5 py-1 rounded-lg bg-[#1C1917] text-white font-medium cursor-pointer">Vue Mobile</button>
+        <button id="btnViewWide" onclick="setShellMode('wide')" class="px-2.5 py-1 rounded-lg bg-white border border-[#DFD6C7] text-[#1C1917] font-medium cursor-pointer">Vue Large</button>
       </div>
     </div>
-  </header>
 
-  <main id="accueil">
-    <section class="hero">
-      <div class="container hero-grid">
-        <div>
-          <p class="hero-kicker">Nîmes · Gard · Démocratie de proximité</p>
-          <h1 class="hero-title">Faire entendre la voix des Nîmois, quartier par quartier.</h1>
-          <p class="hero-lead">
-            Nîmes Citoyen rassemble les propositions des habitants, l’agenda des concertations
-            publiques et les remontées de terrain pour imaginer une ville plus fraîche, plus
-            solidaire et mieux reliée.
-          </p>
-          <div class="hero-actions">
-            <button type="button" class="btn btn-primary" id="open-proposal-modal-hero">
-              Déposer une proposition
+    <!-- CHÂSSIS DE L'APPLICATION MOBILE -->
+    <div id="appShell" class="app-shell">
+
+      <!-- HEADER NÎMOIS -->
+      <header class="roman-header-bg text-white px-3.5 pt-3.5 pb-3 shrink-0 z-20">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 shadow-sm">
+              <svg viewBox="0 0 40 40" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Emblème Nîmes">
+                <path d="M5 31H35M8 31V21C8 17 11 15 14 15C17 15 20 17 20 21V31M20 21C20 17 23 15 26 15C29 15 32 17 32 21V31" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+                <path d="M20 15V6M20 9C16 7 13 8 11 10M20 9C24 7 27 8 29 10M20 12C17 11 14 12 13 13M20 12C23 11 26 12 27 13" stroke="#FDE68A" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M9 35C14 33 24 33 31 35C29 36.8 23 37.5 16 36.8L11 36.5" stroke="#A7F3D0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <h1 class="font-roman text-[17px] font-bold tracking-tight leading-none text-white truncate">Nîmes en Commun</h1>
+              <p class="text-[11px] text-white/85 mt-0.5 truncate">Ville de Nîmes · 39 communes · IA Néma</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btnHeaderVoice" onclick="toggleAutoVoice()" title="Activer la lecture vocale (Accessibilité Non-Voyants)" aria-label="Synthèse vocale" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-sm cursor-pointer">🔇</button>
+            <button onclick="openAlertsModal()" title="Mes alertes par quartier et domaine" aria-label="Mes alertes" class="relative w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center cursor-pointer">
+              <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+              <span id="alertCountBadge" class="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#FDE68A] text-[#1C1917] text-[10px] font-extrabold flex items-center justify-center tabular-nums">2</span>
             </button>
-            <a href="#propositions" class="btn btn-secondary" id="cta-browse-proposals">
-              Explorer les idées
-            </a>
-          </div>
-          <div class="hero-metrics" aria-label="Indicateurs de participation">
-            <div class="metric-item">
-              <span class="metric-value" id="metric-proposals">6</span>
-              <span class="metric-label">Propositions actives</span>
-            </div>
-            <div class="metric-item">
-              <span class="metric-value" id="metric-supports">0</span>
-              <span class="metric-label">Soutiens citoyens</span>
-            </div>
-            <div class="metric-item">
-              <span class="metric-value" id="metric-reports">2</span>
-              <span class="metric-label">Signalements partagés</span>
-            </div>
+            <button onclick="openAiDrawer()" title="Ouvrir Néma IA" class="h-8 px-2.5 rounded-xl bg-white text-[#1D3E63] text-xs font-extrabold flex items-center gap-1 shadow-sm cursor-pointer">
+              <span>✨</span>
+              <span>Néma</span>
+            </button>
           </div>
         </div>
 
-        <figure class="hero-visual">
-          <div class="hero-artwork">
-            <svg viewBox="0 0 560 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustration architecturale des Arènes de Nîmes au soleil couchant">
-              <defs>
-                <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#f7ebd8" />
-                  <stop offset="65%" stop-color="#eccba1" />
-                  <stop offset="100%" stop-color="#dca678" />
-                </linearGradient>
-                <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#ebe1cf" />
-                  <stop offset="100%" stop-color="#cbb89d" />
-                </linearGradient>
-                <linearGradient id="stoneShade" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stop-color="#b8a184" />
-                  <stop offset="100%" stop-color="#9e876b" />
-                </linearGradient>
-              </defs>
-              <rect width="560" height="360" fill="url(#sky)" />
-              <circle cx="430" cy="96" r="46" fill="#fff5e0" opacity="0.72" />
-
-              <!-- Collines de la garrigue en arrière-plan -->
-              <path d="M0 238 Q115 190 230 218 T460 202 L560 220 L560 360 L0 360 Z" fill="#9ea68c" opacity="0.55" />
-              <path d="M0 256 Q160 218 300 242 T560 232 L560 360 L0 360 Z" fill="#77886d" opacity="0.55" />
-
-              <!-- Amphithéâtre romain (Arènes de Nîmes) -->
-              <g transform="translate(52, 118)">
-                <!-- Masse principale -->
-                <path d="M24 22 Q228 -4 432 22 L442 152 L14 152 Z" fill="url(#stone)" stroke="#857058" stroke-width="1.5" />
-                <!-- Attique / corniche supérieure -->
-                <path d="M20 26 Q228 2 436 26 L436 38 Q228 14 20 38 Z" fill="#f4ecde" stroke="#857058" stroke-width="1.2" />
-                <!-- Corniche médiane -->
-                <path d="M17 88 Q228 66 439 88 L439 98 Q228 76 17 98 Z" fill="#dfd0b8" stroke="#857058" stroke-width="1.2" />
-
-                <!-- Arches supérieures -->
-                <g fill="#5b4837">
-                  <path d="M40 84 V56 A13 13 0 0 1 66 56 V84 Z" />
-                  <path d="M84 80 V52 A13 13 0 0 1 110 52 V80 Z" />
-                  <path d="M128 77 V49 A13 13 0 0 1 154 49 V77 Z" />
-                  <path d="M172 75 V47 A13 13 0 0 1 198 47 V75 Z" />
-                  <path d="M216 74 V46 A13 13 0 0 1 242 46 V74 Z" />
-                  <path d="M260 75 V47 A13 13 0 0 1 286 47 V75 Z" />
-                  <path d="M304 77 V49 A13 13 0 0 1 330 49 V77 Z" />
-                  <path d="M348 80 V52 A13 13 0 0 1 374 52 V80 Z" />
-                  <path d="M392 84 V56 A13 13 0 0 1 418 56 V84 Z" />
-                </g>
-
-                <!-- Arches inférieures -->
-                <g fill="#423326">
-                  <path d="M38 152 V118 A14 14 0 0 1 66 118 V152 Z" />
-                  <path d="M83 152 V114 A14 14 0 0 1 111 114 V152 Z" />
-                  <path d="M128 152 V111 A14 14 0 0 1 156 111 V152 Z" />
-                  <path d="M173 152 V109 A14 14 0 0 1 201 109 V152 Z" />
-                  <path d="M218 152 V108 A14 14 0 0 1 246 108 V152 Z" />
-                  <path d="M263 152 V109 A14 14 0 0 1 291 109 V152 Z" />
-                  <path d="M308 152 V111 A14 14 0 0 1 336 111 V152 Z" />
-                  <path d="M353 152 V114 A14 14 0 0 1 381 114 V152 Z" />
-                  <path d="M398 152 V118 A14 14 0 0 1 426 118 V152 Z" />
-                </g>
-
-                <!-- Ombre latérale -->
-                <path d="M345 14 L432 22 L442 152 L345 152 Z" fill="url(#stoneShade)" opacity="0.22" />
-              </g>
-
-              <!-- Parvis & Promenade -->
-              <rect x="0" y="270" width="560" height="90" fill="#e6dac6" />
-              <line x1="0" y1="270" x2="560" y2="270" stroke="#a69076" stroke-width="1.5" />
-
-              <!-- Cyprès & oliviers méditerranéens -->
-              <g fill="#3f5e46">
-                <ellipse cx="48" cy="242" rx="14" ry="38" />
-                <ellipse cx="76" cy="252" rx="11" ry="28" fill="#517257" />
-                <ellipse cx="508" cy="240" rx="15" ry="42" />
-                <ellipse cx="534" cy="254" rx="12" ry="26" fill="#517257" />
-              </g>
-              <g stroke="#5b4837" stroke-width="2.5" stroke-linecap="round">
-                <line x1="48" y1="276" x2="48" y2="294" />
-                <line x1="76" y1="276" x2="76" y2="290" />
-                <line x1="508" y1="276" x2="508" y2="295" />
-                <line x1="534" y1="276" x2="534" y2="290" />
-              </g>
-
-              <!-- Silhouettes discrètes de promeneurs -->
-              <g fill="#b54726" opacity="0.88">
-                <circle cx="196" cy="292" r="4" />
-                <path d="M192 298 h8 l2 18 h-12 z" />
-                <circle cx="214" cy="296" r="3.5" />
-                <path d="M210 301 h8 l1 15 h-10 z" />
-              </g>
-              <g fill="#2c3e50" opacity="0.85">
-                <circle cx="354" cy="294" r="4" />
-                <path d="M350 300 h8 l2 16 h-12 z" />
-              </g>
-            </svg>
+        <div class="mt-2.5 flex items-center justify-between gap-2 text-[11px] bg-black/15 rounded-lg px-2.5 py-1.5 border border-white/10">
+          <div class="flex items-center gap-1.5 truncate">
+            <span class="inline-block w-2 h-2 rounded-full bg-[#6EE7B7] shrink-0"></span>
+            <span id="headerAlertSummary" class="text-white/95 font-medium truncate">Alertes : Écusson, Garrigue · 2 domaines</span>
           </div>
-          <figcaption class="hero-caption">
-            <span><strong>Espace public ouvert</strong> — Écusson, Arènes &amp; quartiers</span>
-            <span>Accès libre</span>
-          </figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <section class="section" id="propositions" aria-labelledby="propositions-heading">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <p class="section-eyebrow">Boîte à idées ouverte</p>
-            <h2 class="section-title" id="propositions-heading">Propositions citoyennes</h2>
-            <p class="section-desc">
-              Soutenez les projets qui comptent pour votre quartier ou publiez une nouvelle
-              proposition pour lancer le débat.
-            </p>
-          </div>
-          <button type="button" class="btn btn-primary" id="open-proposal-modal-section">
-            Ajouter une proposition
-          </button>
+          <button onclick="startDemoTour()" class="text-[#FDE68A] hover:underline font-bold shrink-0 cursor-pointer">🎬 Démo →</button>
         </div>
+      </header>
 
-        <div class="toolbar" role="region" aria-label="Filtres des propositions">
-          <div class="filter-group" id="category-filters" role="group" aria-label="Filtrer par thématique">
-            <button type="button" class="filter-btn is-active" data-category="all">Toutes</button>
-            <button type="button" class="filter-btn" data-category="mobilite">Mobilité</button>
-            <button type="button" class="filter-btn" data-category="ecologie">Écologie</button>
-            <button type="button" class="filter-btn" data-category="culture">Culture &amp; Patrimoine</button>
-            <button type="button" class="filter-btn" data-category="quartier">Vie de quartier</button>
-            <button type="button" class="filter-btn" data-category="solidarite">Solidarité</button>
+      <!-- BANDEAU DÉMO GUIDÉE INTERACTIVE (VISIBLE PENDANT LA VISITE GUIDÉE) -->
+      <div id="demoTourBanner" class="hidden shrink-0 bg-[#1C1917] text-white px-3.5 py-2.5 border-b border-[#3A3532] space-y-2 z-25 animate-fade">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <span id="demoStepTag" class="inline-block px-2 py-0.5 rounded-full bg-[#C41E3A] text-white text-[10px] font-bold">Démo · Étape 1/6</span>
+            <h3 id="demoStepTitle" class="font-roman text-sm font-bold text-[#FDE68A] mt-1 leading-snug"></h3>
+            <p id="demoStepDesc" class="text-[11px] text-white/90 mt-0.5 leading-relaxed"></p>
           </div>
-
-          <div class="toolbar-controls">
-            <label for="proposal-search" class="sr-only">Rechercher une proposition</label>
-            <input
-              type="search"
-              id="proposal-search"
-              class="input-field search-input"
-              placeholder="Rechercher un quartier, un mot..."
-            />
-            <label for="proposal-sort" class="sr-only">Trier les propositions</label>
-            <select id="proposal-sort" class="select-field">
-              <option value="votes">Plus soutenues</option>
-              <option value="recent">Plus récentes</option>
-            </select>
-          </div>
+          <button onclick="stopDemoTour()" title="Quitter la démo" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold shrink-0 cursor-pointer">✕</button>
         </div>
-
-        <div class="proposals-grid" id="proposals-grid" aria-live="polite"></div>
-      </div>
-    </section>
-
-    <section class="section section-stone" id="concertations" aria-labelledby="concertations-heading">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <p class="section-eyebrow">Rendez-vous &amp; consultations</p>
-            <h2 class="section-title" id="concertations-heading">Concertations en cours</h2>
-            <p class="section-desc">
-              Participez aux ateliers de terrain et exprimez votre priorité pour les prochains
-              aménagements nîmois.
-            </p>
+        <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/10">
+          <div class="flex items-center gap-1.5">
+            <button onclick="prevDemoStep()" id="btnDemoPrev" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold cursor-pointer">← Préc.</button>
+            <button onclick="speakDemoStep()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold cursor-pointer" title="Écouter cette étape">🔊</button>
           </div>
-        </div>
-
-        <div class="split-grid">
-          <div class="agenda-list">
-            <article class="agenda-item">
-              <div class="agenda-date" aria-label="14 décembre">
-                <span class="agenda-day">14</span>
-                <span class="agenda-month">Déc.</span>
-              </div>
-              <div class="agenda-content">
-                <h3>Atelier fraîcheur urbaine &amp; ombrage dans l’Écusson</h3>
-                <p>
-                  Cartographie participative des rues les plus exposées aux fortes chaleurs et
-                  choix des emplacements de plantations et fontaines.
-                </p>
-                <span class="agenda-location">Carré d’Art · Salle de conférence · 18h00</span>
-              </div>
-            </article>
-
-            <article class="agenda-item">
-              <div class="agenda-date" aria-label="19 décembre">
-                <span class="agenda-day">19</span>
-                <span class="agenda-month">Déc.</span>
-              </div>
-              <div class="agenda-content">
-                <h3>Mobilités douces : liaisons cyclables Costières – Centre-ville</h3>
-                <p>
-                  Présentation des tracés sécurisés, stationnements vélos près de la gare SNCF et
-                  continuité piétonne autour du boulevard Jean-Jaurès.
-                </p>
-                <span class="agenda-location">Maison de quartier Gambetta · 18h30</span>
-              </div>
-            </article>
-
-            <article class="agenda-item">
-              <div class="agenda-date" aria-label="9 janvier">
-                <span class="agenda-day">09</span>
-                <span class="agenda-month">Jan.</span>
-              </div>
-              <div class="agenda-content">
-                <h3>Réunion publique : budget participatif des quartiers Ouest</h3>
-                <p>
-                  Co-construction des enveloppes dédiées aux équipements sportifs, médiathèques
-                  et espaces intergénérationnels à Pissevin et Valdegour.
-                </p>
-                <span class="agenda-location">Centre social Pissevin · 17h30</span>
-              </div>
-            </article>
-          </div>
-
-          <aside class="poll-panel" aria-labelledby="poll-heading">
-            <h3 id="poll-heading">Consultation express</h3>
-            <p class="poll-intro">
-              Quelle doit être la priorité n°1 du prochain budget participatif à Nîmes ?
-            </p>
-            <div class="poll-options" id="poll-options" role="radiogroup" aria-labelledby="poll-heading"></div>
-            <p class="poll-footnote" id="poll-footnote"></p>
-          </aside>
+          <button onclick="nextDemoStep()" id="btnDemoNext" class="px-3 py-1 rounded-lg bg-[#FDE68A] text-[#1C1917] text-[11px] font-extrabold cursor-pointer">Étape suivante →</button>
         </div>
       </div>
-    </section>
 
-    <section class="section" id="signalements" aria-labelledby="signalements-heading">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <p class="section-eyebrow">Vie quotidienne</p>
-            <h2 class="section-title" id="signalements-heading">Signaler un besoin dans mon quartier</h2>
-            <p class="section-desc">
-              Partagez une observation concrète (éclairage, piste cyclable, propreté, arbre à
-              planter ou banc manquant) pour documenter les attentes de terrain.
-            </p>
-          </div>
-        </div>
+      <!-- ZONE DE CONTENU SCROLLABLE -->
+      <main id="appScroll" class="app-scroll px-3.5 pt-3 space-y-3.5"></main>
 
-        <div class="split-grid">
-          <form class="report-card" id="report-form">
-            <div class="form-grid">
-              <div class="form-field">
-                <label for="report-district">Quartier</label>
-                <select id="report-district" class="select-field" required>
-                  <option value="Écusson">Écusson / Centre historique</option>
-                  <option value="Jean-Jaurès">Jean-Jaurès / Jardins de la Fontaine</option>
-                  <option value="Gambetta">Gambetta / Richelieu</option>
-                  <option value="Costières">Costières / Mas de Ville</option>
-                  <option value="Pissevin">Pissevin / Valdegour</option>
-                  <option value="Chemin-Bas">Chemin-Bas d’Avignon / Mas de Mingue</option>
-                  <option value="Courbessac">Courbessac / Garrigues</option>
-                  <option value="Castanet">Castanet / Cadereau</option>
-                </select>
-              </div>
+      <!-- BOUTON FLOTTANT IA NÉMA -->
+      <button onclick="openAiDrawer()" class="ai-fab rounded-full px-3.5 py-2.5 flex items-center gap-1.5 text-xs font-bold cursor-pointer" aria-label="Discuter avec Néma IA">
+        <span>✨</span>
+        <span>Néma IA</span>
+      </button>
 
-              <div class="form-field">
-                <label for="report-type">Nature du besoin</label>
-                <select id="report-type" class="select-field" required>
-                  <option value="Voirie & Accessibilité">Voirie &amp; Accessibilité</option>
-                  <option value="Espaces verts & Ombrage">Espaces verts &amp; Ombrage</option>
-                  <option value="Éclairage public">Éclairage public</option>
-                  <option value="Mobilité & Vélo">Mobilité &amp; Vélo</option>
-                  <option value="Propreté & Tri">Propreté &amp; Tri</option>
-                </select>
-              </div>
+      <!-- TOAST -->
+      <div id="toastContainer" class="toast-box hidden" role="status" aria-live="polite">
+        <div id="toastText" class="bg-[#1C1917] text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg border border-white/10 text-center"></div>
+      </div>
 
-              <div class="form-field form-field-full">
-                <label for="report-title">Lieu ou résumé court</label>
-                <input
-                  type="text"
-                  id="report-title"
-                  class="input-field"
-                  placeholder="Ex. : Passage piéton mal éclairé avenue Feuchères"
-                  maxlength="90"
-                  required
-                />
-              </div>
+      <!-- MODAL GÉNÉRIQUE (DÉTAIL / ALERTES) -->
+      <div id="modalOverlay" class="hidden absolute inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-2">
+        <div id="modalContent" class="bg-[#F6F2EA] w-full max-h-[86%] rounded-2xl border border-[#DFD6C7] shadow-2xl flex flex-col overflow-hidden animate-fade"></div>
+      </div>
 
-              <div class="form-field form-field-full">
-                <label for="report-details">Précisions</label>
-                <textarea
-                  id="report-details"
-                  class="textarea-field"
-                  placeholder="Décrivez brièvement la situation et la solution souhaitée..."
-                  maxlength="320"
-                  required
-                ></textarea>
+      <!-- TIROIR CHAT ASSISTANT IA « NÉMA » -->
+      <div id="aiOverlay" class="hidden absolute inset-0 bg-black/45 flex items-end justify-center p-2" style="z-index: 55;">
+        <div class="bg-[#F6F2EA] w-full h-[88%] rounded-2xl border border-[#D8CEBE] shadow-2xl flex flex-col overflow-hidden animate-fade" role="dialog" aria-label="Chat avec Néma IA">
+          <div class="px-3.5 py-3 text-white flex items-center justify-between gap-2 shrink-0" style="background: linear-gradient(135deg, #1D3E63 0%, #1F5E3B 100%);">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-base shrink-0">✨</div>
+              <div class="min-w-0">
+                <div class="font-roman font-bold text-sm leading-tight">Néma · Experte Nîmes &amp; Citoyenneté</div>
+                <div class="text-[10px] text-white/85 truncate">Estimateur Budget · Droit · Sorties · Voix &amp; Vocaux</div>
               </div>
             </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="btnAiAutoVoice" onclick="toggleAutoVoice()" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold cursor-pointer">🔇 Voix</button>
+              <button onclick="closeAiDrawer()" aria-label="Fermer" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold cursor-pointer">✕</button>
+            </div>
+          </div>
 
-            <div class="modal-actions">
-              <button type="submit" class="btn btn-primary" id="submit-report-btn">
-                Enregistrer le signalement
-              </button>
+          <!-- Raccourcis thématiques Néma -->
+          <div class="px-3 py-2 bg-white border-b border-[#E4DCCE] flex gap-1.5 overflow-x-auto pill-scroll shrink-0">
+            <button onclick="aiQuickAction('estimer')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FCF6E8] text-[#9A6512] border border-[#EFE0B9] whitespace-nowrap cursor-pointer">💶 Estimer une idée</button>
+            <button onclick="aiQuickAction('sorties')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FDF2F4] text-[#C41E3A] border border-[#F5CCD4] whitespace-nowrap cursor-pointer">🎭 Sorties &amp; Sport</button>
+            <button onclick="aiQuickAction('constitution')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#EDF3F9] text-[#1D3E63] border border-[#C9DCF0] whitespace-nowrap cursor-pointer">⚖️ Constitution &amp; Droits</button>
+            <button onclick="aiQuickAction('ecoles')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#EEF7F1] text-[#1F5E3B] border border-[#B8DBC4] whitespace-nowrap cursor-pointer">🎒 Écoles &amp; Assos</button>
+            <button onclick="aiQuickAction('corriger')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F6F2EA] text-[#1C1917] border border-[#DFD6C7] whitespace-nowrap cursor-pointer">✍️ Corriger un texte</button>
+          </div>
+
+          <!-- Traducteur de vocaux -->
+          <div id="vocalSimBar" class="hidden px-3 py-2 bg-[#EDF3F9] border-b border-[#C9DCF0] space-y-1.5 shrink-0">
+            <div class="flex items-center justify-between text-[11px] font-bold text-[#1D3E63]">
+              <span>🎧 Traduire &amp; transcrire un vocal citoyen :</span>
+              <button onclick="toggleVocalSimBar()" class="text-[#57534E] cursor-pointer">Fermer</button>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="simulateVocalMessage('ar')" class="px-2 py-1 rounded-lg bg-white border border-[#C9DCF0] text-[11px] font-semibold cursor-pointer">🇲🇦 Arabe (Écoles)</button>
+              <button onclick="simulateVocalMessage('es')" class="px-2 py-1 rounded-lg bg-white border border-[#C9DCF0] text-[11px] font-semibold cursor-pointer">🇪🇸 Espagnol (Sorties)</button>
+              <button onclick="simulateVocalMessage('en')" class="px-2 py-1 rounded-lg bg-white border border-[#C9DCF0] text-[11px] font-semibold cursor-pointer">🇬🇧 Anglais (Tram’bus T5)</button>
+              <button onclick="simulateVocalMessage('fr_oral')" class="px-2 py-1 rounded-lg bg-white border border-[#C9DCF0] text-[11px] font-semibold cursor-pointer">🇫🇷 Vocal Senior (ALABRI)</button>
+            </div>
+          </div>
+
+          <div id="aiMessages" class="flex-1 overflow-y-auto p-3 space-y-2.5 text-xs" role="log" aria-live="polite"></div>
+
+          <form onsubmit="sendAiMessage(event)" class="p-2.5 bg-white border-t border-[#E4DCCE] space-y-1.5 shrink-0">
+            <div class="flex gap-1.5">
+              <button type="button" id="btnMic" onclick="startVoiceDictation()" title="Dicter à voix haute" class="w-9 h-9 rounded-xl bg-[#FDF2F4] border border-[#F5CCD4] text-[#C41E3A] flex items-center justify-center text-sm shrink-0 cursor-pointer">🎙️</button>
+              <button type="button" onclick="toggleVocalSimBar()" title="Traduire un message vocal" class="w-9 h-9 rounded-xl bg-[#EDF3F9] border border-[#C9DCF0] text-[#1D3E63] flex items-center justify-center text-sm shrink-0 cursor-pointer">🎧</button>
+              <input id="aiInput" type="text" required placeholder="Estimer une idée, sorties, droit ou corriger..." class="flex-1 min-w-0 bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-2.5 py-2 text-xs outline-none focus:border-[#1D3E63]" />
+              <button type="submit" class="px-3 py-2 rounded-xl bg-[#1D3E63] hover:bg-[#152E4A] text-white text-xs font-bold shrink-0 cursor-pointer">OK</button>
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-[#78716C] px-1">
+              <span>🎙️ Vocal · 🎧 Traduction · 🔊 Voix Non-Voyants</span>
+              <button type="button" onclick="stopSpeaking()" class="underline text-[#C41E3A] cursor-pointer">Stop voix</button>
             </div>
           </form>
-
-          <div>
-            <div class="report-list" id="report-list" aria-live="polite"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer" id="a-propos">
-    <div class="container">
-      <div class="footer-grid">
-        <div>
-          <p class="footer-brand">Nîmes Citoyen</p>
-          <p class="footer-copy">
-            Espace civique indépendant et ouvert, publié sur GitHub Pages pour faciliter le
-            dialogue local, le recueil d’idées et la transparence des initiatives nîmoises.
-          </p>
-        </div>
-
-        <div>
-          <p class="footer-heading">Navigation</p>
-          <ul class="footer-links">
-            <li><a href="#propositions">Propositions citoyennes</a></li>
-            <li><a href="#concertations">Concertations &amp; Agenda</a></li>
-            <li><a href="#signalements">Signaler dans mon quartier</a></li>
-          </ul>
-        </div>
-
-        <div>
-          <p class="footer-heading">Projet ouvert</p>
-          <ul class="footer-links">
-            <li>
-              <a href="https://chrisautier90-cmd.github.io/nimes-citoyen/" rel="noopener">
-                Site public GitHub Pages
-              </a>
-            </li>
-            <li>
-              <a href="https://github.com/chrisautier90-cmd/nimes-citoyen" target="_blank" rel="noopener noreferrer">
-                Code source sur GitHub
-              </a>
-            </li>
-          </ul>
         </div>
       </div>
 
-      <div class="footer-bottom">
-        <span>Nîmes Citoyen — Les contributions saisies sur cette démo sont conservées localement dans votre navigateur.</span>
-        <span>Nîmes, Occitanie</span>
-      </div>
-    </div>
-  </footer>
-
-  <!-- Modale : Nouvelle proposition -->
-  <div
-    class="modal-backdrop"
-    id="proposal-modal"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="modal-title"
-    aria-hidden="true"
-  >
-    <div class="modal-dialog">
-      <div class="modal-header">
-        <h2 id="modal-title">Déposer une proposition</h2>
-        <button type="button" class="modal-close" id="close-proposal-modal" aria-label="Fermer la fenêtre">
-          &times;
+      <!-- NAVIGATION BASSE (6 ONGLETS) -->
+      <nav class="absolute bottom-0 inset-x-0 bg-white border-t border-[#E4DCCE] px-1 py-1.5 flex items-center justify-around z-30 shadow-[0_-4px_16px_rgba(28,25,23,0.06)]">
+        <button onclick="switchTab('feed')" data-tab="feed" class="nav-btn active flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[#57534E] cursor-pointer">
+          <svg class="w-[19px] h-[19px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z"/></svg>
+          <span class="text-[10px] font-bold">Quartiers</span>
         </button>
-      </div>
-
-      <form id="proposal-form">
-        <div class="form-grid">
-          <div class="form-field form-field-full">
-            <label for="proposal-title-input">Titre de votre proposition</label>
-            <input
-              type="text"
-              id="proposal-title-input"
-              class="input-field"
-              placeholder="Ex. : Créer des fontaines d’eau potable sur le boulevard Victor-Hugo"
-              maxlength="100"
-              required
-            />
-          </div>
-
-          <div class="form-field">
-            <label for="proposal-category-input">Thématique</label>
-            <select id="proposal-category-input" class="select-field" required>
-              <option value="ecologie">Écologie</option>
-              <option value="mobilite">Mobilité</option>
-              <option value="culture">Culture &amp; Patrimoine</option>
-              <option value="quartier">Vie de quartier</option>
-              <option value="solidarite">Solidarité</option>
-            </select>
-          </div>
-
-          <div class="form-field">
-            <label for="proposal-district-input">Quartier concerné</label>
-            <select id="proposal-district-input" class="select-field" required>
-              <option value="Toute la ville">Toute la ville</option>
-              <option value="Écusson">Écusson</option>
-              <option value="Jean-Jaurès">Jean-Jaurès</option>
-              <option value="Gambetta">Gambetta</option>
-              <option value="Costières">Costières</option>
-              <option value="Pissevin">Pissevin / Valdegour</option>
-              <option value="Chemin-Bas">Chemin-Bas / Mas de Mingue</option>
-              <option value="Courbessac">Courbessac</option>
-            </select>
-          </div>
-
-          <div class="form-field form-field-full">
-            <label for="proposal-author-input">Votre prénom ou collectif</label>
-            <input
-              type="text"
-              id="proposal-author-input"
-              class="input-field"
-              placeholder="Ex. : Camille R. ou Collectif Jean-Jaurès"
-              maxlength="60"
-              required
-            />
-          </div>
-
-          <div class="form-field form-field-full">
-            <label for="proposal-body-input">Description &amp; bénéfices attendus</label>
-            <textarea
-              id="proposal-body-input"
-              class="textarea-field"
-              placeholder="Expliquez concrètement votre idée et ce qu’elle apporterait aux habitants de Nîmes..."
-              maxlength="360"
-              required
-            ></textarea>
-          </div>
-        </div>
-
-        <div class="modal-actions">
-          <button type="button" class="btn btn-ghost" id="cancel-proposal-modal">Annuler</button>
-          <button type="submit" class="btn btn-primary" id="submit-proposal-btn">
-            Publier la proposition
-          </button>
-        </div>
-      </form>
+        <button onclick="switchTab('maville')" data-tab="maville" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[#57534E] cursor-pointer">
+          <svg class="w-[19px] h-[19px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+          <span class="text-[10px] font-bold">Ma Ville</span>
+        </button>
+        <button onclick="switchTab('studio')" data-tab="studio" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[#57534E] cursor-pointer">
+          <svg class="w-[19px] h-[19px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          <span class="text-[10px] font-bold">Proposer</span>
+        </button>
+        <button onclick="switchTab('budget')" data-tab="budget" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[#57534E] cursor-pointer relative">
+          <svg class="w-[19px] h-[19px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span class="text-[10px] font-bold">Budget</span>
+          <span id="budgetBadge" class="hidden absolute top-0 right-0.5 w-4 h-4 rounded-full bg-[#C41E3A] text-white text-[9px] font-bold flex items-center justify-center">0</span>
+        </button>
+        <button onclick="switchTab('events')" data-tab="events" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[#57534E] cursor-pointer">
+          <svg class="w-[19px] h-[19px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          <span class="text-[10px] font-bold">Maire</span>
+        </button>
+        <button onclick="switchTab('inclusion')" data-tab="inclusion" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[#57534E] cursor-pointer">
+          <svg class="w-[19px] h-[19px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span class="text-[10px] font-bold">Accès</span>
+        </button>
+      </nav>
     </div>
   </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    // =========================================================================
+    // 1. RÉFÉRENTIELS QUARTIERS, PORTAIL MA VILLE & BASE CIVIQUE SOURCÉE
+    // =========================================================================
+    const QUARTERS = [
+      { key: 'ecusson', short: 'Écusson / Centre', full: 'Nîmes · Écusson / Halles / Maison Carrée', color: '#C41E3A', bg: '#FDF2F4' },
+      { key: 'pissevin', short: 'Pissevin / Valdegour', full: 'Nîmes · Pissevin / Valdegour', color: '#1D3E63', bg: '#EDF3F9' },
+      { key: 'gambetta', short: 'Gambetta / Richelieu', full: 'Nîmes · Gambetta / Richelieu / Gare', color: '#B97E1F', bg: '#FCF6E8' },
+      { key: 'garrigue', short: 'Garrigue Nord', full: 'Nîmes · Garrigue Nord / Route d’Uzès', color: '#1F5E3B', bg: '#EEF7F1' },
+      { key: 'costieres', short: 'Costières / Mas de Mingue', full: 'Nîmes · Costières / Mas de Mingue', color: '#6D4C41', bg: '#F6EFEA' },
+      { key: 'marguerittes', short: 'Est Agglo (Marguerittes)', full: 'Agglo Est · Marguerittes / Poulx / Cabrières', color: '#2B5B84', bg: '#EDF4FA' },
+      { key: 'caissargues', short: 'Sud Agglo (Caissargues)', full: 'Agglo Sud · Caissargues / Garons / Bouillargues', color: '#2E6F40', bg: '#ECF6F0' },
+      { key: 'milhaud', short: 'Ouest Agglo (Milhaud)', full: 'Agglo Ouest · Milhaud / Bernis / Vaunage', color: '#8C3B4A', bg: '#FAF0F2' }
+    ];
 
-  <script src="./app.js" defer></script>
+    const DOMAINS = ['Eau & Fraîcheur', 'Mobilité', 'Solidarité & Communs', 'Culture & Patrimoine', 'Budget Participatif', 'Rencontres Maire'];
+
+    function getQuarter(key) {
+      return QUARTERS.find(q => q.key === key) || { key: 'all', short: '39 communes', full: 'Nîmes Métropole (39 communes)', color: '#1C1917', bg: '#F6F2EA' };
+    }
+
+    const CITY_CATEGORIES = [
+      { key: 'all', label: 'Tout', icon: '🏛️' },
+      { key: 'sorties', label: 'Sorties & Culture', icon: '🎭' },
+      { key: 'sport', label: 'Sport & Nature', icon: '🏊' },
+      { key: 'assos', label: 'Associations & CSCS', icon: '🤝' },
+      { key: 'ecoles', label: 'Écoles & Démarches', icon: '🎒' },
+      { key: 'agglo', label: 'Agglo (Tango, Eau, Tri)', icon: '🚌' },
+      { key: 'jeparticipe', label: 'Je Participe & Enquêtes', icon: '🗳️' }
+    ];
+
+    const CITY_DIRECTORY = [
+      { id: 'mv1', cat: 'sorties', territoryKey: 'ecusson', badge: 'Patrimoine UNESCO', title: 'Maison Carrée (UNESCO), Arènes & Musée de la Romanité', desc: 'Visites guidées, expositions temporaires et parcours famille labellisé « Destination Pour Tous ».', practical: 'Centre-ville · Accès Tram’bus T1/T2', sourceLabel: 'nimes.fr · Culture', url: 'https://www.nimes.fr/accueil' },
+      { id: 'mv2', cat: 'sorties', territoryKey: 'ecusson', badge: 'Gratuit / Famille', title: 'Carré d’Art — Bibliothèque & Musée d’Art Contemporain', desc: 'Expositions, lectures jeunesse le mercredi, ateliers numériques gratuits et prêt de livres/films.', practical: 'Place de la Maison Carrée · Mardi au dimanche', sourceLabel: 'nimes.fr · Bibliothèques', url: 'https://www.nimes.fr/accueil' },
+      { id: 'mv3', cat: 'sorties', territoryKey: 'costieres', badge: 'Concerts & Musiques', title: 'Paloma — Scène de Musiques Actuelles (SMAC)', desc: 'Concerts, studios de répétition pour musiciens locaux et tarifs jeunes accessibles en bus Tango.', practical: '250 ch. de l’Aérodrome · Nîmes Métropole', sourceLabel: 'nimes-metropole.fr · Culture', url: 'https://www.nimes-metropole.fr/mon-agglo/lagglo-en-bref/a-quoi-sert-lagglo' },
+      { id: 'mv4', cat: 'sorties', territoryKey: 'ecusson', badge: 'Balade & Fraîcheur', title: 'Jardins de la Fontaine, Tour Magne & Marché des Halles', desc: 'Premier jardin public d’Europe, sources antiques et produits gardois aux Halles tous les matins.', practical: 'Accès libre · Îlot de fraîcheur majeur', sourceLabel: 'nimes.fr · Parcs', url: 'https://www.nimes.fr/accueil' },
+      { id: 'mv5', cat: 'sport', territoryKey: 'costieres', badge: 'Natation', title: 'Stade Nautique Nemausa & Piscines municipales', desc: 'Bassins olympiques 50m, cours enfants/adultes, créneaux santé seniors et tarifs résidents Agglo.', practical: 'Avenue du Languedoc · Nîmes Métropole', sourceLabel: 'nimes-metropole.fr · Sport', url: 'https://www.nimes-metropole.fr/plan-du-site' },
+      { id: 'mv6', cat: 'sport', territoryKey: 'garrigue', badge: 'Plein Air / Gratuit', title: 'Bois des Espeisses, Clos Gaillard & Sentiers de Garrigue', desc: 'Parcours trail, marche nordique, sentiers pédagogiques méditerranéens et aires ombragées.', practical: 'Nord de Nîmes · Vigilance incendie l’été', sourceLabel: 'nimes.fr · Nature & Sport', url: 'https://www.nimes.fr/accueil' },
+      { id: 'mv7', cat: 'assos', territoryKey: 'pissevin', badge: 'CSCS Municipal', title: 'Centres Socio-Culturels et Sportifs (Simone Veil, Léon Vergnole…)', desc: 'Accueil loisirs 6-14 ans, Information Jeunesse 15-25 ans, ateliers familles, soutien scolaire et sport jeunes.', practical: 'Lundi au vendredi · Tarifs solidaires', sourceLabel: 'nimes.fr · CSCS', url: 'https://www.nimes.fr/mon-quotidien/sante-solidarite-et-autonomie/les-centres-socio-culturels-et-sportifs-cscs/centre-socio-culturel-et-sportif-simone-veil' },
+      { id: 'mv8', cat: 'assos', territoryKey: 'ecusson', badge: 'Annuaire & Salles', title: 'Vie Associative : Annuaire, Subventions & Prêt de Salles', desc: 'Plus de 1 800 associations nîmoises, création d’asso, prêt de salles et Forum des Associations.', practical: 'Maison des Associations · Gratuit', sourceLabel: 'nimes.fr · Associations', url: 'https://www.nimes.fr/accueil' },
+      { id: 'mv9', cat: 'ecoles', territoryKey: 'all', badge: 'Famille & Éducation', title: 'Inscriptions scolaires, Cantines & Accueil périscolaire', desc: 'Inscription maternelle/élémentaire, quotient familial, menus cantines bio/locaux et centres de loisirs.', practical: 'Portail Famille ou Mairies annexes', sourceLabel: 'nimes.fr · Écoles', url: 'https://jeparticipe.nimes.fr/themes' },
+      { id: 'mv10', cat: 'ecoles', territoryKey: 'ecusson', badge: 'État Civil & CCAS', title: 'Démarches : CNI, Passeport, Listes électorales & Aides CCAS', desc: 'Rendez-vous CNI/Passeport, actes d’état civil et accompagnement social seniors/familles.', practical: 'Hôtel de Ville & Mairies annexes', sourceLabel: 'Service-Public & nimes.fr', url: 'https://www.service-public.fr/' },
+      { id: 'mv11', cat: 'agglo', territoryKey: 'milhaud', badge: 'Mobilité Tango', title: 'Réseau Tango : Tram’bus T1 à T5 (Vaunage ↔ CHU ↔ Gare) & VéloTango', desc: 'Ligne T5 Vaunage–CHU–Gare, extension T4 Caissargues, bus propres et location NemoVélo.', practical: '39 communes · Abonnements solidaires', sourceLabel: 'nimes-metropole.fr · Mobilités', url: 'https://www.nimes-metropole.fr/plan-du-site' },
+      { id: 'mv12', cat: 'agglo', territoryKey: 'all', badge: 'Déchets & Écologie', title: 'Déchèteries, Composteurs gratuits, Végétaux Mobil’ & Cadastre Solaire', desc: 'Composteurs gratuits, broyage végétaux à domicile (70 ans+ / handicap) et potentiel solaire toiture.', practical: 'Services Nîmes Métropole', sourceLabel: 'nimes-metropole.fr · Quotidien', url: 'https://www.nimes-metropole.fr/plan-du-site' },
+      { id: 'mv13', cat: 'agglo', territoryKey: 'garrigue', badge: 'Prévention Inondations', title: 'Eau potable & Dispositif ALABRI (Protection Épisodes Cévenols)', desc: 'Diagnostic gratuit de vulnérabilité inondation et aides jusqu’à 80 % pour équiper son logement.', practical: 'Bassin Nîmes Métropole · Gratuit', sourceLabel: 'nimes-metropole.fr · Eau', url: 'https://www.nimes-metropole.fr/plan-du-site' },
+      { id: 'mv14', cat: 'jeparticipe', territoryKey: 'all', badge: 'Concertation ouverte', title: 'Je Participe Nîmes : Enquête Écoles, Végétalisation & Conseils de Quartier', desc: 'Enquête familles écoles, végétalisation de votre quartier et suivi des 7 Conseils de quartier.', practical: 'Synchronisé avec jeparticipe.nimes.fr', sourceLabel: 'jeparticipe.nimes.fr', url: 'https://jeparticipe.nimes.fr/' },
+      { id: 'mv15', cat: 'jeparticipe', territoryKey: 'milhaud', badge: 'Enquête Métropole', title: 'Concertations Agglo : SCoT Sud Gard, Porte Ouest & CoDev', desc: 'Contribuez aux projets des 39 communes et consultez les avis du Conseil de Développement.', practical: 'Synchronisé avec nimes-metropole.fr', sourceLabel: 'nimes-metropole.fr · Citoyenneté', url: 'https://www.nimes-metropole.fr/mon-quotidien/vie-citoyenne' }
+    ];
+
+    const CIVIC_KB = [
+      {
+        id: 'constitution',
+        keywords: ['constitution', 'article 89', 'réviser', 'reviser', '6e republique', 'conseil constitutionnel', 'referendum', 'référendum'],
+        title: 'La Constitution de 1958 & sa révision',
+        answer: 'La Constitution du 4 octobre 1958 est la norme suprême en France. Elle organise la séparation des pouvoirs et protège les droits fondamentaux (DDHC 1789, Préambule 1946, Charte de l’environnement 2004).\n\n**Révision (Article 89) :** initiative du Président (sur proposition du Premier ministre) ou des parlementaires → vote identique par l’Assemblée et le Sénat → validation par **référendum** (ou Congrès aux 3/5e pour un projet présidentiel). La forme républicaine ne peut faire l’objet d’une révision.',
+        sources: [
+          { label: 'Légifrance — Art. 89', url: 'https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000019240655' },
+          { label: 'Conseil constitutionnel', url: 'https://www.conseil-constitutionnel.fr/la-constitution/peut-on-modifier-la-constitution' },
+          { label: 'Vie-publique.fr', url: 'https://www.vie-publique.fr/fiches/19594-quelle-est-la-procedure-de-revision-de-la-constitution-de-1958' }
+        ]
+      },
+      {
+        id: 'droits_devoirs',
+        keywords: ['droit', 'droits', 'devoir', 'devoirs', 'citoyen', 'ddhc', 'liberté', 'liberte', 'expression', 'environnement', 'juré'],
+        title: 'Droits et Devoirs du citoyen en France',
+        answer: '**Droits fondamentaux :** égalité devant la loi (DDHC 1789), liberté d’expression (dans les limites de la loi : hors diffamation/haine), droit de vote dès 18 ans, droit de pétition, protection des données (RGPD), droit à un environnement équilibré (Charte 2004).\n\n**Devoirs civiques :** respect des lois et d’autrui, contribution fiscale selon ses facultés (art. 13 DDHC), participation à la justice (juré d’assises), et préservation de l’environnement.',
+        sources: [
+          { label: 'Vie-publique — Droits & Devoirs', url: 'https://www.vie-publique.fr/fiches/23849-quels-sont-les-droits-et-devoirs-du-citoyen' },
+          { label: 'Conseil constitutionnel — DDHC', url: 'https://www.conseil-constitutionnel.fr/le-bloc-de-constitutionnalite/declaration-des-droits-de-l-homme-et-du-citoyen-de-1789' }
+        ]
+      },
+      {
+        id: 'quifaitquoi',
+        keywords: ['qui fait quoi', 'compétence', 'competence', 'ville vs', 'agglo', 'département', 'région', 'conseil municipal'],
+        title: 'Qui fait quoi à Nîmes ? (Ville, Agglo, Département, Région)',
+        answer: '• **Ville de Nîmes** : écoles primaires, état civil, police municipale, parcs, voirie communale, Conseils de quartier.\n• **Nîmes Métropole (39 communes)** : eau, déchets, transports Tango, prévention inondations (ALABRI/GEMAPI), Nemausa, Paloma.\n• **Département du Gard** : collèges, RSA/action sociale, routes départementales.\n• **Région Occitanie** : lycées, trains TER, formation.',
+        sources: [
+          { label: 'Nîmes Métropole — Compétences', url: 'https://www.nimes-metropole.fr/mon-agglo/competences' },
+          { label: 'Vie-publique — Décentralisation', url: 'https://www.vie-publique.fr/fiches/20168-quest-ce-que-la-decentralisation' }
+        ]
+      },
+      {
+        id: 'politique_democratie',
+        keywords: ['politique', 'ric', 'rip', 'démocratie', 'democratie', 'parlement', 'député', 'sénat', 'contre-pouvoir'],
+        title: 'Démocratie représentative & participation citoyenne',
+        answer: 'La France combine **démocratie représentative** (élections) et outils participatifs (Conseils de quartier, budgets participatifs, pétitions, RIP, conventions citoyennes). Le débat oppose l’extension d’outils directs (RIC) pour réduire la défiance (CEVIPOF) à la protection de la délibération parlementaire et des minorités.',
+        sources: [
+          { label: 'Vie-publique — Référendums', url: 'https://www.vie-publique.fr/lettre_essentiel/18' },
+          { label: 'CEVIPOF / CESE', url: 'https://www.lecese.fr/actualites/barometre-de-la-confiance-politique-du-cevipof-2026' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. BARÈME OFFICIEL NÉMA — ESTIMATEUR DE BUDGET & FAISABILITÉ INDICATIVE
+    // =========================================================================
+    const BUDGET_BAREME = [
+      { keywords: ['fontaine', 'point d’eau', 'eau potable', 'brumisateur'], label: 'Fontaine d’eau potable / point fraîcheur (raccordement inclus)', unitCost: 15000, comp: 'Ville de Nîmes', check: 'Vérifier la proximité du réseau d’eau potable et l’évacuation.' },
+      { keywords: ['banc', 'assise', 'table', 'mobilier'], label: 'Mobilier urbain durable / bancs en pierre ou bois local', unitCost: 8000, comp: 'Ville de Nîmes', check: 'Emprise sur domaine public et largeur libre PMR (1,40 m min.).' },
+      { keywords: ['arbre', 'forêt', 'foret', 'végétal', 'vegetal', 'jardin', 'parc', 'oasis', 'planter'], label: 'Plantation d’arbres / micro-forêt & désimperméabilisation', unitCost: 45000, comp: 'Ville de Nîmes', check: 'Vérifier les réseaux souterrains (eau/gaz/fibre) et l’arrosage des 3 premières années.' },
+      { keywords: ['ombrière', 'ombriere', 'voile', 'pergola', 'ombre'], label: 'Ombrières végétalisées ou voiles d’ombrage biosourcés', unitCost: 65000, comp: 'Ville de Nîmes', check: 'Étude de prise au vent (mistral) et validation esthétique.' },
+      { keywords: ['piste', 'vélo', 'velo', 'cyclable', 'passerelle', 'trottinette'], label: 'Aménagement cyclable sécurisé & stationnements vélos', unitCost: 180000, comp: 'Nîmes Métropole', check: 'Continuité avec le schéma cyclable Agglo et sécurisation des carrefours.' },
+      { keywords: ['bus', 'trambus', 'navette', 'tango', 'transport'], label: 'Service de mobilité / arrêt équipé ou navette électrique', unitCost: 260000, comp: 'Nîmes Métropole', check: 'Coût de fonctionnement annuel (conducteurs/maintenance) à intégrer au contrat Tango.' },
+      { keywords: ['cuisine', 'atelier', 'maison', 'local', 'salle', 'réparation', 'reparation', 'ressourcerie'], label: 'Aménagement d’un local partagé / Maison des Communs', unitCost: 175000, comp: 'Ville de Nîmes', check: 'Disponibilité d’un local municipal vacant, normes ERP et convention associative.' },
+      { keywords: ['jeux', 'aire', 'sport', 'city', 'piscine', 'terrain'], label: 'Aire de jeux inclusive ou équipement sportif de proximité', unitCost: 115000, comp: 'Ville de Nîmes', check: 'Normes de sécurité NF, revêtement amortissant et gestion du bruit riverains.' },
+      { keywords: ['muret', 'pierre', 'restanque', 'inondation', 'pluie', 'citerne', 'cadereau'], label: 'Ouvrage écologique anti-ruissellement / récupération d’eau', unitCost: 42000, comp: 'Nîmes Métropole', check: 'Cohérence avec le plan GEMAPI / prévention épisodes cévenols.' },
+      { keywords: ['compost', 'déchet', 'dechet', 'tri', 'poubelle'], label: 'Site de compostage de quartier & sensibilisation tri', unitCost: 14000, comp: 'Nîmes Métropole', check: 'Identifier 2 habitants référents pour le suivi du composteur.' }
+    ];
+
+    function estimateBudgetAndFeasibility(title, desc, theme, territoryKey) {
+      const text = `${title || ''} ${desc || ''} ${theme || ''}`.toLowerCase();
+      const matched = BUDGET_BAREME.filter(b => b.keywords.some(k => text.includes(k)));
+
+      let breakdown = [];
+      let total = 0;
+      let comps = new Set();
+      let checks = [];
+
+      if (matched.length > 0) {
+        matched.slice(0, 3).forEach(m => {
+          breakdown.push({ label: m.label, cost: m.unitCost });
+          total += m.unitCost;
+          comps.add(m.comp);
+          checks.push(m.check);
+        });
+      } else {
+        // Fallback par thème si texte trop court ou générique
+        const fallbackMap = {
+          'Eau & Fraîcheur': { label: 'Aménagement fraîcheur / végétalisation de secteur', cost: 45000, comp: 'Ville de Nîmes', check: 'Préciser l’emplacement exact et l’accès à l’eau.' },
+          'Mobilité': { label: 'Aménagement mobilité douce & signalétique', cost: 120000, comp: 'Nîmes Métropole', check: 'Vérifier l’emprise voirie et la coordination Tango.' },
+          'Solidarité & Communs': { label: 'Équipement collectif / lieu de quartier', cost: 95000, comp: 'Ville de Nîmes', check: 'Identifier les associations partenaires pour la gestion.' },
+          'Culture & Patrimoine': { label: 'Installation culturelle / valorisation locale', cost: 35000, comp: 'Ville de Nîmes', check: 'Respect des règles patrimoniales et accessibilité PMR.' }
+        };
+        const fb = fallbackMap[theme] || fallbackMap['Eau & Fraîcheur'];
+        breakdown.push({ label: fb.label, cost: fb.cost });
+        total = fb.cost;
+        comps.add(fb.comp);
+        checks.push(fb.check);
+      }
+
+      // Ajout frais d'études / maîtrise d'œuvre (~12%)
+      const studies = Math.round((total * 0.12) / 1000) * 1000;
+      breakdown.push({ label: 'Études techniques, sécurité & pose (~12%)', cost: studies });
+      total += studies;
+
+      // Alerte patrimoniale ABF automatique si Écusson / Arènes / Maison Carrée
+      const isHeritage = territoryKey === 'ecusson' || text.includes('arène') || text.includes('arene') || text.includes('maison carrée') || text.includes('écusson') || text.includes('ecusson');
+      if (isHeritage) {
+        checks.unshift('Secteur sauvegardé (Écusson) : avis obligatoire de l’Architecte des Bâtiments de France (ABF) — privilégier des dispositifs réversibles sans perçage.');
+      }
+
+      // Détermination de la tranche et du niveau de faisabilité indicatif
+      let tier = '15000';
+      let tierLabel = 'Petit aménagement / Fontaine / Bancs (~15 000 €)';
+      if (total > 200000) { tier = '280000'; tierLabel = 'Aménagement cyclable / Lieu partagé (~280 000 €)'; }
+      else if (total > 75000) { tier = '120000'; tierLabel = 'Ombrières / Aire de jeux inclusive (~120 000 €)'; }
+      else if (total > 28000) { tier = '45000'; tierLabel = 'Micro-forêt / Végétalisation (~45 000 €)'; }
+
+      let feasibility = { level: 'Forte (réalisable < 12 mois)', color: '#1F5E3B', bg: '#EEF7F1', border: '#B8DBC4' };
+      if (total > 220000 || (isHeritage && total > 90000)) {
+        feasibility = { level: 'Complexe (études approfondies / co-financement)', color: '#1D3E63', bg: '#EDF3F9', border: '#C9DCF0' };
+      } else if (total > 75000 || isHeritage) {
+        feasibility = { level: 'Moyenne (faisable avec ajustements techniques)', color: '#9A6512', bg: '#FCF6E8', border: '#EFE0B9' };
+      }
+
+      const lowEst = Math.round((total * 0.85) / 1000) * 1000;
+      const highEst = Math.round((total * 1.15) / 1000) * 1000;
+      const competence = comps.size > 1 ? 'Ville de Nîmes + Nîmes Métropole' : [...comps][0];
+
+      return {
+        estimatedTotal: total,
+        rangeLabel: `${formatEuro(lowEst)} à ${formatEuro(highEst)}`,
+        tier,
+        tierLabel,
+        competence,
+        feasibility,
+        breakdown,
+        checks: checks.slice(0, 3)
+      };
+    }
+
+    // =========================================================================
+    // 3. ÉTAT GLOBAL DE L'APPLICATION
+    // =========================================================================
+    const ACTUAL_TAX_100 = [
+      { key: 'ecoles', label: 'Écoles, Petite Enfance & Cantines', actual: 24, avgCitizen: 26, color: '#C41E3A' },
+      { key: 'climat', label: 'Eau, Déchets, Climat & Vivant (Agglo)', actual: 21, avgCitizen: 27, color: '#1F5E3B' },
+      { key: 'mobilite', label: 'Mobilité, Vélo & Transports Tango', actual: 18, avgCitizen: 19, color: '#1D3E63' },
+      { key: 'culture', label: 'Culture, Patrimoine & Sport', actual: 15, avgCitizen: 11, color: '#B97E1F' },
+      { key: 'solidarite', label: 'Solidarité, Sécurité & Proximité', actual: 14, avgCitizen: 12, color: '#6D4C41' },
+      { key: 'admin', label: 'Administration & Numérique', actual: 8, avgCitizen: 5, color: '#78716C' }
+    ];
+
+    const state = {
+      activeTab: 'feed',
+      selectedQuarter: 'all',
+      onlyMyAlertsFilter: false,
+      feedTheme: 'all',
+
+      maVilleCat: 'all',
+      maVilleSearch: '',
+
+      autoVoice: false,
+      highContrastLarge: false,
+
+      // Mode Démo Guidée pour présentation à une amie / mairie
+      demoActive: false,
+      demoStepIndex: 0,
+
+      budgetSubTab: 'vote',
+      inclusionSubTab: 'procuration',
+
+      // Simulateur "Comment j'aimerais répartir mes 100 € d'impôts"
+      userTax100: { ecoles: 26, climat: 28, mobilite: 18, culture: 11, solidarite: 12, admin: 5 },
+      userTaxSubmitted: false,
+
+      alerts: {
+        quarters: ['ecusson', 'garrigue'],
+        domains: ['Eau & Fraîcheur', 'Budget Participatif'],
+        channel: 'app_only'
+      },
+
+      budgetCap: 1500000,
+      selectedBudgetIds: [101],
+      budgetSubmitted: false,
+      budgetReceipt: null,
+
+      procurationsUsed: 0,
+      maxProcurations: 2,
+      procurationsList: [],
+
+      studioStep: 1,
+      lastAiCheckMsg: '',
+      studioEstimate: null,
+      draft: {
+        title: '',
+        territory: 'ecusson',
+        theme: 'Eau & Fraîcheur',
+        constat: '',
+        beneficiaries: ['Familles & Enfants', 'Vivant & Biodiversité'],
+        publicAccess: true,
+        competence: 'Ville de Nîmes',
+        costTier: '45000',
+        costLabel: 'Micro-forêt / Végétalisation (~45 000 €)',
+        maintenance: '',
+        livingImpact: 'Positif — réduit les îlots de chaleur et préserve l’eau',
+        risksAndMitigation: ''
+      },
+
+      aiMessages: [
+        {
+          id: 'm0',
+          role: 'ai',
+          text: 'Bonjour ! Je suis **Néma**, l’assistante IA citoyenne de Nîmes & des 39 communes.\n\nJe peux :\n• **Estimer le budget et la faisabilité** de votre idée à partir du barème municipal ;\n• Vous guider dans **Ma Ville** (sorties, sport, écoles, associations, Tango, *Je Participe*) ;\n• Répondre sur la **Constitution, le droit et les devoirs** avec sources fiables ;\n• **Corriger l’orthographe**, **parler aux non-voyants** (🔊) et **traduire vos vocaux** (🎙️ / 🎧).',
+          sources: [
+            { label: 'nimes.fr', url: 'https://www.nimes.fr/accueil' },
+            { label: 'jeparticipe.nimes.fr', url: 'https://jeparticipe.nimes.fr/' },
+            { label: 'nimes-metropole.fr', url: 'https://www.nimes-metropole.fr/' }
+          ],
+          actions: [
+            { label: '💶 Estimer une idée', fn: "aiQuickAction('estimer')" },
+            { label: '🏛️ Ouvrir Ma Ville', fn: "aiNav('maville')" }
+          ]
+        }
+      ],
+
+      posts: [
+        {
+          id: 1, type: 'Bac à sable (J+9/14)', author: 'Claire M.', territoryKey: 'ecusson', theme: 'Eau & Fraîcheur', competence: 'Ville de Nîmes',
+          title: 'Voiles d’ombrage biosourcées et 6 fontaines d’eau potable de la Maison Carrée aux Halles',
+          summary: 'Créer un parcours frais continu pour les piétons, seniors et commerçants lors des pics à 40°C entre juin et septembre.',
+          cost: '110 000 €', maintenance: 'Dépose hivernale ateliers municipaux (~6 000 €/an).',
+          livingImpact: 'Baisse estimée de 4 à 6°C au sol, réduction des bouteilles plastique.',
+          risks: 'Respect strict ABF : mâts lestés sans perçage des façades classées.',
+          beneficiaries: ['Seniors', 'Familles', 'Commerçants'], support: 148, nuance: 19, block: 4, userVote: null, threshold: 150,
+          comments: [{ author: 'Marc D. (Architecte · Cadereau)', text: 'Bonne prise en compte de l’ABF avec des mâts en pierre locale.' }]
+        },
+        {
+          id: 2, type: 'Avis technique : Recevable', author: 'Karim T. & Collectif Pissevin', territoryKey: 'pissevin', theme: 'Solidarité & Communs', competence: 'Ville + Nîmes Métropole',
+          title: 'Cuisine partagée & Caisse locale alimentaire reliée aux maraîchers de la Vistrenque',
+          summary: 'Transformer un local vacant en lieu de cuisine collective, d’ateliers anti-gaspi et de paniers bio à tarif solidaire.',
+          cost: '185 000 €', maintenance: 'Co-gérée par 3 associations de quartier et un comité tiré au sort.',
+          livingImpact: 'Circuits courts < 25 km, soutien direct à 8 fermes agroécologiques du Gard.',
+          risks: 'Complémentarité avec les petits commerces existants.',
+          beneficiaries: ['Familles', 'Étudiants', 'Agriculteurs'], support: 214, nuance: 12, block: 6, userVote: 'support', threshold: 150,
+          comments: [{ author: 'Lucie V. (Maraîchère · Milhaud)', text: 'Notre coopérative est prête à livrer dès le lancement !' }]
+        },
+        {
+          id: 3, type: 'Bac à sable (J+4/14)', author: 'Thomas R.', territoryKey: 'marguerittes', theme: 'Mobilité', competence: 'Nîmes Métropole',
+          title: 'Parking-relais ombragé + cadence Trambus renforcée aux heures de pointe vers Nîmes',
+          summary: 'Garantir un départ toutes les 8 minutes entre 7h et 9h avec stationnement vélo sécurisé.',
+          cost: '290 000 €', maintenance: 'Intégré au réseau Tango (Nîmes Métropole).',
+          livingImpact: 'Moins de 450 trajets voiture/jour estimés, ombrières solaires.',
+          risks: 'Financement partiel par revente d’électricité photovoltaïque.',
+          beneficiaries: ['Actifs', 'Lycéens', 'Communes Est'], support: 92, nuance: 24, block: 5, userVote: null, threshold: 150, comments: []
+        },
+        {
+          id: 4, type: 'Climat & Cévenol', author: 'Association Garrigue Vivante', territoryKey: 'garrigue', theme: 'Eau & Fraîcheur', competence: 'Nîmes Métropole',
+          title: 'Restauration citoyenne des murets en pierre sèche (ralentissement des ruissellements)',
+          summary: 'Restaurer 600 m de restanques qui freinent naturellement l’eau lors des épisodes cévenols tout en abritant la faune.',
+          cost: '38 000 €', maintenance: 'Chantiers bénévoles annuels.',
+          livingImpact: 'Prévention naturelle des inondations + refuge biodiversité.',
+          risks: 'Conventionnement simple avec les propriétaires volontaires.',
+          beneficiaries: ['Quartiers aval', 'Biodiversité'], support: 176, nuance: 7, block: 1, userVote: null, threshold: 150, comments: []
+        },
+        {
+          id: 5, type: 'Bac à sable (J+6/14)', author: 'Amina S.', territoryKey: 'gambetta', theme: 'Culture & Patrimoine', competence: 'Ville de Nîmes',
+          title: 'Placette piétonne des artistes & jardin de poche rue Richelieu',
+          summary: 'Apaiser un carrefour minéral avec 8 arbres en pleine terre, des bancs et un kiosque libre pour lectures et concerts acoustiques.',
+          cost: '62 000 €', maintenance: 'Association de riverains + espaces verts.',
+          livingImpact: 'Désimperméabilisation de 180 m².',
+          risks: 'Accès riverains et livraisons maintenus jusqu’à 11h.',
+          beneficiaries: ['Riverains', 'Écoles', 'Artistes'], support: 121, nuance: 14, block: 3, userVote: null, threshold: 150, comments: []
+        }
+      ],
+
+      budgetProjects: [
+        { id: 101, title: 'Cours Oasis & récupération d’eau de pluie dans 4 écoles', territoryKey: 'pissevin', domain: 'Eau & Fraîcheur', competence: 'Ville de Nîmes', cost: 390000, votes: 1284, livingScore: 'Eau +5 · Fraîcheur +5', desc: 'Désimperméabilisation des cours, 120 arbres méditerranéens et citernes enterrées.' },
+        { id: 102, title: 'Ombrières végétalisées & points fraîcheur Pissevin / Gambetta', territoryKey: 'gambetta', domain: 'Eau & Fraîcheur', competence: 'Ville de Nîmes', cost: 320000, votes: 1142, livingScore: 'Fraîcheur +5 · Social +5', desc: '3 placettes rafraîchies avec bancs ombragés, fontaines potables et sols perméables.' },
+        { id: 103, title: 'Voie verte cyclable sécurisée Nîmes ↔ Caissargues / Garons', territoryKey: 'caissargues', domain: 'Mobilité', competence: 'Nîmes Métropole', cost: 480000, votes: 986, livingScore: 'Carbone +5 · Sécurité +5', desc: 'Piste bidirectionnelle protégée, éclairage solaire et arceaux vélos aux écoles.' },
+        { id: 104, title: 'Maison des Communs & Atelier de réparation solidaire', territoryKey: 'ecusson', domain: 'Solidarité & Communs', competence: 'Ville de Nîmes', cost: 260000, votes: 874, livingScore: 'Déchets +5 · Lien social +5', desc: 'Outils partagés, réparation électroménager/vélos, salles gratuites pour associations.' },
+        { id: 105, title: 'Navettes électriques à la demande pour seniors des villages', territoryKey: 'marguerittes', domain: 'Mobilité', competence: 'Nîmes Métropole', cost: 350000, votes: 912, livingScore: 'Inclusion +5 · Mobilité +4', desc: 'Réservation par téléphone fixe ou appli vers marchés et CHU Carémeau.' },
+        { id: 106, title: 'Parcours fontaines & bancs ombragés Halles ↔ Jardins de la Fontaine', territoryKey: 'ecusson', domain: 'Eau & Fraîcheur', competence: 'Ville de Nîmes', cost: 180000, votes: 745, livingScore: 'Patrimoine +4 · Fraîcheur +4', desc: 'Accessibilité PMR, 8 fontaines potables et assises en pierre de Lens.' }
+      ],
+
+      ongoingProjects: [
+        { title: 'Végétalisation Place de l’Horloge & îlot frais', territoryKey: 'ecusson', progress: 82, stage: 'Chantier (fin prévue juin)', budget: '240 000 €' },
+        { title: 'Aire de jeux inclusive & ombragée à Milhaud', territoryKey: 'milhaud', progress: 100, stage: 'Livré & inauguré', budget: '145 000 €' },
+        { title: 'Stationnements vélos sécurisés Gare Nîmes-Centre', territoryKey: 'gambetta', progress: 55, stage: 'Marché public attribué', budget: '190 000 €' }
+      ],
+
+      events: [
+        {
+          id: 201, title: 'Rencontre directe avec le Maire — « Parlons de l’Écusson »', date: 'Jeudi 10 déc. · 18h30',
+          place: 'Hôtel de Ville / Salon d’Honneur + Direct Vidéo', territoryKey: 'ecusson', host: 'Maire de Nîmes & Adjoints',
+          seatsLeft: 18, registered: false, mode: null,
+          questions: [
+            { id: 'q1', text: 'Quelles aides concrètes pour aider les petits commerçants face aux loyers en centre-ville ?', votes: 84, voted: false },
+            { id: 'q2', text: 'Quand les nouvelles fontaines d’eau potable seront-elles installées avant l’été ?', votes: 67, voted: true }
+          ]
+        },
+        {
+          id: 202, title: 'Atelier Public Eau, Sécheresse & Épisodes Cévenols', date: 'Mardi 15 déc. · 18h00',
+          place: 'Colisée (Nîmes Métropole) & 5 mairies en visio', territoryKey: 'garrigue', host: 'Présidence Nîmes Métropole + CoDev',
+          seatsLeft: 42, registered: true, mode: 'Salle',
+          questions: [
+            { id: 'q3', text: 'Peut-on subventionner les récupérateurs d’eau de pluie pour les copropriétés ?', votes: 112, voted: false },
+            { id: 'q4', text: 'Quel calendrier de curage et renaturation des cadereaux pour 2027 ?', votes: 95, voted: false }
+          ]
+        }
+      ],
+
+      commitments: [
+        { date: 'Oct. 2026', text: 'Ouverture des parcs municipaux jusqu’à 22h30 lors des canicules', status: 'Acté', color: 'garrigue' },
+        { date: 'Sept. 2026', text: 'Audit public de l’éclairage nocturne (biodiversité)', status: 'En cours (60%)', color: 'ochre' },
+        { date: 'Juin 2026', text: 'Bornes accessibles sans smartphone au Carré d’Art et aux Halles', status: 'Pilote prêt', color: 'denim' }
+      ]
+    };
+
+    // =========================================================================
+    // 4. MODE DÉMO GUIDÉE INTERACTIVE (6 ÉTAPES POUR PRÉSENTATION À UNE AMIE)
+    // =========================================================================
+    const DEMO_STEPS = [
+      {
+        title: 'Un réseau social 100 % nîmois, sans bruit',
+        desc: 'Filtrez par quartier (Écusson, Pissevin, Garrigue, 39 communes) et réglez vos alertes pour ne recevoir que ce qui touche votre secteur. Les votes affichent le consensus plutôt que la colère.',
+        run: () => { closeAiDrawer(); closeModal(); state.selectedQuarter = 'all'; state.onlyMyAlertsFilter = false; switchTab('feed'); }
+      },
+      {
+        title: 'Ma Ville : tout nimes.fr & l’Agglo enfin clairs',
+        desc: 'Sorties culturelles, sport (Nemausa), associations, écoles/cantines, Tram’bus T5, prévention inondations ALABRI et enquêtes Je Participe réunis au même endroit avec lecture vocale.',
+        run: () => { closeAiDrawer(); state.maVilleCat = 'all'; state.maVilleSearch = ''; switchTab('maville'); }
+      },
+      {
+        title: 'Fini les idées en l’air : Néma corrige ET estime le prix !',
+        desc: 'Regardez : nous avons pré-rempli une idée nîmoise et lancé l’estimateur IA Néma. Elle corrige l’orthographe, calcule une fourchette réaliste selon le barème et indique la faisabilité.',
+        run: () => {
+          closeAiDrawer();
+          prefillDemoIdea(true);
+          aiFixDraftInStudio(true);
+          state.studioStep = 3;
+          runNemaStudioEstimate(true);
+          switchTab('studio');
+        }
+      },
+      {
+        title: 'Où vont vos 100 € d’impôts… et comment vous les répartiriez !',
+        desc: 'Déplacez les curseurs ci-dessous pour dire à la Ville vos priorités (écoles, climat, mobilité, culture…) et comparez votre choix à la moyenne des habitants. L’onglet voisin permet aussi de voter un vrai panier de 1,5 M€.',
+        run: () => { closeAiDrawer(); state.budgetSubTab = '100euros'; switchTab('budget'); }
+      },
+      {
+        title: 'Rencontrer le Maire & voter les vraies questions',
+        desc: 'Réservez une place en salle ou en direct vidéo, votez les questions qui seront obligatoirement abordées en début de séance, et vérifiez le suivi des engagements pris.',
+        run: () => { closeAiDrawer(); switchTab('events'); }
+      },
+      {
+        title: 'Zéro exclusion : Néma parle, traduit les vocaux & aide sans smartphone',
+        desc: 'Néma répond avec sources fiables sur la Constitution et vos droits, lit ses réponses aux non-voyants (🔊), traduit les vocaux (🎧) et l’onglet Accès inclut les seniors sans surcharger les fonctionnaires.',
+        run: () => { switchTab('inclusion'); openAiDrawer(); toggleVocalSimBar(true); }
+      }
+    ];
+
+    function startDemoTour() {
+      state.demoActive = true;
+      state.demoStepIndex = 0;
+      document.getElementById('demoTourBanner').classList.remove('hidden');
+      applyDemoStep();
+    }
+
+    function stopDemoTour() {
+      state.demoActive = false;
+      document.getElementById('demoTourBanner').classList.add('hidden');
+      closeAiDrawer();
+      showToast('Fin de la visite guidée — explorez librement !');
+    }
+
+    function applyDemoStep() {
+      const idx = state.demoStepIndex;
+      const step = DEMO_STEPS[idx];
+      if (!step) return;
+      document.getElementById('demoStepTag').textContent = `Démo Guidée · Étape ${idx + 1}/${DEMO_STEPS.length}`;
+      document.getElementById('demoStepTitle').textContent = step.title;
+      document.getElementById('demoStepDesc').textContent = step.desc;
+      document.getElementById('btnDemoPrev').style.opacity = idx === 0 ? '0.4' : '1';
+      document.getElementById('btnDemoNext').textContent = idx === DEMO_STEPS.length - 1 ? 'Terminer ✓' : 'Étape suivante →';
+      step.run();
+      if (state.autoVoice) speakText(`${step.title}. ${step.desc}`);
+    }
+
+    function nextDemoStep() {
+      if (state.demoStepIndex >= DEMO_STEPS.length - 1) stopDemoTour();
+      else { state.demoStepIndex++; applyDemoStep(); }
+    }
+
+    function prevDemoStep() {
+      if (state.demoStepIndex > 0) { state.demoStepIndex--; applyDemoStep(); }
+    }
+
+    function speakDemoStep() {
+      const step = DEMO_STEPS[state.demoStepIndex];
+      if (step) speakText(`${step.title}. ${step.desc}`);
+    }
+
+    // =========================================================================
+    // 5. VOIX (NON-VOYANTS) & RECONNAISSANCE / TRADUCTION VOCALE
+    // =========================================================================
+    function stripMarkdownForSpeech(txt) {
+      return String(txt || '').replace(/\*\*/g, '').replace(/\*/g, '').replace(/•/g, '. ').replace(/\n+/g, '. ');
+    }
+
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) { showToast('Synthèse vocale non supportée sur ce navigateur.'); return; }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(stripMarkdownForSpeech(text));
+        utter.lang = 'fr-FR';
+        const voices = window.speechSynthesis.getVoices();
+        const frVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('fr'));
+        if (frVoice) utter.voice = frVoice;
+        window.speechSynthesis.speak(utter);
+      } catch (err) {}
+    }
+
+    function stopSpeaking() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      showToast('Lecture vocale arrêtée.');
+    }
+
+    function toggleAutoVoice() {
+      state.autoVoice = !state.autoVoice;
+      const b1 = document.getElementById('btnHeaderVoice');
+      const b2 = document.getElementById('btnAiAutoVoice');
+      if (b1) b1.textContent = state.autoVoice ? '🔊' : '🔇';
+      if (b2) b2.textContent = state.autoVoice ? '🔊 Voix ON' : '🔇 Voix';
+      if (state.autoVoice) {
+        showToast('🔊 Lecture vocale automatique activée !');
+        speakText('Mode lecture vocale activé. Néma lira chaque réponse à voix haute.');
+      } else { stopSpeaking(); }
+      render();
+    }
+
+    function toggleHighContrastLarge() {
+      state.highContrastLarge = !state.highContrastLarge;
+      document.getElementById('appShell').classList.toggle('a11y-large', state.highContrastLarge);
+      render();
+      showToast(state.highContrastLarge ? 'Mode Gros Caractères & Contraste activé !' : 'Affichage standard rétabli.');
+    }
+
+    function startVoiceDictation() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const btn = document.getElementById('btnMic');
+      if (!SpeechRec) { toggleVocalSimBar(true); showToast('Utilisez le traducteur de vocaux (🎧) ci-dessus !'); return; }
+      try {
+        const rec = new SpeechRec();
+        rec.lang = 'fr-FR';
+        btn.textContent = '🔴';
+        showToast('🎙️ Parlez maintenant…');
+        rec.onresult = (event) => {
+          btn.textContent = '🎙️';
+          const fixed = correctFrenchText(event.results[0][0].transcript);
+          document.getElementById('aiInput').value = fixed.corrected;
+          handleAiQuery(fixed.corrected);
+        };
+        rec.onerror = () => { btn.textContent = '🎙️'; toggleVocalSimBar(true); };
+        rec.onend = () => { btn.textContent = '🎙️'; };
+        rec.start();
+      } catch (e) { toggleVocalSimBar(true); }
+    }
+
+    function toggleVocalSimBar(forceOpen) {
+      const bar = document.getElementById('vocalSimBar');
+      if (!bar) return;
+      if (forceOpen === true) bar.classList.remove('hidden');
+      else bar.classList.toggle('hidden');
+    }
+
+    function simulateVocalMessage(lang) {
+      const samples = {
+        ar: { flag: '🇲🇦 Arabe (vocal 0:09)', original: '« كيفاش نسجل ولدي في المدرسة والمطعم المدرسي في نيم؟ »', translated: 'Comment inscrire mon enfant à l’école et à la cantine scolaire à Nîmes ?', query: 'ecole cantine inscription' },
+        es: { flag: '🇪🇸 Espagnol (vocal 0:08)', original: '« ¿Qué actividades gratuitas hay en Nîmes este fin de semana con niños? »', translated: 'Quelles sorties gratuites y a-t-il à Nîmes ce week-end avec des enfants ?', query: 'sorties culture gratuit famille' },
+        en: { flag: '🇬🇧 Anglais (vocal 0:07)', original: '« How does the T5 Trambus line work to go to CHU Carémeau? »', translated: 'Comment fonctionne la ligne Tram’bus T5 pour aller au CHU Carémeau ?', query: 'tango trambus t5 mobilité' },
+        fr_oral: { flag: '🇫🇷 Vocal Senior (0:11)', original: '« Bonjour euh y a-t-il des aides pour protéger ma maison contre les inondations ? »', translated: 'Existe-t-il des aides gratuites pour protéger mon logement contre les inondations ?', query: 'inondation alabri eau' }
+      };
+      const s = samples[lang];
+      if (!s) return;
+      toggleVocalSimBar();
+      state.aiMessages.push({ id: 'u' + Date.now(), role: 'user', text: `🎧 **Vocal reçu (${s.flag})**\n*Original :* ${s.original}\n🇫🇷 **Traduit :** ${s.translated}` });
+      handleAiQuery(s.query, true);
+    }
+
+    // =========================================================================
+    // 6. CORRECTEUR ORTHOGRAPHE & CERVEAU EXPERT NÉMA (INCL. ESTIMATEUR BUDGET)
+    // =========================================================================
+    function correctFrenchText(raw) {
+      let text = String(raw || '').trim();
+      if (!text) return { corrected: '', changes: [] };
+      const changes = [];
+      const rules = [
+        [/\bquil\b/gi, 'qu’il', 'quil → qu’il'], [/\bquon\b/gi, 'qu’on', 'quon → qu’on'],
+        [/\bcest\b/gi, 'c’est', 'cest → c’est'], [/\bdavoir\b/gi, 'd’avoir', 'davoir → d’avoir'],
+        [/\blombre\b/gi, 'l’ombre', 'lombre → l’ombre'], [/\bje voudrai\b/gi, 'je voudrais', 'voudrai → voudrais'],
+        [/\bj['’]?aimerai\b/gi, 'j’aimerais', 'aimerai → aimerais'], [/\b(sa|ca)\s+serai(t|s)?\b/gi, 'ce serait', 'sa serai → ce serait'],
+        [/\bpar ce qu([e’'])/gi, 'parce qu$1', 'par ce qu → parce qu'], [/\bpck\b|\bpcq\b/gi, 'parce que', 'pcq → parce que'],
+        [/(il)\s+fais\b/gi, '$1 fait', 'il fais → il fait'], [/\btro\b/gi, 'trop', 'tro → trop'],
+        [/\bcho\b/gi, 'chaud', 'cho → chaud'], [/\blete\b|\bl['’]ete\b/gi, 'l’été', 'lete → l’été'],
+        [/\bdes arbre\b/gi, 'des arbres', 'des arbre → des arbres'], [/\bdes ban(c)?\b/gi, 'des bancs', 'des ban → des bancs'],
+        [/\bdes velo\b/gi, 'des vélos', 'des velo → des vélos'], [/\bvelo\b/gi, 'vélo', 'velo → vélo'],
+        [/\bdes ecole\b/gi, 'des écoles', 'des ecole → des écoles'], [/\bles ecole\b/gi, 'les écoles', 'les ecole → les écoles'],
+        [/\becole\b/gi, 'école', 'ecole → école'], [/\bdes enfant\b/gi, 'des enfants', 'des enfant → des enfants'],
+        [/\bles enfant\b/gi, 'les enfants', 'les enfant → les enfants'], [/\bdes fontaine\b/gi, 'des fontaines', 'des fontaine → des fontaines'],
+        [/\bpres de\b|\bpret de\b/gi, 'près de', 'pres de → près de'], [/\ba cote\b/gi, 'à côté', 'a cote → à côté'],
+        [/\ba la\b/gi, 'à la', 'a la → à la'], [/\ba nimes\b/gi, 'à Nîmes', 'a nimes → à Nîmes'],
+        [/\bde la gar\b/gi, 'de la gare', 'de la gar → de la gare'], [/\braisonne\b/gi, 'raisonné', 'raisonne → raisonné'],
+        [/\bacces\b/gi, 'accès', 'acces → accès'], [/\bbeaucoups\b/gi, 'beaucoup', 'beaucoups → beaucoup'],
+        [/\bvraiement\b/gi, 'vraiment', 'vraiement → vraiment'], [/\benvironement\b/gi, 'environnement', 'environement → environnement'],
+        [/\becologie\b/gi, 'écologie', 'ecologie → écologie'], [/\bsecurite\b/gi, 'sécurité', 'securite → sécurité'],
+        [/\bquartie\b/gi, 'quartier', 'quartie → quartier'], [/\bbuget\b/gi, 'budget', 'buget → budget'],
+        [/\bproget\b/gi, 'projet', 'proget → projet'], [/\bprobleme\b/gi, 'problème', 'probleme → problème'],
+        [/\bidee\b/gi, 'idée', 'idee → idée'], [/\bpieton\b/gi, 'piéton', 'pieton → piéton'],
+        [/\bamenagement\b/gi, 'aménagement', 'amenagement → aménagement'], [/\bvegetalisation\b/gi, 'végétalisation', 'vegetalisation → végétalisation'],
+        [/\bombriere\b/gi, 'ombrière', 'ombriere → ombrière'], [/\bnimes\b/gi, 'Nîmes', 'nimes → Nîmes'],
+        [/\barenes\b/gi, 'Arènes', 'arenes → Arènes'], [/\becusson\b/gi, 'Écusson', 'ecusson → Écusson'],
+        [/\bpissevin\b/gi, 'Pissevin', 'pissevin → Pissevin'], [/\bgarrigue\b/gi, 'Garrigue', 'garrigue → Garrigue'],
+        [/\s{2,}/g, ' ', null]
+      ];
+      let out = text;
+      rules.forEach(([regex, replacement, label]) => {
+        if (regex.test(out)) {
+          const next = out.replace(regex, replacement);
+          if (next !== out) { out = next; if (label && !changes.includes(label)) changes.push(label); }
+        }
+      });
+      const firstCap = out.charAt(0).toUpperCase() + out.slice(1);
+      if (firstCap !== out) { out = firstCap; changes.push('Majuscule initiale'); }
+      if (!/[.!?]$/.test(out)) { out += '.'; changes.push('Ponctuation finale'); }
+      return { corrected: out, changes };
+    }
+
+    function openAiDrawer() {
+      document.getElementById('aiOverlay').classList.remove('hidden');
+      renderAiMessages();
+      setTimeout(() => document.getElementById('aiInput').focus(), 100);
+    }
+    function closeAiDrawer() { document.getElementById('aiOverlay').classList.add('hidden'); }
+    document.getElementById('aiOverlay').addEventListener('click', (e) => { if (e.target.id === 'aiOverlay') closeAiDrawer(); });
+
+    function aiNav(tab, sub) {
+      closeAiDrawer();
+      if (tab === 'maville' && sub) state.maVilleCat = sub;
+      if (tab === 'budget' && sub) state.budgetSubTab = sub;
+      switchTab(tab);
+    }
+
+    function aiCopyToStudio(correctedText) {
+      state.draft.constat = correctedText;
+      if (!state.draft.title) state.draft.title = correctedText.length > 58 ? correctedText.slice(0, 58).replace(/\s+\S*$/, '') + '…' : correctedText.replace(/\.$/, '');
+      state.studioStep = 1;
+      closeAiDrawer();
+      switchTab('studio');
+      showToast('Texte transféré dans le Studio d’Idées !');
+    }
+
+    function aiApplyEstimateToStudio(titleText) {
+      state.draft.title = titleText;
+      state.draft.constat = titleText;
+      runNemaStudioEstimate(true);
+      state.studioStep = 3;
+      closeAiDrawer();
+      switchTab('studio');
+      showToast('Estimation budgétaire appliquée dans le Studio !');
+    }
+
+    function aiQuickAction(type) {
+      if (type === 'corriger') {
+        document.getElementById('aiInput').value = 'Corrige : je voudrai des arbre et des ban pres de la gar par ce quil fais tro cho lete a nimes';
+        document.getElementById('aiInput').focus();
+        showToast('Exemple prêt : cliquez sur OK !');
+      } else if (type === 'estimer') {
+        handleAiQuery('Estime le budget et la faisabilité : installer une fontaine d’eau potable, 5 arbres et des bancs ombragés dans l’Écusson');
+      } else if (type === 'sorties') handleAiQuery('Quelles sorties, concerts ou activités sportives faire à Nîmes ?');
+      else if (type === 'constitution') handleAiQuery('Comment fonctionne la Constitution française et quels sont mes droits et devoirs citoyens ?');
+      else if (type === 'ecoles') handleAiQuery('Où trouver les infos sur les écoles, cantines et associations à Nîmes ?');
+    }
+
+    function sendAiMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('aiInput');
+      const txt = input.value.trim();
+      if (!txt) return;
+      input.value = '';
+      handleAiQuery(txt, false);
+    }
+
+    function findDirectoryMatches(low) {
+      const catHints = [
+        { cat: 'sorties', words: ['sortie', 'sorties', 'culture', 'concert', 'paloma', 'arènes', 'maison carrée', 'musée', 'carré d’art', 'halles', 'jardin', 'week-end', 'visite'] },
+        { cat: 'sport', words: ['sport', 'piscine', 'nager', 'nemausa', 'natation', 'espeisses', 'randonnée', 'garrigue', 'trail'] },
+        { cat: 'assos', words: ['asso', 'association', 'associations', 'cscs', 'simone veil', 'vergnole', 'soutien scolaire', 'bénévole', 'salle'] },
+        { cat: 'ecoles', words: ['école', 'ecole', 'écoles', 'cantine', 'scolaire', 'passeport', 'carte d’identité', 'ccas', 'démarche'] },
+        { cat: 'agglo', words: ['tango', 'trambus', 'bus', 't5', 't4', 'vélo', 'déchet', 'déchèterie', 'compost', 'eau', 'inondation', 'alabri', 'cévenol', 'solaire'] },
+        { cat: 'jeparticipe', words: ['je participe', 'jeparticipe', 'enquête', 'concertation', 'scot', 'conseil de quartier', 'codev'] }
+      ];
+      let matchedCat = null;
+      for (const h of catHints) { if (h.words.some(w => low.includes(w))) { matchedCat = h.cat; break; } }
+      return matchedCat ? { cat: matchedCat, items: CITY_DIRECTORY.filter(item => item.cat === matchedCat) } : { cat: null, items: [] };
+    }
+
+    function handleAiQuery(userText, skipUserBubble) {
+      if (!skipUserBubble) state.aiMessages.push({ id: 'u' + Date.now(), role: 'user', text: userText });
+      const low = userText.toLowerCase();
+      let reply = { id: 'a' + Date.now(), role: 'ai', text: '', sources: [], actions: [] };
+
+      // 1. Demande d'estimation budgétaire & faisabilité
+      const wantsEstimate = low.includes('estime') || low.includes('estimation') || low.includes('combien coûte') || low.includes('combien coute') || low.includes('faisabilit') || low.includes('barème') || low.includes('bareme');
+      const explicitFix = /^(corrige|corriges|corriger|orthographe|reformule)\s*:?\s*/i.test(userText);
+      const stripped = userText.replace(/^(corrige|corriges|corriger|orthographe|reformule)\s*:?\s*/i, '').trim();
+      const check = correctFrenchText(stripped || userText);
+
+      if (wantsEstimate) {
+        const cleanIdea = userText.replace(/.*?(estime[rz]?|faisabilité|combien coûte|combien coute)[^:]*:?\s*/i, '').trim() || userText;
+        const est = estimateBudgetAndFeasibility(cleanIdea, cleanIdea, '', low.includes('écusson') || low.includes('ecusson') ? 'ecusson' : 'all');
+        const lines = est.breakdown.map(b => `• ${b.label} : **${formatEuro(b.cost)}**`).join('\n');
+        const checksTxt = est.checks.map(c => `• ${c}`).join('\n');
+        const safeIdea = cleanIdea.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        reply.text = `**Estimation indicative Néma (Barème municipal)**\n\n💶 **Fourchette estimée :** ${est.rangeLabel} (soit ~${formatEuro(est.estimatedTotal)})\n✅ **Faisabilité indicative :** ${est.feasibility.level}\n🏛️ **Compétence probable :** ${est.competence}\n\n**Détail indicatif :**\n${lines}\n\n**Points de vigilance à vérifier :**\n${checksTxt}\n\n*À titre indicatif : le chiffrage et la recevabilité définitifs reviennent aux services techniques.*`;
+        reply.actions = [{ label: '➕ Appliquer dans le Studio d’Idées', fn: `aiApplyEstimateToStudio('${safeIdea}')` }];
+      } else if (explicitFix || (check.changes.length >= 2 && !low.includes('?'))) {
+        const safeArg = check.corrected.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        reply.text = `Voici votre texte corrigé :\n\n« **${check.corrected}** »\n\nCorrections : ${check.changes.length ? check.changes.join(' · ') : 'Aucune faute !'}`;
+        reply.actions = [{ label: '✨ Copier dans le Studio d’Idées', fn: `aiCopyToStudio('${safeArg}')` }];
+      } else {
+        const kbHit = CIVIC_KB.find(entry => entry.keywords.some(k => low.includes(k)));
+        const dirHit = findDirectoryMatches(low);
+        if (kbHit && (!dirHit.cat || low.includes('constitution') || low.includes('droit') || low.includes('devoir') || low.includes('qui fait quoi') || low.includes('politique') || low.includes('ric'))) {
+          reply.text = `**${kbHit.title}**\n\n${kbHit.answer}`;
+          reply.sources = kbHit.sources;
+          reply.actions = [{ label: '🏛️ Explorer Ma Ville', fn: "aiNav('maville')" }];
+        } else if (dirHit.cat) {
+          const catObj = CITY_CATEGORIES.find(c => c.key === dirHit.cat);
+          reply.text = `Informations trouvées dans **Ma Ville (${catObj.label})** :\n\n` + dirHit.items.slice(0, 3).map(i => `• **${i.title}** — ${i.desc}`).join('\n');
+          reply.sources = dirHit.items.slice(0, 2).map(i => ({ label: i.sourceLabel, url: i.url }));
+          reply.actions = [{ label: `${catObj.icon} Ouvrir « ${catObj.label} »`, fn: `aiNav('maville', '${dirHit.cat}')` }];
+        } else if (low.includes('100') || low.includes('impôt') || low.includes('impot') || low.includes('budget')) {
+          reply.text = `Dans l’onglet **Budget**, vous pouvez voter votre panier de **1,5 M€** et utiliser le simulateur **« Comment j’aimerais répartir mes 100 € d’impôts »** pour transmettre vos priorités à la Ville.`;
+          reply.actions = [{ label: '💶 Répartir mes 100 € d’impôts', fn: "aiNav('budget', '100euros')" }];
+        } else if (low.includes('démo') || low.includes('demo')) {
+          reply.text = `Vous pouvez lancer la **Démo Guidée en 6 étapes** pour faire découvrir toutes les fonctions en 1 minute !`;
+          reply.actions = [{ label: '🎬 Lancer la Démo Guidée', fn: 'closeAiDrawer(); startDemoTour();' }];
+        } else {
+          reply.text = `Je peux **estimer le budget & la faisabilité** d’une idée, vous guider dans **Ma Ville**, répondre sur la **Constitution / droits citoyens** avec sources fiables ou **corriger vos fautes**. Essayez :`;
+          reply.actions = [
+            { label: '💶 Estimer une idée', fn: "aiQuickAction('estimer')" },
+            { label: '🎭 Sorties & Sport', fn: "aiQuickAction('sorties')" },
+            { label: '⚖️ Constitution & Droits', fn: "aiQuickAction('constitution')" }
+          ];
+        }
+      }
+
+      state.aiMessages.push(reply);
+      renderAiMessages();
+      if (state.autoVoice) speakText(reply.text);
+    }
+
+    function speakAiMessageById(id) { const m = state.aiMessages.find(x => x.id === id); if (m) speakText(m.text); }
+
+    function renderAiMessages() {
+      const box = document.getElementById('aiMessages');
+      if (!box) return;
+      box.innerHTML = state.aiMessages.map(m => {
+        const formatted = escapeHtml(m.text).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\*(.*?)\*/g, '<em>$1</em>').replace(/\n/g, '<br/>');
+        if (m.role === 'user') return `<div class="flex justify-end"><div class="max-w-[88%] bg-[#1C1917] text-white px-3 py-2 rounded-2xl rounded-br-sm leading-relaxed">${formatted}</div></div>`;
+        return `
+          <div class="flex justify-start">
+            <div class="max-w-[94%] bg-white border border-[#E4DCCE] text-[#1C1917] px-3 py-2.5 rounded-2xl rounded-bl-sm space-y-2 shadow-sm">
+              <div class="flex items-center justify-between gap-2 border-b border-[#F2ECE2] pb-1">
+                <span class="text-[10px] font-bold uppercase text-[#1D3E63]">✨ Néma IA</span>
+                <button onclick="speakAiMessageById('${m.id}')" class="px-2 py-0.5 rounded-md bg-[#F6F2EA] text-[10px] font-bold cursor-pointer">🔊 Écouter</button>
+              </div>
+              <div class="leading-relaxed">${formatted}</div>
+              ${m.sources && m.sources.length ? `<div class="pt-1 border-t border-[#F2ECE2] flex flex-wrap items-center gap-1 text-[10px]"><span class="font-bold text-[#57534E]">Sources :</span>${m.sources.map(s => `<a href="${s.url}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded-full bg-[#EEF7F1] text-[#1F5E3B] font-semibold hover:underline">${s.label} ↗</a>`).join('')}</div>` : ''}
+              ${m.actions && m.actions.length ? `<div class="flex flex-wrap gap-1.5 pt-0.5">${m.actions.map(a => `<button onclick="${a.fn}" class="px-2.5 py-1.5 rounded-lg bg-[#EDF3F9] hover:bg-[#DCE9F7] text-[#1D3E63] text-[11px] font-bold cursor-pointer">${a.label}</button>`).join('')}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function aiFixDraftInStudio(silent) {
+      const d = state.draft;
+      const tRes = correctFrenchText(d.title);
+      const cRes = correctFrenchText(d.constat);
+      const mRes = correctFrenchText(d.maintenance);
+      const rRes = correctFrenchText(d.risksAndMitigation);
+      let totalChanges = [];
+      if (d.title.trim()) { d.title = tRes.corrected.replace(/\.$/, ''); totalChanges = totalChanges.concat(tRes.changes); }
+      if (d.constat.trim()) { d.constat = cRes.corrected; totalChanges = totalChanges.concat(cRes.changes); }
+      if (d.maintenance.trim()) { d.maintenance = mRes.corrected; totalChanges = totalChanges.concat(mRes.changes); }
+      if (d.risksAndMitigation.trim()) { d.risksAndMitigation = rRes.corrected; totalChanges = totalChanges.concat(rRes.changes); }
+      const uniqueChanges = [...new Set(totalChanges)];
+      state.lastAiCheckMsg = uniqueChanges.length ? `✨ Néma a corrigé ${uniqueChanges.length} point(s) : ${uniqueChanges.slice(0, 4).join(', ')}…` : '✨ Orthographe impeccable !';
+      if (!silent) { render(); showToast('Correction orthographique IA appliquée !'); }
+    }
+
+    function runNemaStudioEstimate(silent) {
+      const d = state.draft;
+      const est = estimateBudgetAndFeasibility(d.title, d.constat, d.theme, d.territory);
+      state.studioEstimate = est;
+      d.costTier = est.tier;
+      d.costLabel = est.tierLabel;
+      d.competence = est.competence;
+      if (!silent) { render(); showToast(`✨ Néma estime ce projet entre ${est.rangeLabel}`); }
+    }
+
+    // =========================================================================
+    // 7. ONGLET « MA VILLE »
+    // =========================================================================
+    function renderMaVille() {
+      const q = state.maVilleSearch.trim().toLowerCase();
+      const filtered = CITY_DIRECTORY.filter(item => (state.maVilleCat === 'all' || item.cat === state.maVilleCat) && (!q || item.title.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q) || item.badge.toLowerCase().includes(q)));
+      return `
+        <section class="space-y-3 animate-fade">
+          <div class="rounded-2xl p-3.5 text-white shadow-sm" style="background: linear-gradient(135deg, #9B162D 0%, #1D3E63 100%);">
+            <div class="flex items-start justify-between gap-2">
+              <div><span class="text-[10px] uppercase font-bold text-[#FDE68A]">Portail Unifié Officiel</span><h2 class="font-roman text-[16px] font-bold mt-0.5">Ma Ville &amp; Nîmes Métropole</h2><p class="text-xs text-white/85 mt-0.5">Sorties, sport, associations, écoles, Tango et <em>Je Participe</em>.</p></div>
+              <button onclick="openAiDrawer()" class="px-2.5 py-1.5 rounded-xl bg-white text-[#1D3E63] text-[11px] font-extrabold shrink-0 cursor-pointer">✨ Guide IA</button>
+            </div>
+            <div class="mt-3"><input id="maVilleSearchInput" type="search" value="${escapeHtml(state.maVilleSearch)}" oninput="setMaVilleSearch(this.value)" placeholder="Rechercher : piscine, école, Tango T5, ALABRI..." class="w-full bg-white text-[#1C1917] rounded-xl px-3 py-2 text-xs outline-none" /></div>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto pill-scroll pb-0.5">
+            ${CITY_CATEGORIES.map(c => `<button onclick="setMaVilleCat('${c.key}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap cursor-pointer border ${state.maVilleCat === c.key ? 'bg-[#C41E3A] text-white border-[#C41E3A]' : 'bg-white text-[#1C1917] border-[#E4DCCE]'}">${c.icon} ${c.label}</button>`).join('')}
+          </div>
+          <div class="space-y-2.5">
+            ${filtered.map(item => {
+              const qtr = getQuarter(item.territoryKey);
+              const safeTitle = item.title.replace(/'/g, "\\'");
+              return `<article class="card-nimes p-3.5 space-y-2"><div class="flex justify-between gap-2"><div class="flex flex-wrap gap-1 text-[10px] font-bold"><span class="px-2 py-0.5 rounded-full bg-[#FDF2F4] text-[#C41E3A]">${item.badge}</span><span style="background:${qtr.bg};color:${qtr.color}" class="px-2 py-0.5 rounded-full">📍 ${qtr.short}</span></div><button onclick="speakText('${safeTitle}. ${item.desc.replace(/'/g, "\\'")}')" class="text-xs px-1.5 py-0.5 rounded-md bg-[#F6F2EA] cursor-pointer">🔊</button></div><h3 class="font-roman text-[14px] font-bold leading-snug">${item.title}</h3><p class="text-xs text-[#57534E]">${item.desc}</p><div class="text-[11px] text-[#1D3E63] bg-[#FAF8F4] px-2.5 py-1.5 rounded-lg border border-[#ECE5D8]">ℹ️ ${item.practical}</div><div class="flex justify-between items-center pt-1 border-t border-[#F2ECE2] text-[11px]"><a href="${item.url}" target="_blank" rel="noopener" class="font-bold text-[#1F5E3B] hover:underline">${item.sourceLabel} ↗</a><button onclick="askNemaAboutItem('${safeTitle}')" class="px-2.5 py-1 rounded-lg bg-[#EDF3F9] text-[#1D3E63] font-bold cursor-pointer">✨ Néma</button></div></article>`;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    }
+    function setMaVilleCat(c) { state.maVilleCat = c; render(); }
+    function setMaVilleSearch(v) { state.maVilleSearch = v; render(); const inp = document.getElementById('maVilleSearchInput'); if (inp) { inp.focus(); inp.setSelectionRange(v.length, v.length); } }
+    function askNemaAboutItem(topic) { openAiDrawer(); handleAiQuery(`Donne-moi les détails et démarches sur : ${topic}`); }
+
+    // =========================================================================
+    // 8. BUDGET PARTICIPATIF + SIMULATEUR « COMMENT RÉPARTIR MES 100 € D'IMPÔTS »
+    // =========================================================================
+    function getUserTaxTotal() {
+      return Object.values(state.userTax100).reduce((s, v) => s + Number(v), 0);
+    }
+
+    function updateTaxSlider(key, val) {
+      state.userTax100[key] = Number(val);
+      state.userTaxSubmitted = false;
+      render();
+    }
+
+    function autoBalanceTax100() {
+      const total = getUserTaxTotal();
+      if (total === 0) {
+        ACTUAL_TAX_100.forEach(i => state.userTax100[i.key] = i.actual);
+      } else {
+        let running = 0;
+        const keys = ACTUAL_TAX_100.map(i => i.key);
+        keys.forEach((k, idx) => {
+          if (idx === keys.length - 1) {
+            state.userTax100[k] = Math.max(0, 100 - running);
+          } else {
+            const v = Math.round((state.userTax100[k] / total) * 100);
+            state.userTax100[k] = v;
+            running += v;
+          }
+        });
+      }
+      render();
+      showToast('Répartition ajustée exactement à 100 € !');
+    }
+
+    function resetTax100ToActual() {
+      ACTUAL_TAX_100.forEach(i => state.userTax100[i.key] = i.actual);
+      state.userTaxSubmitted = false;
+      render();
+      showToast('Curseurs remis sur la répartition municipale actuelle.');
+    }
+
+    function submitTax100Preference() {
+      if (getUserTaxTotal() !== 100) {
+        showToast('Le total doit être égal à 100 € (cliquez sur « Ajuster à 100 € »).');
+        return;
+      }
+      state.userTaxSubmitted = true;
+      render();
+      showToast('Priorité fiscale enregistrée ! Comparaison citoyenne affichée.');
+    }
+
+    function getUsedBudget() { return state.selectedBudgetIds.reduce((s,id) => { const p = state.budgetProjects.find(x=>x.id===id); return s + (p?p.cost:0); }, 0); }
+
+    function renderBudget() {
+      const used = getUsedBudget(); const rem = state.budgetCap - used; const pct = Math.min(100, Math.round((used/state.budgetCap)*100));
+      let content = '';
+      if (state.budgetSubTab === 'vote') {
+        content = `
+          <div class="card-nimes p-3.5 space-y-2.5 bg-white sticky top-0 z-10 shadow-sm">
+            <div class="flex justify-between text-xs"><span class="font-bold">Panier budgétaire</span><span class="font-extrabold tabular-nums text-[#C41E3A]">${formatEuro(used)} / ${formatEuro(state.budgetCap)}</span></div>
+            <div class="w-full h-2.5 bg-[#ECE5D8] rounded-full overflow-hidden"><div style="width:${pct}%" class="h-full bg-[#C41E3A]"></div></div>
+            <div class="flex justify-between text-[11px] text-[#57534E]"><span>Reste : <strong class="text-[#1F5E3B]">${formatEuro(rem)}</strong></span><span>${state.selectedBudgetIds.length} projet(s)</span></div>
+            ${state.budgetSubmitted ? `<div class="bg-[#EEF7F1] border border-[#B8DBC4] text-[#1F5E3B] rounded-xl p-2 text-xs flex justify-between"><span><strong>✓ Scellé</strong> · <code>${state.budgetReceipt}</code></span><button onclick="resetBudgetVote()" class="underline font-bold cursor-pointer">Modifier</button></div>` : `<button onclick="submitBudgetVote()" ${state.selectedBudgetIds.length?'':'disabled'} class="w-full py-2 rounded-xl text-xs font-bold cursor-pointer ${state.selectedBudgetIds.length?'bg-[#C41E3A] text-white':'bg-[#D6CFC3] text-[#78716C]'}">Valider mes choix (${state.selectedBudgetIds.length})</button>`}
+          </div>
+          <div class="space-y-2.5">${state.budgetProjects.map(p => {
+            const q = getQuarter(p.territoryKey); const sel = state.selectedBudgetIds.includes(p.id); const no = !sel && (used+p.cost>state.budgetCap);
+            return `<div class="card-nimes p-3.5 space-y-2 ${sel?'ring-2 ring-[#C41E3A]':''} ${no?'opacity-65':''}"><div class="flex justify-between gap-2"><div><div class="flex flex-wrap gap-1 text-[10px] font-bold"><span style="background:${q.bg};color:${q.color}" class="px-2 py-0.5 rounded-full">📍 ${q.short}</span><span class="px-2 py-0.5 rounded-full bg-[#EEF7F1] text-[#1F5E3B]">${p.livingScore}</span></div><h3 class="font-roman text-sm font-bold mt-1">${p.title}</h3></div><span class="text-xs font-extrabold tabular-nums bg-[#F6F2EA] px-2 py-1 rounded-lg border border-[#E4DCCE] shrink-0">${formatEuro(p.cost)}</span></div><p class="text-xs text-[#57534E]">${p.desc}</p><div class="flex justify-between items-center pt-1 border-t border-[#F2ECE2]"><span class="text-[11px] text-[#57534E]"><strong>${p.votes}</strong> voix</span><button onclick="toggleBudgetProject(${p.id})" ${no?'disabled':''} class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${sel?'bg-[#1C1917] text-white':no?'bg-[#ECE5D8] text-[#78716C]':'bg-[#FDF2F4] text-[#C41E3A] border border-[#F5CCD4]'}">${sel?'✓ Choisi':no?'Plafond':'+ Ajouter'}</button></div></div>`;
+          }).join('')}</div>
+        `;
+      } else if (state.budgetSubTab === '100euros') {
+        const userTotal = getUserTaxTotal();
+        const totalColor = userTotal === 100 ? 'text-[#1F5E3B] bg-[#EEF7F1] border-[#B8DBC4]' : userTotal > 100 ? 'text-[#C41E3A] bg-[#FDF2F4] border-[#F5CCD4]' : 'text-[#9A6512] bg-[#FCF6E8] border-[#EFE0B9]';
+
+        content = `
+          <!-- BLOC 1 : COMMENT J'AIMERAIS RÉPARTIR MES 100 € D'IMPÔTS -->
+          <div class="card-nimes p-3.5 space-y-3 animate-fade">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-bold uppercase text-[#C41E3A]">Consultation Citoyenne</span>
+                <h3 class="font-roman text-[15px] font-bold text-[#1C1917]">Comment j’aimerais répartir mes 100 € d’impôts</h3>
+                <p class="text-[11px] text-[#57534E] mt-0.5">Ajustez chaque poste pour indiquer vos priorités à la Ville et à Nîmes Métropole.</p>
+              </div>
+              <span class="px-2 py-1 rounded-lg border text-xs font-extrabold tabular-nums shrink-0 ${totalColor}">${userTotal} / 100 €</span>
+            </div>
+
+            <div class="space-y-3">
+              ${ACTUAL_TAX_100.map(item => {
+                const uVal = state.userTax100[item.key];
+                const delta = uVal - item.actual;
+                const deltaBadge = delta === 0
+                  ? '<span class="text-[10px] text-[#78716C]">(= actuel)</span>'
+                  : delta > 0
+                    ? `<span class="text-[10px] font-bold text-[#1F5E3B]">(+${delta} € vs actuel)</span>`
+                    : `<span class="text-[10px] font-bold text-[#C41E3A]">(${delta} € vs actuel)</span>`;
+                return `
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                      <span class="font-semibold text-[#1C1917]">${item.label}</span>
+                      <div class="flex items-center gap-1.5 shrink-0 tabular-nums">
+                        ${deltaBadge}
+                        <strong style="color:${item.color}">${uVal} €</strong>
+                      </div>
+                    </div>
+                    <input type="range" min="0" max="50" value="${uVal}" oninput="updateTaxSlider('${item.key}', this.value)" style="accent-color:${item.color}" class="w-full cursor-pointer" />
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              ${userTotal !== 100 ? `<button onclick="autoBalanceTax100()" class="flex-1 py-2 px-2.5 rounded-xl bg-[#1D3E63] text-white text-xs font-bold cursor-pointer">⚖️ Ajuster à 100 €</button>` : ''}
+              <button onclick="resetTax100ToActual()" class="py-2 px-2.5 rounded-xl bg-[#F6F2EA] border border-[#DFD6C7] text-[#1C1917] text-xs font-semibold cursor-pointer">↺ Actuel</button>
+              <button onclick="submitTax100Preference()" ${userTotal !== 100 ? 'disabled' : ''} class="flex-1 py-2 px-3 rounded-xl text-xs font-bold cursor-pointer ${userTotal === 100 ? 'bg-[#C41E3A] hover:bg-[#9B162D] text-white' : 'bg-[#D6CFC3] text-[#78716C] cursor-not-allowed'}">
+                ${state.userTaxSubmitted ? '✓ Priorité envoyée' : 'Envoyer mon souhait'}
+              </button>
+            </div>
+
+            ${state.userTaxSubmitted ? `
+              <div class="bg-[#EEF7F1] border border-[#B8DBC4] rounded-xl p-3 space-y-2 text-xs animate-fade">
+                <div class="font-bold text-[#1F5E3B]">✓ Merci ! Comparatif (Actuel vs Vous vs 3 410 Nîmois) :</div>
+                ${ACTUAL_TAX_100.map(item => `
+                  <div class="flex items-center justify-between text-[11px] border-b border-[#D6ECDD] last:border-0 pb-1">
+                    <span class="truncate pr-2">${item.label.split(',')[0]}</span>
+                    <span class="tabular-nums shrink-0">Actuel ${item.actual}€ · <strong>Vous ${state.userTax100[item.key]}€</strong> · Moy. ${item.avgCitizen}€</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- BLOC 2 : OÙ VONT ACTUELLEMENT LES 100 € D'IMPÔTS LOCAUX -->
+          <div class="card-nimes p-3.5 space-y-2.5">
+            <div>
+              <span class="text-[10px] font-bold uppercase text-[#1D3E63]">Transparence fiscale · Réel</span>
+              <h3 class="font-roman text-sm font-bold text-[#1C1917]">Où vont actuellement 100 € d’impôts locaux ?</h3>
+            </div>
+            <div class="space-y-2">
+              ${ACTUAL_TAX_100.map(i => `
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs"><span>${i.label}</span><strong class="tabular-nums">${i.actual} €</strong></div>
+                  <div class="w-full h-2 bg-[#ECE5D8] rounded-full overflow-hidden"><div style="width:${i.actual * 3.4}%; background:${i.color}" class="h-full rounded-full"></div></div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else {
+        content = `<div class="space-y-2.5">${state.ongoingProjects.map(op=>{const q=getQuarter(op.territoryKey);return `<div class="card-nimes p-3.5 space-y-2"><span style="background:${q.bg};color:${q.color}" class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold">📍 ${q.short}</span><div class="flex justify-between gap-2"><h3 class="font-roman text-sm font-bold">${op.title}</h3><span class="text-xs font-bold text-[#1F5E3B]">${op.progress}%</span></div><div class="w-full h-2 bg-[#ECE5D8] rounded-full overflow-hidden"><div style="width:${op.progress}%" class="h-full bg-[#1F5E3B]"></div></div><div class="flex justify-between text-[11px] text-[#57534E]"><span>${op.stage}</span><span>${op.budget}</span></div></div>`;}).join('')}</div>`;
+      }
+      return `<div class="flex gap-1.5 bg-white p-1 rounded-xl border border-[#E4DCCE]"><button onclick="setBudgetSubTab('vote')" class="flex-1 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.budgetSubTab==='vote'?'bg-[#1C1917] text-white':'text-[#57534E]'}">Voter (1,5 M€)</button><button onclick="setBudgetSubTab('100euros')" class="flex-1 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.budgetSubTab==='100euros'?'bg-[#1C1917] text-white':'text-[#57534E]'}">Mes 100 €</button><button onclick="setBudgetSubTab('suivi')" class="flex-1 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.budgetSubTab==='suivi'?'bg-[#1C1917] text-white':'text-[#57534E]'}">Chantiers</button></div>${content}`;
+    }
+
+    function setBudgetSubTab(t) { state.budgetSubTab = t; render(); }
+    function toggleBudgetProject(id) {
+      if (state.budgetSubmitted) return;
+      const i = state.selectedBudgetIds.indexOf(id);
+      if (i>=0) state.selectedBudgetIds.splice(i,1);
+      else { const p = state.budgetProjects.find(x=>x.id===id); if (getUsedBudget()+p.cost>state.budgetCap) return; state.selectedBudgetIds.push(id); }
+      updateBudgetBadge(); render();
+    }
+    function submitBudgetVote() { state.selectedBudgetIds.forEach(id=>{const p=state.budgetProjects.find(x=>x.id===id);if(p)p.votes++;}); state.budgetSubmitted=true; state.budgetReceipt='NIM-'+Math.random().toString(36).substring(2,7).toUpperCase(); render(); showToast('Vote scellé !'); }
+    function resetBudgetVote() { state.budgetSubmitted=false; render(); }
+
+    // =========================================================================
+    // 9. STUDIO D'IDÉES (AVEC ESTIMATEUR BUDGET & FAISABILITÉ NÉMA EN ÉTAPE 3)
+    // =========================================================================
+    function computeMaturityScore() {
+      const d = state.draft; let s = 0;
+      if (d.title.trim().length >= 8) s += 20;
+      if (d.constat.trim().length >= 20) s += 20;
+      if (d.beneficiaries.length >= 1 && d.publicAccess) s += 20;
+      if (d.costTier) s += 15;
+      if (d.maintenance.trim().length >= 10) s += 12;
+      if (d.risksAndMitigation.trim().length >= 10) s += 13;
+      return Math.min(100, s);
+    }
+
+    function renderStudio() {
+      const d = state.draft; const step = state.studioStep; const score = computeMaturityScore();
+      const stepsLabels = ['1. Constat', '2. Intérêt', '3. Budget & IA', '4. Impact', '5. Publier'];
+      let stepBody = '';
+      if (step === 1) {
+        stepBody = `
+          <div class="space-y-3">
+            <div><label class="block text-xs font-bold mb-1">Titre clair de votre idée *</label><input type="text" value="${escapeHtml(d.title)}" oninput="updateDraft('title', this.value)" placeholder="Ex : Micro-forêt, fontaine et bancs frais près de la gare" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs outline-none" /></div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block text-xs font-bold mb-1">Quartier</label><select onchange="updateDraft('territory', this.value)" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-2 py-2 text-xs">${QUARTERS.map(q => `<option value="${q.key}" ${d.territory===q.key?'selected':''}>${q.short}</option>`).join('')}</select></div>
+              <div><label class="block text-xs font-bold mb-1">Domaine</label><select onchange="updateDraftTheme(this.value)" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-2 py-2 text-xs"><option ${d.theme==='Eau & Fraîcheur'?'selected':''}>Eau &amp; Fraîcheur</option><option ${d.theme==='Mobilité'?'selected':''}>Mobilité</option><option ${d.theme==='Solidarité & Communs'?'selected':''}>Solidarité &amp; Communs</option><option ${d.theme==='Culture & Patrimoine'?'selected':''}>Culture &amp; Patrimoine</option></select></div>
+            </div>
+            <div><label class="block text-xs font-bold mb-1">Constat terrain *</label><textarea rows="3" oninput="updateDraft('constat', this.value)" placeholder="Écrivez librement, Néma corrigera vos fautes en 1 clic..." class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs outline-none">${escapeHtml(d.constat)}</textarea></div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <button type="button" onclick="aiFixDraftInStudio(false)" class="px-3 py-1.5 rounded-lg bg-[#EDF3F9] border border-[#C9DCF0] text-[#1D3E63] text-[11px] font-bold cursor-pointer">✨ Corriger orthographe (Néma)</button>
+              <button type="button" onclick="prefillDemoIdea(false)" class="text-[11px] font-semibold text-[#C41E3A] hover:underline cursor-pointer">Charger un exemple</button>
+            </div>
+            ${state.lastAiCheckMsg ? `<div class="text-[11px] bg-[#EEF7F1] border border-[#B8DBC4] text-[#1F5E3B] px-2.5 py-1.5 rounded-lg">${state.lastAiCheckMsg}</div>` : ''}
+          </div>
+        `;
+      } else if (step === 2) {
+        const allB = ['Familles & Enfants', 'Seniors & PMR', 'Jeunes & Étudiants', 'Commerçants', 'Vivant & Biodiversité'];
+        stepBody = `
+          <div class="space-y-3">
+            <div class="bg-[#FDF8EC] border border-[#EFE0B9] rounded-xl p-2.5 text-xs text-[#7A510E]"><strong>Intérêt général obligatoire :</strong> le projet doit être ouvert à tous.</div>
+            <div class="flex flex-wrap gap-1.5">${allB.map(b => { const a = d.beneficiaries.includes(b); return `<button type="button" onclick="toggleBeneficiary('${b}')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer ${a?'bg-[#1F5E3B] text-white border-[#1F5E3B]':'bg-white text-[#57534E] border-[#DFD6C7]'}">${a?'✓ ':'+ '}${b}</button>`; }).join('')}</div>
+            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-[#FAF8F4] border border-[#E4DCCE] cursor-pointer"><input type="checkbox" ${d.publicAccess?'checked':''} onchange="updateDraft('publicAccess', this.checked)" class="mt-0.5 accent-[#C41E3A]" /><span class="text-xs"><strong>Accès libre et public confirmé</strong> (aucun intérêt privé exclusif).</span></label>
+          </div>
+        `;
+      } else if (step === 3) {
+        const tiers = [
+          { val: '15000', label: 'Petit aménagement / Fontaine / Bancs (~15 000 €)' },
+          { val: '45000', label: 'Micro-forêt / Végétalisation (~45 000 €)' },
+          { val: '120000', label: 'Ombrières / Aire de jeux inclusive (~120 000 €)' },
+          { val: '280000', label: 'Aménagement cyclable / Lieu partagé (~280 000 €)' }
+        ];
+        const est = state.studioEstimate;
+        stepBody = `
+          <div class="space-y-2.5">
+            <!-- BOUTON ESTIMATEUR IA NÉMA -->
+            <div class="p-3 rounded-xl bg-[#EDF3F9] border border-[#C9DCF0] space-y-2">
+              <div class="text-xs text-[#1D3E63]"><strong>Pas d’idée du coût ou de la faisabilité ?</strong> Laissez Néma analyser votre projet d’après le barème municipal.</div>
+              <button type="button" onclick="runNemaStudioEstimate(false)" class="w-full py-2 rounded-xl bg-[#1D3E63] hover:bg-[#152E4A] text-white text-xs font-bold cursor-pointer">
+                ✨ Estimer mon budget &amp; ma faisabilité avec Néma
+              </button>
+            </div>
+
+            ${est ? `
+              <div class="p-3 rounded-xl border space-y-2 text-xs animate-fade" style="background:${est.feasibility.bg}; border-color:${est.feasibility.border};">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold" style="color:${est.feasibility.color}">✨ Estimation indicative Néma</span>
+                  <span class="font-extrabold tabular-nums text-[#1C1917]">${est.rangeLabel}</span>
+                </div>
+                <div class="text-[11px] font-bold" style="color:${est.feasibility.color}">Faisabilité : ${est.feasibility.level}</div>
+                <div class="text-[11px] text-[#1C1917]"><strong>Compétence probable :</strong> ${est.competence}</div>
+                <div class="bg-white/80 rounded-lg p-2 space-y-1 text-[11px]">
+                  <div class="font-bold text-[#1C1917]">Détail selon le barème :</div>
+                  ${est.breakdown.map(b => `<div class="flex justify-between gap-2"><span>• ${b.label}</span><strong class="tabular-nums shrink-0">${formatEuro(b.cost)}</strong></div>`).join('')}
+                </div>
+                <div class="text-[11px] text-[#44403C] space-y-0.5">
+                  <div class="font-bold">Points techniques à anticiper :</div>
+                  ${est.checks.map(c => `<div>– ${c}</div>`).join('')}
+                </div>
+                <div class="text-[10px] italic text-[#57534E]">À titre indicatif uniquement — l’instruction finale appartient aux services techniques.</div>
+              </div>
+            ` : ''}
+
+            <div class="text-xs font-bold text-[#1C1917] pt-1">Ou choisissez manuellement votre tranche :</div>
+            ${tiers.map(t => `<button type="button" onclick="selectCostTier('${t.val}', '${t.label}')" class="w-full text-left px-3 py-2 rounded-xl border text-xs cursor-pointer flex justify-between ${d.costTier===t.val?'bg-[#FDF2F4] border-[#C41E3A] text-[#9B162D] font-bold':'bg-white border-[#E4DCCE]'}"><span>${t.label}</span><span>${d.costTier===t.val?'●':'○'}</span></button>`).join('')}
+          </div>
+        `;
+      } else if (step === 4) {
+        stepBody = `
+          <div class="space-y-3">
+            <div><label class="block text-xs font-bold mb-1">Impact sur le Vivant</label><select onchange="updateDraft('livingImpact', this.value)" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs"><option ${d.livingImpact.startsWith('Positif')?'selected':''}>Positif — réduit la chaleur et préserve l’eau</option><option ${d.livingImpact.startsWith('Très positif')?'selected':''}>Très positif — biodiversité et sobriété</option></select></div>
+            <div><label class="block text-xs font-bold mb-1">Entretien prévu *</label><input type="text" value="${escapeHtml(d.maintenance)}" oninput="updateDraft('maintenance', this.value)" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs" /></div>
+            <div><label class="block text-xs font-bold mb-1">Risques possibles &amp; parades *</label><textarea rows="3" oninput="updateDraft('risksAndMitigation', this.value)" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs">${escapeHtml(d.risksAndMitigation)}</textarea></div>
+            <button type="button" onclick="aiFixDraftInStudio(false)" class="px-3 py-1.5 rounded-lg bg-[#EDF3F9] text-[#1D3E63] text-[11px] font-bold cursor-pointer">✨ Relire avec Néma</button>
+          </div>
+        `;
+      } else {
+        const ready = score >= 80; const q = getQuarter(d.territory);
+        stepBody = `<div class="space-y-3"><div class="p-3 rounded-xl border text-xs ${ready?'bg-[#EEF7F1] border-[#B8DBC4] text-[#1F5E3B]':'bg-[#FDF2F4] border-[#F5CCD4] text-[#9B162D]'}">${ready?`<strong>Dossier mature (${score}%) :</strong> prêt pour le Bac à sable 14j !`:`<strong>Incomplet (${score}% / 80% requis)</strong>`}</div><div class="bg-[#FAF8F4] p-3 rounded-xl border border-[#E4DCCE] text-xs space-y-1"><div class="font-roman font-bold text-sm">${escapeHtml(d.title)||'(Titre manquant)'}</div><div><strong>Quartier :</strong> ${q.full}</div><div><strong>Budget estimé :</strong> ${state.studioEstimate ? state.studioEstimate.rangeLabel : formatEuro(Number(d.costTier))}</div>${state.studioEstimate ? `<div><strong>Faisabilité indicative Néma :</strong> ${state.studioEstimate.feasibility.level}</div>` : ''}</div><button type="button" ${ready?'':'disabled'} onclick="publishDraftIdea()" class="w-full py-2.5 rounded-xl text-xs font-bold cursor-pointer ${ready?'bg-[#C41E3A] text-white':'bg-[#D6CFC3] text-[#78716C]'}">Publier &amp; Alerter ${q.short}</button></div>`;
+      }
+
+      return `
+        <section class="card-nimes p-3.5 space-y-3 animate-fade">
+          <div class="flex items-start justify-between"><div><span class="text-[11px] font-bold uppercase text-[#C41E3A]">Méthode Anti-Idées en l’Air + IA</span><h2 class="font-roman text-[16px] font-bold">Studio d’Idées Citoyennes</h2></div><div class="text-right"><span class="text-[10px] text-[#57534E] block">Maturité</span><span class="text-sm font-extrabold tabular-nums ${score>=80?'text-[#1F5E3B]':'text-[#C41E3A]'}">${score}%</span></div></div>
+          <div class="w-full h-2 bg-[#ECE5D8] rounded-full overflow-hidden"><div style="width:${score}%" class="h-full ${score>=80?'bg-[#1F5E3B]':'bg-[#C41E3A]'}"></div></div>
+          <div class="flex gap-1 overflow-x-auto pill-scroll">${stepsLabels.map((l,i)=>`<button onclick="setStudioStep(${i+1})" class="px-2 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap cursor-pointer ${i+1===step?'bg-[#C41E3A] text-white':i+1<step?'bg-[#EEF7F1] text-[#1F5E3B]':'bg-[#F6F2EA] text-[#57534E]'}">${l}</button>`).join('')}</div>
+          <div>${stepBody}</div>
+          <div class="flex justify-between pt-2 border-t border-[#ECE5D8]">
+            <button onclick="setStudioStep(${Math.max(1,step-1)})" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${step===1?'opacity-40 pointer-events-none':'bg-[#F6F2EA] cursor-pointer'}">← Précédent</button>
+            ${step<5?`<button onclick="setStudioStep(${step+1})" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-[#1C1917] text-white cursor-pointer">Suivant →</button>`:'<span class="text-[11px] text-[#57534E]">Finalisation</span>'}
+          </div>
+        </section>
+      `;
+    }
+
+    function setStudioStep(s) { state.studioStep = s; state.lastAiCheckMsg = ''; render(); }
+    function updateDraft(k, v) { state.draft[k] = v; }
+    function updateDraftTheme(v) { state.draft.theme = v; state.draft.competence = v==='Mobilité'?'Nîmes Métropole':'Ville de Nîmes'; render(); }
+    function toggleBeneficiary(b) { const a = state.draft.beneficiaries; const i = a.indexOf(b); if (i>=0) a.splice(i,1); else a.push(b); render(); }
+    function selectCostTier(val, label) { state.draft.costTier = val; state.draft.costLabel = label; render(); }
+    function prefillDemoIdea(silent) {
+      state.draft = { title: 'je voudrai des arbre, une fontaine et des ban pres de la gar de nimes', territory: 'gambetta', theme: 'Eau & Fraîcheur', constat: 'par ce quil fais tro cho lete a cote de la gar, sa serai vraiment bien davoir de lombre et des fontaine pour les enfant et seniors', beneficiaries: ['Familles & Enfants','Seniors & PMR','Vivant & Biodiversité'], publicAccess: true, competence: 'Ville de Nîmes', costTier: '45000', costLabel: 'Micro-forêt (~45 000 €)', maintenance: 'arrosage raisonne par les services espaces verts', livingImpact: 'Positif — réduit la chaleur et préserve l’eau', risksAndMitigation: 'respect du passage pieton et des acces bus devant la gare' };
+      state.studioEstimate = null;
+      state.lastAiCheckMsg = '💡 Exemple avec fautes chargé : cliquez sur « ✨ Corriger orthographe (Néma) » !';
+      if (!silent) render();
+    }
+    function publishDraftIdea() {
+      const d = state.draft;
+      state.posts.unshift({ id: Date.now(), type: 'Bac à sable (Nouveau · J+1/14)', author: 'Vous', territoryKey: d.territory, theme: d.theme, competence: d.competence, title: d.title.trim(), summary: d.constat.trim(), cost: state.studioEstimate ? formatEuro(state.studioEstimate.estimatedTotal) : formatEuro(Number(d.costTier)), maintenance: d.maintenance.trim(), livingImpact: d.livingImpact, risks: d.risksAndMitigation.trim(), beneficiaries: [...d.beneficiaries], support: 1, nuance: 0, block: 0, userVote: 'support', threshold: 50, comments: [] });
+      state.studioStep = 1; state.selectedQuarter = d.territory; state.onlyMyAlertsFilter = false;
+      state.draft.title = ''; state.draft.constat = ''; state.draft.maintenance = ''; state.draft.risksAndMitigation = ''; state.lastAiCheckMsg = ''; state.studioEstimate = null;
+      switchTab('feed'); showToast('Idée publiée & abonnés du quartier alertés !');
+    }
+
+    // =========================================================================
+    // 10. QUARTIERS, ALERTES, MAIRE, ACCÈS & RENDU PRINCIPAL
+    // =========================================================================
+    function updateAlertBadges() {
+      const badge = document.getElementById('alertCountBadge');
+      const summary = document.getElementById('headerAlertSummary');
+      const qNames = state.alerts.quarters.map(k => getQuarter(k).short.split(' ')[0]);
+      badge.textContent = state.alerts.quarters.length;
+      if (state.alerts.quarters.length === 0 && state.alerts.domains.length === 0) summary.textContent = 'Aucune alerte active';
+      else {
+        const qTxt = qNames.length ? qNames.slice(0, 2).join(', ') + (qNames.length > 2 ? ` +${qNames.length - 2}` : '') : 'Tous quartiers';
+        summary.textContent = `Alertes : ${qTxt} · ${state.alerts.domains.length} domaine(s)`;
+      }
+    }
+
+    function openAlertsModal() {
+      const modal = document.getElementById('modalContent');
+      const matchingPosts = state.posts.filter(p => matchesUserAlerts(p.territoryKey, p.theme)).length;
+      modal.innerHTML = `
+        <div class="px-4 py-3 bg-white border-b border-[#E4DCCE] flex items-center justify-between gap-2">
+          <div><span class="text-[11px] font-bold uppercase text-[#C41E3A]">Alertes sur-mesure</span><h3 class="font-roman text-base font-bold">Mes Quartiers &amp; Domaines suivis</h3></div>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-lg bg-[#F6F2EA] font-bold cursor-pointer">✕</button>
+        </div>
+        <div class="p-4 overflow-y-auto space-y-4 text-xs">
+          <div class="bg-[#EEF7F1] border border-[#B8DBC4] rounded-xl p-3 text-[#1F5E3B]"><strong>Zéro bruit :</strong> actuellement <strong>${matchingPosts} projet(s)</strong> correspondent à vos choix.</div>
+          <div class="space-y-2"><div class="font-bold">1. Mes quartiers &amp; communes</div><div class="flex flex-wrap gap-1.5">${QUARTERS.map(q=>{const a=state.alerts.quarters.includes(q.key);return `<button onclick="toggleAlertQuarter('${q.key}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer ${a?'bg-[#C41E3A] text-white border-[#C41E3A]':'bg-white text-[#57534E] border-[#DFD6C7]'}">${a?'✓ ':'+ '}${q.short}</button>`;}).join('')}</div></div>
+          <div class="space-y-2"><div class="font-bold">2. Mes domaines prioritaires</div><div class="flex flex-wrap gap-1.5">${DOMAINS.map(dom=>{const a=state.alerts.domains.includes(dom);return `<button onclick="toggleAlertDomain('${dom}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer ${a?'bg-[#1D3E63] text-white border-[#1D3E63]':'bg-white text-[#57534E] border-[#DFD6C7]'}">${a?'✓ ':'+ '}${dom}</button>`;}).join('')}</div></div>
+          <div class="flex gap-2"><button onclick="applyMyAlertsOnFeed()" class="flex-1 py-2.5 rounded-xl bg-[#1C1917] text-white font-bold cursor-pointer">Filtrer le fil</button><button onclick="closeModal(); showToast('Alertes enregistrées !');" class="px-4 py-2.5 rounded-xl bg-[#C41E3A] text-white font-bold cursor-pointer">Enregistrer</button></div>
+        </div>
+      `;
+      document.getElementById('modalOverlay').classList.remove('hidden');
+    }
+
+    function toggleAlertQuarter(key) { const arr = state.alerts.quarters; const idx = arr.indexOf(key); if (idx >= 0) arr.splice(idx, 1); else arr.push(key); updateAlertBadges(); openAlertsModal(); render(); }
+    function toggleAlertDomain(dom) { const arr = state.alerts.domains; const idx = arr.indexOf(dom); if (idx >= 0) arr.splice(idx, 1); else arr.push(dom); updateAlertBadges(); openAlertsModal(); render(); }
+    function applyMyAlertsOnFeed() { state.onlyMyAlertsFilter = true; state.selectedQuarter = 'all'; closeModal(); switchTab('feed'); }
+    function matchesUserAlerts(territoryKey, domain) { return (state.alerts.quarters.length === 0 || state.alerts.quarters.includes(territoryKey)) && (state.alerts.domains.length === 0 || state.alerts.domains.includes(domain)); }
+
+    function formatEuro(n) { return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' €'; }
+    function escapeHtml(str) { return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    function showToast(msg) { const b = document.getElementById('toastContainer'); document.getElementById('toastText').textContent = msg; b.classList.remove('hidden'); clearTimeout(window._t); window._t = setTimeout(() => b.classList.add('hidden'), 2800); }
+    function setShellMode(mode) {
+      const shell = document.getElementById('appShell');
+      const bMob = document.getElementById('btnViewMobile');
+      const bWide = document.getElementById('btnViewWide');
+      shell.classList.toggle('wide-mode', mode === 'wide');
+      bWide.className = mode === 'wide' ? 'px-2.5 py-1 rounded-lg bg-[#1C1917] text-white font-medium cursor-pointer' : 'px-2.5 py-1 rounded-lg bg-white border border-[#DFD6C7] text-[#1C1917] font-medium cursor-pointer';
+      bMob.className = mode === 'mobile' ? 'px-2.5 py-1 rounded-lg bg-[#1C1917] text-white font-medium cursor-pointer' : 'px-2.5 py-1 rounded-lg bg-white border border-[#DFD6C7] text-[#1C1917] font-medium cursor-pointer';
+    }
+    function updateBudgetBadge() { const b = document.getElementById('budgetBadge'); const c = state.selectedBudgetIds.length; b.textContent = c; b.classList.toggle('hidden', c === 0); }
+    function switchTab(tab) { state.activeTab = tab; document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab)); document.getElementById('appScroll').scrollTop = 0; render(); }
+    function closeModal() { document.getElementById('modalOverlay').classList.add('hidden'); }
+    document.getElementById('modalOverlay').addEventListener('click', (e) => { if (e.target.id === 'modalOverlay') closeModal(); });
+
+    function renderFeed() {
+      const themes = ['all', 'Eau & Fraîcheur', 'Mobilité', 'Solidarité & Communs', 'Culture & Patrimoine'];
+      const filtered = state.posts.filter(p => state.onlyMyAlertsFilter ? matchesUserAlerts(p.territoryKey, p.theme) : (state.selectedQuarter === 'all' || p.territoryKey === state.selectedQuarter) && (state.feedTheme === 'all' || p.theme === state.feedTheme));
+
+      const cardsHtml = filtered.length ? filtered.map(p => {
+        const q = getQuarter(p.territoryKey);
+        const total = p.support + p.nuance + p.block;
+        const pctSupport = Math.round((p.support / total) * 100);
+        const pctNuance = Math.round((p.nuance / total) * 100);
+        return `
+          <article class="card-nimes p-3.5 space-y-2.5 animate-fade">
+            <div class="flex justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex flex-wrap gap-1.5 text-[11px]">
+                  <span style="background:${q.bg};color:${q.color}" class="px-2 py-0.5 rounded-full font-bold">📍 ${q.short}</span>
+                  <span class="px-2 py-0.5 rounded-full font-semibold bg-[#F6F2EA] text-[#44403C] border border-[#E4DCCE]">${p.theme}</span>
+                </div>
+                <p class="text-[11px] text-[#57534E] mt-1">${p.type} · Par <strong class="text-[#1C1917]">${p.author}</strong></p>
+              </div>
+              <span class="text-xs font-bold tabular-nums bg-[#F6F2EA] px-2 py-1 rounded-lg border border-[#E4DCCE] shrink-0">${p.cost}</span>
+            </div>
+            <div><h3 class="font-roman text-[15px] font-bold leading-snug">${p.title}</h3><p class="text-xs text-[#57534E] mt-1">${p.summary}</p></div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px]"><span class="font-semibold text-[#1F5E3B]">Consensus : ${pctSupport}%</span><span class="text-[#57534E]">${p.support}/${p.threshold} soutiens</span></div>
+              <div class="w-full h-2 rounded-full overflow-hidden flex bg-[#ECE5D8]"><div style="width:${pctSupport}%" class="bg-[#1F5E3B]"></div><div style="width:${pctNuance}%" class="bg-[#D99B26]"></div><div style="width:${100-pctSupport-pctNuance}%" class="bg-[#C41E3A]"></div></div>
+            </div>
+            <div class="flex justify-between items-center pt-1 border-t border-[#F0EAE0]">
+              <div class="flex gap-1">
+                <button onclick="votePost(${p.id},'support')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${p.userVote==='support'?'bg-[#1F5E3B] text-white':'bg-[#EEF7F1] text-[#1F5E3B]'}">Soutenir (${p.support})</button>
+                <button onclick="votePost(${p.id},'nuance')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${p.userVote==='nuance'?'bg-[#B97E1F] text-white':'bg-[#FCF6E8] text-[#9A6512]'}">Améliorer (${p.nuance})</button>
+              </div>
+              <button onclick="openPostDetail(${p.id})" class="text-xs font-semibold text-[#1D3E63] hover:underline cursor-pointer">Débat (${p.comments.length}) →</button>
+            </div>
+          </article>
+        `;
+      }).join('') : `<div class="card-nimes p-5 text-center space-y-2"><p class="font-roman font-bold">Aucun projet dans ce filtre</p><button onclick="resetFeedFilters()" class="px-3 py-1.5 rounded-xl bg-[#1C1917] text-white text-xs font-bold cursor-pointer">Tout afficher</button></div>`;
+
+      return `
+        ${!state.demoActive ? `
+          <section class="rounded-2xl p-3 text-white flex items-center justify-between gap-2 shadow-sm" style="background: linear-gradient(135deg, #1C1917 0%, #9B162D 100%);">
+            <div class="min-w-0">
+              <div class="text-[11px] font-bold text-[#FDE68A]">🎬 Découvrir en 60 secondes</div>
+              <p class="text-[11px] text-white/90">Visite guidée interactive prête à montrer à vos proches.</p>
+            </div>
+            <button onclick="startDemoTour()" class="px-3 py-1.5 rounded-xl bg-white text-[#1C1917] text-xs font-extrabold shrink-0 cursor-pointer">Lancer</button>
+          </section>
+        ` : ''}
+
+        <section class="card-nimes p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div><h2 class="font-roman text-sm font-bold">Explorer par Quartier &amp; Secteur</h2><p class="text-[11px] text-[#57534E]">Filtrez votre secteur ou vos alertes</p></div>
+            <button onclick="toggleOnlyMyAlerts()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border cursor-pointer shrink-0 ${state.onlyMyAlertsFilter?'bg-[#1F5E3B] text-white border-[#1F5E3B]':'bg-[#FDF8EC] text-[#9A6512] border-[#EFE0B9]'}">${state.onlyMyAlertsFilter?'🔔 Mes alertes : ON':'🔔 Mes alertes'}</button>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto pill-scroll pb-0.5">
+            <button onclick="selectQuarter('all')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap cursor-pointer border ${!state.onlyMyAlertsFilter&&state.selectedQuarter==='all'?'bg-[#1C1917] text-white border-[#1C1917]':'bg-[#FAF8F4] text-[#57534E] border-[#E4DCCE]'}">Tout (39 communes)</button>
+            ${QUARTERS.map(q => {
+              const count = state.posts.filter(p => p.territoryKey === q.key).length;
+              const sel = !state.onlyMyAlertsFilter && state.selectedQuarter === q.key;
+              return `<button onclick="selectQuarter('${q.key}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold whitespace-nowrap cursor-pointer border flex items-center gap-1 ${sel?'bg-[#C41E3A] text-white border-[#C41E3A]':'bg-white text-[#1C1917] border-[#E4DCCE]'}"><span>${q.short}</span>${state.alerts.quarters.includes(q.key)?'<span>🔔</span>':''}<span class="text-[10px] opacity-75">(${count})</span></button>`;
+            }).join('')}
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto pill-scroll pt-0.5 border-t border-[#F0EAE0]">
+            ${themes.map(t => `<button onclick="setFeedTheme('${t}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap cursor-pointer ${!state.onlyMyAlertsFilter&&state.feedTheme===t?'bg-[#1D3E63] text-white':'bg-[#F6F2EA] text-[#57534E]'}">${t==='all'?'Tous domaines':t}</button>`).join('')}
+          </div>
+        </section>
+
+        <section class="grid grid-cols-2 gap-2">
+          <button onclick="state.budgetSubTab='100euros'; switchTab('budget');" class="card-nimes p-2.5 text-left hover:border-[#C41E3A] cursor-pointer">
+            <div class="text-xs font-bold text-[#C41E3A]">💶 Mes 100 € d’impôts</div>
+            <div class="text-[11px] text-[#57534E]">Répartir vos priorités</div>
+          </button>
+          <button onclick="switchTab('maville')" class="card-nimes p-2.5 text-left hover:border-[#1D3E63] cursor-pointer">
+            <div class="text-xs font-bold text-[#1D3E63]">🏛️ Portail Ma Ville</div>
+            <div class="text-[11px] text-[#57534E]">Sorties, sport, écoles, Tango</div>
+          </button>
+        </section>
+
+        <div class="space-y-3">${cardsHtml}</div>
+      `;
+    }
+
+    function selectQuarter(key) { state.onlyMyAlertsFilter = false; state.selectedQuarter = key; render(); }
+    function toggleOnlyMyAlerts() { state.onlyMyAlertsFilter = !state.onlyMyAlertsFilter; render(); }
+    function resetFeedFilters() { state.onlyMyAlertsFilter = false; state.selectedQuarter = 'all'; state.feedTheme = 'all'; render(); }
+    function setFeedTheme(t) { state.onlyMyAlertsFilter = false; state.feedTheme = t; render(); }
+    function votePost(id, kind) { const p = state.posts.find(x=>x.id===id); if(!p)return; if(p.userVote===kind){p[kind]--;p.userVote=null;}else{if(p.userVote)p[p.userVote]--;p[kind]++;p.userVote=kind;} render(); }
+    function openPostDetail(id) {
+      const p = state.posts.find(x=>x.id===id); if(!p)return; const q = getQuarter(p.territoryKey);
+      document.getElementById('modalContent').innerHTML = `
+        <div class="px-4 py-3 bg-white border-b border-[#E4DCCE] flex justify-between gap-2"><div class="min-w-0"><span class="text-[11px] font-bold" style="color:${q.color}">📍 ${q.full}</span><h3 class="font-roman text-sm font-bold truncate">${p.title}</h3></div><button onclick="closeModal()" class="w-8 h-8 rounded-lg bg-[#F6F2EA] font-bold cursor-pointer">✕</button></div>
+        <div class="p-4 overflow-y-auto space-y-3 text-xs"><p>${p.summary}</p><div class="card-nimes p-3 space-y-1"><div><strong>Coût :</strong> ${p.cost} (${p.competence})</div><div><strong>Entretien :</strong> ${p.maintenance}</div><div><strong>Vivant :</strong> ${p.livingImpact}</div><div><strong>Vigilance :</strong> ${p.risks}</div></div><div class="space-y-2"><div class="font-bold">Discussion (${p.comments.length})</div>${p.comments.map(c=>`<div class="bg-white p-2.5 rounded-xl border border-[#E4DCCE]"><div class="font-semibold text-[#1D3E63] text-[11px]">${c.author}</div><p>${c.text}</p></div>`).join('')||'<p class="italic text-[#57534E]">Aucun commentaire.</p>'}</div><form onsubmit="submitComment(event,${p.id})" class="flex gap-1.5"><input id="newCommentInput" type="text" required placeholder="Améliorer cette idée..." class="flex-1 bg-white border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs" /><button type="button" onclick="fixCommentInput()" class="px-2.5 py-2 rounded-xl bg-[#EDF3F9] text-[#1D3E63] font-bold cursor-pointer">✨</button><button type="submit" class="px-3 py-2 rounded-xl bg-[#C41E3A] text-white font-semibold cursor-pointer">Envoyer</button></form></div>
+      `;
+      document.getElementById('modalOverlay').classList.remove('hidden');
+    }
+    function fixCommentInput() { const i = document.getElementById('newCommentInput'); if(!i||!i.value.trim())return; i.value = correctFrenchText(i.value).corrected; showToast('✨ Corrigé par Néma !'); }
+    function submitComment(e, id) { e.preventDefault(); const i = document.getElementById('newCommentInput'); if(!i.value.trim())return; state.posts.find(x=>x.id===id).comments.push({author:'Vous',text:i.value.trim()}); openPostDetail(id); render(); }
+
+    function renderEvents() {
+      return `
+        <section class="space-y-3 animate-fade">
+          <div class="card-nimes p-3.5 bg-[#FDF8EC] border-[#EFE0B9]"><h2 class="font-roman text-[16px] font-bold">Rencontres avec le Maire &amp; les Élus</h2><p class="text-xs text-[#57534E] mt-0.5">Réservez en salle ou vidéo et votez les questions prioritaires.</p></div>
+          ${state.events.map(ev => {
+            const q = getQuarter(ev.territoryKey);
+            return `<article class="card-nimes p-3.5 space-y-3"><div><div class="flex flex-wrap gap-1.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FDF2F4] text-[#C41E3A]">${ev.date}</span><span style="background:${q.bg};color:${q.color}" class="px-2 py-0.5 rounded-full text-[11px] font-bold">📍 ${q.short}</span></div><h3 class="font-roman text-[15px] font-bold mt-1">${ev.title}</h3><p class="text-xs text-[#57534E]">${ev.place}</p></div><div class="flex flex-wrap justify-between items-center gap-2 bg-[#FAF8F4] p-2.5 rounded-xl border border-[#ECE5D8]"><span class="text-xs">${ev.registered?`<strong class="text-[#1F5E3B]">✓ Inscrit (${ev.mode})</strong>`:`<strong>${ev.seatsLeft}</strong> places`}</span><div class="flex gap-1.5"><button onclick="registerEvent(${ev.id},'Salle')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${ev.registered&&ev.mode==='Salle'?'bg-[#1F5E3B] text-white':'bg-[#C41E3A] text-white'}">En salle</button><button onclick="registerEvent(${ev.id},'Direct Vidéo')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${ev.registered&&ev.mode==='Direct Vidéo'?'bg-[#1D3E63] text-white':'bg-white border border-[#D8CEBE]'}">Vidéo</button></div></div><div class="space-y-1.5"><div class="text-[11px] font-bold uppercase text-[#57534E]">Questions prioritaires</div>${ev.questions.sort((a,b)=>b.votes-a.votes).map(item=>`<div class="flex justify-between items-center gap-2 bg-white p-2 rounded-xl border border-[#ECE5D8]"><p class="text-xs">${item.text}</p><button onclick="voteQuestion(${ev.id},'${item.id}')" class="px-2 py-1 rounded-lg text-xs font-bold shrink-0 cursor-pointer ${item.voted?'bg-[#1F5E3B] text-white':'bg-[#F6F2EA] border border-[#DFD6C7]'}">▲ ${item.votes}</button></div>`).join('')}<form onsubmit="addQuestion(event,${ev.id})" class="flex gap-1.5 pt-1"><input id="qInput-${ev.id}" type="text" required placeholder="Poser une question..." class="flex-1 bg-[#FAF8F4] border border-[#D8CEBE] rounded-lg px-2.5 py-1.5 text-xs" /><button type="button" onclick="fixQuestionInput(${ev.id})" class="px-2 py-1.5 rounded-lg bg-[#EDF3F9] text-[#1D3E63] text-xs font-bold cursor-pointer">✨</button><button type="submit" class="px-2.5 py-1.5 rounded-lg bg-[#1C1917] text-white text-xs font-semibold cursor-pointer">Poser</button></form></div></article>`;
+          }).join('')}
+          <div class="card-nimes p-3.5 space-y-2"><h3 class="font-roman text-sm font-bold">Engagements suivis</h3>${state.commitments.map(c=>`<div class="flex justify-between gap-2 text-xs py-1.5 border-b border-[#F2ECE2] last:border-0"><span>${c.date} · ${c.text}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 bg-[#EEF7F1] text-[#1F5E3B]">${c.status}</span></div>`).join('')}</div>
+        </section>
+      `;
+    }
+    function fixQuestionInput(evId) { const i=document.getElementById(`qInput-${evId}`); if(!i||!i.value.trim())return; i.value=correctFrenchText(i.value).corrected.replace(/\.$/,' ?'); showToast('✨ Corrigé !'); }
+    function registerEvent(id, mode) { const ev=state.events.find(x=>x.id===id); if(!ev.registered&&mode==='Salle'&&ev.seatsLeft>0)ev.seatsLeft--; ev.registered=true; ev.mode=mode; render(); showToast(`Inscrit (${mode}) !`); }
+    function voteQuestion(evId, qId) { const q=state.events.find(x=>x.id===evId).questions.find(y=>y.id===qId); q.voted=!q.voted; q.votes+=q.voted?1:-1; render(); }
+    function addQuestion(e, evId) { e.preventDefault(); const i=document.getElementById(`qInput-${evId}`); if(!i.value.trim())return; state.events.find(x=>x.id===evId).questions.push({id:'q'+Date.now(),text:i.value.trim(),votes:1,voted:true}); render(); }
+
+    function renderInclusion() {
+      let body = '';
+      if (state.inclusionSubTab === 'procuration') {
+        body = `<div class="card-nimes p-3.5 space-y-3 animate-fade"><div class="flex justify-between"><div><span class="text-[11px] font-bold text-[#1F5E3B] uppercase">Dérogation Civique Simplifiée</span><h3 class="font-roman text-[15px] font-bold">Aider un proche sans smartphone</h3></div><span class="px-2 py-0.5 rounded-lg bg-[#F6F2EA] border text-xs font-bold">${state.procurationsUsed}/${state.maxProcurations}</span></div><p class="text-xs text-[#57534E]">Code Foyer + appel vocal automatique de confirmation. <strong>0 saisie en mairie.</strong></p>${state.procurationsUsed < state.maxProcurations ? `<form onsubmit="submitProcuration(event)" class="space-y-2"><input id="procCode" type="text" required value="NIM-30000-4821" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs font-mono" /><input id="procPhone" type="tel" required value="04 66 21 00 42" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs" /><select id="procProject" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs">${state.budgetProjects.map(p=>`<option value="${p.id}">${p.title}</option>`).join('')}</select><button type="submit" class="w-full py-2.5 rounded-xl bg-[#1F5E3B] text-white text-xs font-bold cursor-pointer">Confirmer par appel vocal &amp; voter</button></form>` : `<div class="bg-[#FDF8EC] p-3 rounded-xl text-xs">Plafond atteint (2/2).</div>`}${state.procurationsList.map(pr=>`<div class="text-xs bg-[#EEF7F1] p-2 rounded-lg text-[#1F5E3B] flex justify-between"><span>Code <strong>${pr.code}</strong> validé</span><strong>✓</strong></div>`).join('')}</div>`;
+      } else if (state.inclusionSubTab === 'allo') {
+        body = `<div class="card-nimes p-3.5 space-y-3 animate-fade"><h3 class="font-roman text-[15px] font-bold">« Allô Nîmes Citoyen » — 0 800 30 30 30</h3><p class="text-xs text-[#57534E]">Serveur vocal gratuit avec IA Néma : vote, réservation Maire et dictée d’idées sur téléphone fixe. <strong>0 heure d’agent.</strong></p><div class="bg-[#1C1917] text-white rounded-xl p-3 space-y-2 text-xs"><button onclick="showToast('Vocal : Vote budget validé !')" class="w-full text-left px-3 py-2 rounded-lg bg-white/10 cursor-pointer"><strong>Touche 1</strong> — Voter le Budget de mon quartier</button><button onclick="showToast('Vocal : Place réservée !')" class="w-full text-left px-3 py-2 rounded-lg bg-white/10 cursor-pointer"><strong>Touche 2</strong> — Réserver une rencontre Maire</button><button onclick="showToast('Vocal : Idée transcrite par Néma !')" class="w-full text-left px-3 py-2 rounded-lg bg-white/10 cursor-pointer"><strong>Touche 3</strong> — Dicter une idée à voix haute</button></div></div>`;
+      } else {
+        body = `<div class="card-nimes p-3.5 space-y-2.5 animate-fade"><h3 class="font-roman text-[15px] font-bold">Bulletin Auto-Scanné (OMR) — Magazine Municipal</h3><p class="text-xs text-[#57534E]">Encart détachable à cases à noircir déposé en urnes partenaires (Halles, pharmacies, Carré d’Art). Lecture optique : <strong>60 bulletins/minute</strong>, 0 saisie manuelle.</p></div>`;
+      }
+      return `
+        <section class="space-y-3">
+          <div class="card-nimes p-3.5 space-y-2.5 border-[#1D3E63]/30 bg-[#EDF3F9]">
+            <span class="text-[10px] font-bold uppercase text-[#1D3E63]">Accessibilité Non-Voyants &amp; Malvoyants</span>
+            <h2 class="font-roman text-sm font-bold text-[#1C1917]">Néma parle &amp; traduit vos vocaux</h2>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="toggleAutoVoice()" class="py-2 px-2.5 rounded-xl text-xs font-bold cursor-pointer border ${state.autoVoice?'bg-[#1F5E3B] text-white border-[#1F5E3B]':'bg-white border-[#C9DCF0]'}">${state.autoVoice?'🔊 Voix Auto : ON':'🔇 Activer Voix'}</button>
+              <button onclick="toggleHighContrastLarge()" class="py-2 px-2.5 rounded-xl text-xs font-bold cursor-pointer border ${state.highContrastLarge?'bg-[#1C1917] text-white border-[#1C1917]':'bg-white border-[#C9DCF0]'}">${state.highContrastLarge?'Aa Gros Texte : ON':'Aa Gros Texte'}</button>
+            </div>
+            <button onclick="openAiDrawer(); toggleVocalSimBar(true);" class="w-full py-2 rounded-xl bg-[#1D3E63] text-white text-xs font-bold cursor-pointer">🎧 Tester la traduction de messages vocaux</button>
+          </div>
+          <div class="rounded-2xl p-3.5 bg-[#1C1917] text-white"><span class="text-[10px] uppercase font-bold text-[#FDE68A]">Sans Smartphone · Zéro Surcharge Agent</span><h2 class="font-roman text-[15px] font-bold mt-0.5">3 vecteurs automatisés hors guichet mairie</h2></div>
+          <div class="flex gap-1.5 bg-white p-1 rounded-xl border border-[#E4DCCE]"><button onclick="setInclusionSubTab('procuration')" class="flex-1 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.inclusionSubTab==='procuration'?'bg-[#1F5E3B] text-white':'text-[#57534E]'}">Procuration</button><button onclick="setInclusionSubTab('allo')" class="flex-1 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.inclusionSubTab==='allo'?'bg-[#1D3E63] text-white':'text-[#57534E]'}">Allô Vocal</button><button onclick="setInclusionSubTab('papier')" class="flex-1 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.inclusionSubTab==='papier'?'bg-[#B97E1F] text-white':'text-[#57534E]'}">Bulletin Scan</button></div>
+          ${body}
+        </section>
+      `;
+    }
+    function setInclusionSubTab(t) { state.inclusionSubTab = t; render(); }
+    function submitProcuration(e) { e.preventDefault(); const code = document.getElementById('procCode').value.trim().toUpperCase(); const p = state.budgetProjects.find(x=>x.id===Number(document.getElementById('procProject').value)); if(p)p.votes++; state.procurationsUsed++; state.procurationsList.push({code}); render(); showToast(`Vote de ${code} confirmé !`); }
+
+    function render() {
+      const container = document.getElementById('appScroll');
+      if (state.activeTab === 'feed') container.innerHTML = renderFeed();
+      else if (state.activeTab === 'maville') container.innerHTML = renderMaVille();
+      else if (state.activeTab === 'studio') container.innerHTML = renderStudio();
+      else if (state.activeTab === 'budget') container.innerHTML = renderBudget();
+      else if (state.activeTab === 'events') container.innerHTML = renderEvents();
+      else if (state.activeTab === 'inclusion') container.innerHTML = renderInclusion();
+      updateBudgetBadge();
+      updateAlertBadges();
+    }
+
+    render();
+  </script>
 </body>
 </html>
