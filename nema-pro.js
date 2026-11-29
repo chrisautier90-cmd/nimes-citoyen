@@ -622,12 +622,54 @@
     {
       id: 'app_overview',
       badge: 'ℹ️ Guide de l’application',
-      keywords: ['comment fonctionne', 'comment marche', 'mode d emploi', 'guide', 'utiliser', 'a quoi sert', 'aide appli', 'fonctionnement', 'onglets', 'menu', 'presentation', 'decouvrir'],
+      keywords: ['comment fonctionne', 'comment marche', 'mode d emploi', 'guide', 'utiliser', 'a quoi sert', 'aide appli', 'fonctionnement', 'onglets', 'menu', 'presentation', 'decouvrir', 'nouveautes'],
       title: 'Comment fonctionne Nîmes en Commun ?',
-      answer: 'L’application est organisée en **6 onglets en bas de l’écran** :\n• **Quartiers** : consulter les projets par secteur, voter (*Soutenir* / *Améliorer*) et débattre.\n• **Ma Ville** : annuaire officiel clair (sorties, sport, écoles, associations, bus Tango, ALABRI, *Je Participe*).\n• **Proposer** : déposer votre idée en 5 étapes guidées (avec correction d’orthographe et estimation du budget par Néma).\n• **Budget** : voter votre panier de **1,5 M€**, répartir vos **100 € d’impôts** et suivre les chantiers.\n• **Maire** : réserver une rencontre (en salle ou vidéo) et voter les questions prioritaires.\n• **Accès** : participer sans smartphone (procuration vocale, téléphone fixe, bulletin papier).\n\nEn haut de **chaque page**, le dépliant **♿ Confort & Accessibilité** permet d’agrandir le texte, d’activer le contraste fort ou la lecture vocale.',
+      answer: 'L’application est organisée en **6 onglets en bas de l’écran** :\n• **Quartiers** : bandeau repliable **🌡️ Canicule & Cévenole** (îlots frais, cadereaux, Entraide Voisins), projets par secteur avec **🏛️ Avant/Après** et **🤝 Équipage Citoyen** en 1 clic.\n• **Ma Ville** : annuaire officiel clair (sorties, sport, écoles, associations, bus Tango, ALABRI, *Je Participe*).\n• **Proposer** : switch simple entre **💡 Idée Citoyenne** (avec estimation Néma) et **⚡ Signalement 15s** (routage auto Ville / Agglo).\n• **Budget** : voter votre panier de **1,5 M€**, répartir vos **100 € d’impôts** et suivre les chantiers.\n• **Maire** : réserver une rencontre et voter les questions prioritaires.\n• **Accès** : participer sans smartphone.\n\nEn haut de **chaque page**, le dépliant **♿ Confort & Accessibilité** règle la taille du texte (`Aa / Aa+ / Aa++`), le contraste et la voix.',
       actions: [
-        { label: '🎬 Lancer la Démo (6 étapes)', fn: 'closeAiDrawer(); startDemoTour();' },
-        { label: '♿ Ouvrir Accessibilité', fn: 'closeAiDrawer(); toggleA11yDrawer(true);' }
+        { label: '🌡️ Ouvrir Canicule & Cévenole', fn: 'closeAiDrawer(); openCaniculeFromNema();' },
+        { label: '⚡ Faire un Signalement 15s', fn: 'closeAiDrawer(); openQuickSignalMode();' },
+        { label: '🎬 Lancer la Démo', fn: 'closeAiDrawer(); startDemoTour();' }
+      ]
+    },
+    {
+      id: 'app_canicule_cevenole',
+      badge: '🌡️ Nouveauté Nîmes',
+      keywords: ['canicule', 'cevenole', 'cevenol', 'ilots frais', 'ilot frais', 'frais', 'fraicheur', 'entraide', 'voisins', 'aider un senior', 'cadereaux', 'cadereau', 'chaleur'],
+      title: 'Canicule & Cévenole : Îlots frais, Cadereaux & Entraide Voisins',
+      answer: 'Tout en haut de l’accueil **Quartiers**, une ligne discrète **🌡️ Canicule & Cévenole** (0 encombrement) se déplie en 1 tap pour afficher :\n• **🌿 Îlots frais ouverts** : Jardins de la Fontaine, Carré d’Art climatisé, parcs ouverts en soirée et fontaines potables.\n• **🌧️ Cadereaux & ALABRI** : vigilance épisode cévenol en direct (Vigicrues / Météo-France Gard) et accès au diagnostic gratuit ALABRI (aides jusqu’à 80 %).\n• **🤝 Entraide Voisins** : proposez-vous en 1 clic pour prendre des nouvelles d’un senior ou voisin vulnérable de votre rue lors des fortes chaleurs ou pluies intenses.',
+      actions: [
+        { label: '🌡️ Déplier Canicule & Cévenole', fn: 'closeAiDrawer(); openCaniculeFromNema();' },
+        { label: '🤝 Rejoindre Entraide Voisins', fn: 'closeAiDrawer(); openEntraideModal();' }
+      ]
+    },
+    {
+      id: 'app_avant_apres',
+      badge: '🏛️ Nouveauté Nîmes',
+      keywords: ['avant apres', 'avant/apres', 'projection', 'visualiser', 'transformation', 'impact', 'comparateur', 'curseur'],
+      title: 'Projection « Avant / Après » sur chaque projet',
+      answer: 'Sur chaque carte projet dans **Quartiers**, cliquez sur **🏛️ Avant/Après →** pour ouvrir le comparateur visuel interactif :\n• Déplacez le curseur **Avant ◀━●━▶ Après** pour visualiser concrètement la transformation du lieu ;\n• Consultez les **3 indicateurs chiffrés** (ex. `−5 °C au sol l’été`, `−28 % ruissellement`, `+180 m² pleine terre`, `−450 voitures/jour`) et les matériaux écologiques prévus.',
+      actions: [
+        { label: '🏛️ Voir un exemple Avant/Après', fn: 'closeAiDrawer(); openBeforeAfterModal(state.posts[0].id);' }
+      ]
+    },
+    {
+      id: 'app_equipage',
+      badge: '🤝 Nouveauté Nîmes',
+      keywords: ['equipage', 'equipage citoyen', 'co portage', 'coportage', 'volontaire', 'volontaires', 'benevole', 'rejoindre equipe', 'aider projet', 'coup de main'],
+      title: 'Équipage Citoyen (Co-portage en 1 clic)',
+      answer: 'En plus de voter (*Soutenir* ou *Améliorer*), chaque projet affiche un bouton **🤝 Équipage**.\n• En **1 clic**, vous rejoignez l’équipe de volontaires du quartier pour passer de l’idée à l’action concrète (arrosage, relais associatif, chantier bénévole, communication de rue).\n• Ce co-portage citoyen accélère les réalisations et soulage les services municipaux.',
+      actions: [
+        { label: '📍 Voir les projets & Équipages', fn: "aiNav('feed')" }
+      ]
+    },
+    {
+      id: 'app_signalement_15s',
+      badge: '⚡ Nouveauté Nîmes',
+      keywords: ['signalement', 'signaler', '15s', '15 secondes', 'eclair', 'probleme rue', 'nid de poule', 'fontaine cassee', 'dechet', 'encombrant', 'arret tango', 'routage'],
+      title: 'Signalement Éclair en 15 secondes (routé Ville / Agglo)',
+      answer: 'Dans l’onglet **Proposer**, basculez sur **⚡ Signalement 15s** :\n1. Choisissez en 1 tap le motif : **💧 Fontaine**, **🛣️ Voirie**, **♻️ Déchets**, **🚌 Arrêt Tango** ou **🌧️ Cadereau**.\n2. Indiquez le quartier et 1 phrase courte (bouton **✨ Corriger Néma** inclus).\n3. Néma **route automatiquement** vers le bon service : **Ville de Nîmes** (fontaine, voirie) ou **Nîmes Métropole** (déchets, Tango, cadereaux) avec numéro de suivi immédiat `SIG-NIM-...`.',
+      actions: [
+        { label: '⚡ Ouvrir Signalement 15s', fn: 'closeAiDrawer(); openQuickSignalMode();' }
       ]
     },
     {
@@ -635,7 +677,7 @@
       badge: 'ℹ️ Guide de l’application',
       keywords: ['onglet quartiers', 'filtrer', 'alerte', 'alertes', 'soutenir', 'ameliorer', 'consensus', 'bac a sable', 'debat', 'commenter', 'cloche'],
       title: 'Onglet Quartiers, Consensus & Alertes sur-mesure',
-      answer: 'Dans **Quartiers** :\n1. Choisissez votre secteur (Écusson, Pissevin, Gambetta, Garrigue, Costières ou communes de l’Agglo).\n2. Cliquez sur **Filtres** pour trier par domaine ou sur **🔔 Mes alertes** (ou la cloche en haut à droite) pour ne voir que ce qui concerne votre quartier.\n3. Sur chaque projet, la barre affiche le **Consensus** (soutiens / améliorations) au lieu d’un simple "like" polarisant. Cliquez sur **Détails & débat →** pour lire le coût, l’entretien, l’impact écologique et proposer une amélioration (que Néma peut corriger).',
+      answer: 'Dans **Quartiers** :\n1. Dépliez **🌡️ Canicule & Cévenole** tout en haut si besoin (îlots frais, cadereaux, Entraide Voisins).\n2. Choisissez votre secteur et réglez vos **🔔 Alertes**.\n3. Sur chaque projet : votez (*Soutenir* / *Améliorer*), visualisez **🏛️ Avant/Après**, ou rejoignez l’**🤝 Équipage Citoyen** en 1 clic.',
       actions: [
         { label: '📍 Aller dans Quartiers', fn: "aiNav('feed')" },
         { label: '🔔 Régler mes alertes', fn: 'closeAiDrawer(); openAlertsModal();' }
@@ -645,11 +687,11 @@
       id: 'app_proposer',
       badge: 'ℹ️ Guide de l’application',
       keywords: ['proposer', 'deposer une idee', 'studio', 'maturite', '80%', 'creer un projet', 'soumettre', 'publier une idee', 'anti idees en l air'],
-      title: 'Comment proposer une idée (Studio d’Idées)',
-      answer: 'L’onglet **Proposer** vous guide en **5 étapes simples** pour transformer une envie en projet crédible :\n1. **Constat** : titre, quartier, domaine et description (cliquez sur **✨ Corriger orthographe** si besoin).\n2. **Intérêt général** : qui en profite + confirmation d’accès public.\n3. **Budget & IA** : cliquez sur **✨ Estimer mon budget avec Néma** pour obtenir automatiquement une fourchette de coût, la compétence (Ville / Agglo) et la faisabilité.\n4. **Impact & entretien** : bénéfice écologique, entretien et points de vigilance.\n5. **Publier** : dès que la maturité atteint **80 %**, votre projet entre en *Bac à sable 14 jours* et alerte votre quartier.',
+      title: 'Onglet Proposer : 💡 Idée Citoyenne ou ⚡ Signalement 15s',
+      answer: 'L’onglet **Proposer** dispose d’un switch simple en haut :\n• **💡 Idée Citoyenne** : 5 étapes guidées (constat, intérêt général, estimation budget & éco-matériaux par Néma, impact, publication à 80 % de maturité).\n• **⚡ Signalement 15s** : signaler une fontaine, voirie, déchets, arrêt Tango ou cadereau en 15 secondes avec correction Néma et routage automatique Ville / Agglo.',
       actions: [
-        { label: '➕ Ouvrir le Studio d’Idées', fn: "aiNav('studio')" },
-        { label: '💶 Tester l’estimateur ici', fn: "aiQuickAction('estimer')" }
+        { label: '💡 Déposer une Idée', fn: "closeAiDrawer(); openIdeaMode();" },
+        { label: '⚡ Faire un Signalement 15s', fn: "closeAiDrawer(); openQuickSignalMode();" }
       ]
     },
     {
@@ -890,6 +932,21 @@
       startDemoTour();
       return { badge: '⚡ Action exécutée', text: 'Visite guidée lancée !' };
     }
+    if (/^(ouvre|affiche|faire|je veux).*(signalement|signaler)/.test(normQuery)) {
+      closeAiDrawer();
+      openQuickSignalMode();
+      return { badge: '⚡ Action exécutée', text: 'J’ouvre le mode **⚡ Signalement Éclair 15s** (routage automatique Ville / Agglo).' };
+    }
+    if (/^(ouvre|affiche|voir).*(canicule|cevenol|ilots? frais)/.test(normQuery)) {
+      closeAiDrawer();
+      openCaniculeFromNema();
+      return { badge: '⚡ Action exécutée', text: 'J’ai déplié le bandeau **🌡️ Canicule & Cévenole** en haut de l’accueil.' };
+    }
+    if (/^(ouvre|rejoindre|aider).*(entraide|voisin)/.test(normQuery)) {
+      closeAiDrawer();
+      openEntraideModal();
+      return { badge: '⚡ Action exécutée', text: 'J’ouvre **🤝 Entraide Voisins** pour aider un proche ou un senior de votre rue.' };
+    }
     return null;
   }
 
@@ -1112,11 +1169,12 @@
   // Enrichir le message d'accueil initial de Néma
   if (state.aiMessages && state.aiMessages[0] && state.aiMessages[0].id === 'm0') {
     state.aiMessages[0].badge = '✨ Néma IA · Guide & Renseignements';
-    state.aiMessages[0].text = 'Bonjour ! Je suis **Néma**, l’assistante IA de **Nîmes en Commun**.\n\nJe réponds avec fiabilité à toutes vos questions :\n• **Fonctionnement de l’appli** (onglets, votes, 100 € d’impôts, alertes, accessibilité, sans smartphone) ;\n• **Vie pratique à Nîmes** (urgences, santé, écoles, sorties, bus Tango, démarches, inondations ALABRI) ;\n• **Budget & orthographe** (estimer le coût d’une idée, corriger un texte) ;\n• **Droits, Constitution & contre-pouvoirs** avec sources officielles.\n\n*Astuce : vous pouvez aussi me donner un ordre direct, comme « Agrandis le texte » ou « Lis la page ».*';
+    state.aiMessages[0].text = 'Bonjour ! Je suis **Néma**, l’assistante IA de **Nîmes en Commun**.\n\nJe vous guide sur **toutes les nouveautés et fonctions de l’appli** :\n• **Nouveautés Nîmes** : bandeau **Canicule & Cévenole** (îlots frais, cadereaux ALABRI, Entraide Voisins), projections **Avant/Après**, **Équipage Citoyen** en 1 clic et **Signalement Éclair 15s** routé auto (Ville / Agglo) ;\n• **Mode d’emploi & Accessibilité** (onglets, votes, 100 € d’impôts, alertes, gros texte `Aa++`, lecture audio, sans smartphone) ;\n• **Budget & orthographe** (estimation qualité-prix / matériaux éco, correction d’un texte) ;\n• **Vie pratique à Nîmes & Droits** (urgences, santé, Tango, écoles, Constitution, contre-pouvoirs).\n\n*Astuce : vous pouvez me donner un ordre direct, ex. « Ouvre signalement », « Ouvre canicule », « Agrandis le texte » ou « Lis la page ».*';
     state.aiMessages[0].actions = [
       { label: '❓ Mode d’emploi appli', fn: "aiQuickAction('guide')" },
-      { label: '💶 Estimer une idée', fn: "aiQuickAction('estimer')" },
-      { label: '🆘 Urgences & Santé', fn: "aiQuickAction('urgences')" }
+      { label: '⚡ Signalement 15s', fn: 'openQuickSignalMode(); closeAiDrawer();' },
+      { label: '🌡️ Canicule & Entraide', fn: 'openCaniculeFromNema(); closeAiDrawer();' },
+      { label: '💶 Estimer une idée', fn: "aiQuickAction('estimer')" }
     ];
   }
 
@@ -1664,9 +1722,47 @@
         { label: '↺ Rétablir affichage normal', fn: "setFontSize('normal', false); setHighContrast(false, false);" }
       ];
     }
+    // 11b. Piloter la vigilance Canicule / Cévenole (bandeau accueil)
+    else if (/(vigilance|alerte canicule|alerte cevenole|mode canicule|mode cevenol)/.test(norm)) {
+      const nextVig = /(cevenol|inondation|crue)/.test(norm)
+        ? 'cevenole'
+        : /(canicule|chaleur)/.test(norm)
+          ? 'canicule'
+          : 'normale';
+      const labels = {
+        normale: 'Vigilance normale 🟢',
+        canicule: 'Alerte Canicule 🟠 (îlots frais mis en avant)',
+        cevenole: 'Vigilance Cévenole 🔴 (cadereaux & ALABRI mis en avant)'
+      };
+      innov.vigilance = nextVig;
+      innov.caniculeOpen = nextVig !== 'normale';
+      saveInnovStore();
+      recordAudit('Vigilance Nîmes modifiée', labels[nextVig]);
+      render();
+      reply.text = `🌡️ **Statut Canicule & Cévenole mis à jour : ${labels[nextVig]}**\nLe bandeau d’accueil est synchronisé immédiatement pour tous les habitants.`;
+      reply.actions = [
+        { label: '👀 Voir le bandeau accueil', fn: "closeAdminOverlay(); switchTab('feed');" },
+        { label: '🟢 Repasser en vigilance normale', fn: "runAdminQuickCmd('vigilance normale')" }
+      ];
+    }
+    // 11c. Suivi des Signalements 15s, Entraide Voisins & Équipages Citoyens
+    else if (/(signalement|signalements|entraide|equipage|equipages|co-portage|volontaires)/.test(norm)) {
+      const sigs = innov.quickSignals || [];
+      const totalCrew = state.posts.reduce((acc, p) => acc + getCrewCount(p.id), 0);
+      const sigLines = sigs.slice(0, 4).map(s => {
+        const t = getSignalType(s.cat);
+        const q = getQuarter(s.quarter);
+        return `• **${s.id}** (${t.icon} ${t.label} · ${q.short}) : ${s.text.slice(0, 70)}${s.text.length > 70 ? '…' : ''} → *${s.service}*`;
+      }).join('\n');
+      reply.text = `**Activité terrain Nîmes en direct :**\n• ⚡ **Signalements Éclair 15s :** ${sigs.length} transmis\n• 🤝 **Entraide Voisins :** ${innov.entraideCount} volontaires de rue\n• 🏛️ **Équipages Citoyens :** ${totalCrew} co-porteurs mobilisés sur ${state.posts.length} projets\n\n**Derniers signalements routés :**\n${sigLines || 'Aucun signalement pour le moment.'}`;
+      reply.actions = [
+        { label: '⚡ Ouvrir Signalement 15s', fn: 'closeAdminOverlay(); openQuickSignalMode();' },
+        { label: '🌡️ Activer Alerte Canicule', fn: "runAdminQuickCmd('vigilance canicule')" }
+      ];
+    }
     // 12. Aide commandes admin
     else if (/(aide|help|commandes|que peux tu faire|quoi faire)/.test(norm)) {
-      reply.text = `**Commandes directes de Néma Support Pro :**\n• \`Facture : Libellé | Montant | Année | Catégorie\` — Intégrer une facture confidentielle pour calibrer les barèmes\n• \`barèmes\` / \`factures démo\` — Voir les barèmes calibrés ou charger 4 factures d’exemple\n• \`diagnostic\` — Audit complet (mobile, onglets, Néma FAB, RGAA, liens, logs)\n• \`autofix\` — Réparation automatique des anomalies détectées\n• \`Annonce : Votre message\` — Publier un bandeau officiel en haut de l’appli\n• \`Supprimer annonce\` — Retirer le bandeau\n• \`Ajouter projet : Titre | Quartier | Coût\` — Publier un nouveau projet\n• \`Valider projet #1\` / \`Supprimer projet #3\` — Modérer les projets\n• \`Budget 2000000\` — Modifier le plafond du budget participatif\n• \`Titre : Nouveau nom\` / \`Couleur : bleu\` — Personnaliser l’en-tête\n• \`Annuler\` — Restaurer le dernier Snapshot\n• \`Déployer\` / \`Exporter\` — Télécharger \`index.html\` anonymisé & guide GitHub Pages`;
+      reply.text = `**Commandes directes de Néma Support Pro :**\n• \`Facture : Libellé | Montant | Année | Catégorie\` — Intégrer une facture confidentielle pour calibrer les barèmes\n• \`barèmes\` / \`factures démo\` — Voir les barèmes calibrés ou charger 4 factures d’exemple\n• \`vigilance canicule\` / \`vigilance cevenole\` / \`vigilance normale\` — Piloter le bandeau Canicule & Cévenole\n• \`signalements\` — Suivre les Signalements 15s, l’Entraide Voisins et les Équipages Citoyens\n• \`diagnostic\` — Audit complet (mobile, onglets, Néma FAB, RGAA, liens, logs)\n• \`autofix\` — Réparation automatique des anomalies détectées\n• \`Annonce : Votre message\` — Publier un bandeau officiel en haut de l’appli\n• \`Supprimer annonce\` — Retirer le bandeau\n• \`Ajouter projet : Titre | Quartier | Coût\` — Publier un nouveau projet\n• \`Valider projet #1\` / \`Supprimer projet #3\` — Modérer les projets\n• \`Budget 2000000\` — Modifier le plafond du budget participatif\n• \`Titre : Nouveau nom\` / \`Couleur : bleu\` — Personnaliser l’en-tête\n• \`Annuler\` — Restaurer le dernier Snapshot\n• \`Déployer\` / \`Exporter\` — Télécharger \`index.html\` anonymisé & guide GitHub Pages`;
     }
     // 13. Fallback LLM externe optionnel ou réponse guidée
     else {
@@ -1674,9 +1770,10 @@
       if (llmReply) {
         reply.text = `🌐 **Copilote IA Connecté :**\n\n${llmReply}`;
       } else {
-        reply.text = `Je suis prêt à agir ! Essayez une commande directe ou utilisez un bouton ci-dessous :\n• \`Facture : ...\` · \`barèmes\` · \`diagnostic\` · \`autofix\` · \`Annonce : ...\` · \`Ajouter projet : ...\` · \`Déployer\``;
+        reply.text = `Je suis prêt à agir ! Essayez une commande directe ou utilisez un bouton ci-dessous :\n• \`Facture : ...\` · \`barèmes\` · \`vigilance canicule\` · \`signalements\` · \`diagnostic\` · \`autofix\` · \`Annonce : ...\` · \`Déployer\``;
         reply.actions = [
           { label: '🧾 Gérer les factures & barèmes', fn: "setAdminTab('baremes')" },
+          { label: '⚡ Suivi Signalements & Terrain', fn: "runAdminQuickCmd('signalements')" },
           { label: '🩺 Diagnostic complet', fn: "runAdminQuickCmd('diagnostic')" },
           { label: '📋 Liste des commandes', fn: "runAdminQuickCmd('aide')" }
         ];
@@ -2264,6 +2361,701 @@
     const msgBox = document.getElementById('adminMessagesBox');
     if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
   }
+
+  // ===========================================================================
+  // 6. NOUVEAUTÉS AVANT-GARDISTES NÎMOISES (SIMPLES, UTILES & ZÉRO ENCOMBREMENT)
+  //    1. Canicule & Cévenole (1 ligne repliable + Entraide Voisins)
+  //    2. Projection interactive « Avant / Après » sur chaque projet
+  //    3. Équipage Citoyen (Co-portage en 1 clic)
+  //    4. Signalement Éclair 15s (switch dans Proposer + routage auto Ville/Agglo)
+  // ===========================================================================
+  const INNOV_STORAGE_KEY = 'nimes_innovations_v1';
+
+  function loadInnovStore() {
+    try {
+      const raw = localStorage.getItem(INNOV_STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return {
+      caniculeOpen: false,
+      vigilance: 'normale', // 'normale' | 'canicule' | 'cevenole'
+      entraideJoined: false,
+      entraideQuarter: 'ecusson',
+      entraideRole: 'Prendre des nouvelles d’un senior',
+      entraideCount: 38,
+      crewJoinedIds: [2],
+      crewCounts: { 1: 11, 2: 19, 3: 7, 4: 16, 5: 9 },
+      crewRoles: {},
+      proposerMode: 'idea', // 'idea' | 'signal'
+      signalCat: 'fontaine',
+      signalQuarter: 'ecusson',
+      signalText: '',
+      quickSignals: [
+        {
+          id: 'SIG-NIM-2601',
+          cat: 'fontaine',
+          quarter: 'ecusson',
+          text: 'Fontaine d’eau potable débit très faible près de la Maison Carrée.',
+          service: 'Ville de Nîmes · Espaces Publics',
+          badgeColor: '#C41E3A',
+          date: 'Aujourd’hui · 09h15',
+          status: 'Transmis au service'
+        }
+      ]
+    };
+  }
+
+  const innov = loadInnovStore();
+
+  function saveInnovStore() {
+    try { localStorage.setItem(INNOV_STORAGE_KEY, JSON.stringify(innov)); } catch (e) {}
+  }
+
+  // --- 6.1 Données Projection Avant / Après par projet ---
+  const PROJECT_PROJECTIONS = {
+    1: {
+      beforeTitle: 'Aujourd’hui : couloir minéral brûlant',
+      beforeDesc: 'Sol à 44 °C entre 13h et 17h · 0 point d’eau sur 600 m · Seniors et familles évitent le centre.',
+      afterTitle: 'Demain : parcours frais continu',
+      afterDesc: 'Voiles biosourcées réversibles (avis ABF) + 6 fontaines potables entre Maison Carrée et Halles.',
+      kpis: [
+        { val: '−5 °C', label: 'au sol l’été' },
+        { val: '6', label: 'fontaines potables' },
+        { val: '−18 000', label: 'bouteilles/an' }
+      ],
+      ecoNote: 'Mâts lestés pierre locale sans perçage · toiles naturelles démontables.'
+    },
+    2: {
+      beforeTitle: 'Aujourd’hui : local vacant & accès bio limité',
+      beforeDesc: 'Bâtiment municipal inutilisé · Peu de circuits courts accessibles à tarif solidaire dans le quartier.',
+      afterTitle: 'Demain : cuisine partagée & caisse locale',
+      afterDesc: 'Ateliers anti-gaspi, cuisine collective et paniers fermiers de la Vistrenque accessibles à tous.',
+      kpis: [
+        { val: '< 25 km', label: 'circuit court' },
+        { val: '8 fermes', label: 'du Gard soutenues' },
+        { val: '+220', label: 'familles / sem.' }
+      ],
+      ecoNote: 'Équipements reconditionnés, zéro déchet organique et compostage sur place.'
+    },
+    3: {
+      beforeTitle: 'Aujourd’hui : bouchons & parking plein soleil',
+      beforeDesc: 'Saturation automobile le matin sur l’axe Est · Stationnement non abrité et peu de places vélos.',
+      afterTitle: 'Demain : pôle relais solaire & Trambus rapide',
+      afterDesc: 'Départ toutes les 8 min en heure de pointe + parking ombragé photovoltaïque et abri vélos.',
+      kpis: [
+        { val: '−450', label: 'voitures / jour' },
+        { val: '8 min', label: 'cadence Trambus' },
+        { val: '+120 MWh', label: 'solaire / an' }
+      ],
+      ecoNote: 'Ombrières acier recyclé & panneaux bas-carbone autofinançant une partie du coût.'
+    },
+    4: {
+      beforeTitle: 'Aujourd’hui : murets effondrés & crues rapides',
+      beforeDesc: 'Lors des épisodes cévenols, l’eau dévale les pentes de la garrigue sans frein vers les quartiers aval.',
+      afterTitle: 'Demain : 600 m de restanques filtrantes',
+      afterDesc: 'Murets en pierre sèche restaurés en chantiers citoyens : freinage naturel de l’eau et refuge faune.',
+      kpis: [
+        { val: '−28 %', label: 'ruissellement' },
+        { val: '600 m', label: 'pierre sèche' },
+        { val: '+100 %', label: 'refuge faune' }
+      ],
+      ecoNote: '100 % pierre locale sans ciment · zéro artificialisation.'
+    },
+    5: {
+      beforeTitle: 'Aujourd’hui : carrefour minéral & bruit routier',
+      beforeDesc: 'Bitume imperméable accumulant la chaleur · Peu d’assises ombragées pour les habitants de la rue.',
+      afterTitle: 'Demain : placette piétonne & jardin de poche',
+      afterDesc: '8 arbres méditerranéens en pleine terre, bancs ombragés et kiosque acoustique ouvert à tous.',
+      kpis: [
+        { val: '+180 m²', label: 'pleine terre' },
+        { val: '−4 °C', label: 'en été' },
+        { val: '8 arbres', label: 'locaux plantés' }
+      ],
+      ecoNote: 'Bois certifié PEFC/FSC, sols perméables clairs et essences sobres en eau.'
+    }
+  };
+
+  function getProjectionForPost(p) {
+    if (PROJECT_PROJECTIONS[p.id]) return PROJECT_PROJECTIONS[p.id];
+    const themePresets = {
+      'Eau & Fraîcheur': [
+        { val: '−4 °C', label: 'îlot de fraîcheur' },
+        { val: '−22 %', label: 'ruissellement' },
+        { val: '+120 m²', label: 'surface fraîche' }
+      ],
+      'Mobilité': [
+        { val: '−30 %', label: 'trafic local' },
+        { val: '100 %', label: 'sécurisé PMR/vélo' },
+        { val: '−15 t', label: 'CO₂ / an' }
+      ],
+      'Solidarité & Communs': [
+        { val: '+150', label: 'riverains aidés' },
+        { val: '100 %', label: 'accès libre' },
+        { val: 'Local', label: 'co-géré quartier' }
+      ]
+    };
+    return {
+      beforeTitle: 'Aujourd’hui : besoin identifié sur le terrain',
+      beforeDesc: `Situation actuelle dans ${getQuarter(p.territoryKey).short} avant aménagement citoyen.`,
+      afterTitle: 'Demain : transformation réalisée',
+      afterDesc: p.summary,
+      kpis: themePresets[p.theme] || [
+        { val: '+100 %', label: 'qualité de vie' },
+        { val: 'Éco', label: 'matériaux durables' },
+        { val: 'Local', label: 'ouvert à tous' }
+      ],
+      ecoNote: p.livingImpact || 'Conception durable privilégiant les matériaux écologiques locaux.'
+    };
+  }
+
+  // --- 6.2 Routage automatique Signalement Éclair 15s (Ville vs Agglo) ---
+  const SIGNAL_TYPES = [
+    { key: 'fontaine', icon: '💧', label: 'Fontaine', service: 'Ville de Nîmes · Eau & Espaces Publics', org: 'Ville de Nîmes', color: '#1D3E63', bg: '#EDF3F9', placeholder: 'Ex : Fontaine en panne ou fuite place aux Herbes...' },
+    { key: 'voirie', icon: '🛣️', label: 'Voirie', service: 'Ville de Nîmes · Voirie & Proximité', org: 'Ville de Nîmes', color: '#C41E3A', bg: '#FDF2F4', placeholder: 'Ex : Nid-de-poule, trottoir abîmé ou éclairage HS...' },
+    { key: 'dechets', icon: '♻️', label: 'Déchets', service: 'Nîmes Métropole · Collecte & Propreté', org: 'Nîmes Métropole (Agglo)', color: '#1F5E3B', bg: '#EEF7F1', placeholder: 'Ex : Conteneur plein ou dépôt sauvage rue...' },
+    { key: 'tango', icon: '🚌', label: 'Arrêt Tango', service: 'Nîmes Métropole · Mobilités Tango', org: 'Nîmes Métropole (Agglo)', color: '#B97E1F', bg: '#FCF6E8', placeholder: 'Ex : Abribus dégradé ou panneau horaire illisible...' },
+    { key: 'cadereau', icon: '🌧️', label: 'Cadereau', service: 'Nîmes Métropole · GEMAPI / Cadereaux', org: 'Nîmes Métropole (Agglo)', color: '#0F766E', bg: '#ECFDF5', placeholder: 'Ex : Grille bouchée, branches ou obstacle dans le cadereau...' }
+  ];
+
+  function getSignalType(key) {
+    return SIGNAL_TYPES.find(s => s.key === key) || SIGNAL_TYPES[0];
+  }
+
+  // --- 6.3 Actions globales : Canicule & Cévenole + Entraide Voisins ---
+  window.toggleCaniculeBar = function (forceOpen) {
+    innov.caniculeOpen = typeof forceOpen === 'boolean' ? forceOpen : !innov.caniculeOpen;
+    saveInnovStore();
+    render();
+  };
+
+  window.openCaniculeFromNema = function () {
+    innov.caniculeOpen = true;
+    saveInnovStore();
+    switchTab('feed');
+  };
+
+  window.openEntraideModal = function () {
+    const modal = document.getElementById('modalContent');
+    if (!modal) return;
+    modal.innerHTML = `
+      <div class="px-4 py-3 bg-white border-b border-[#E4DCCE] flex items-center justify-between gap-2">
+        <div>
+          <span class="text-[10px] font-bold uppercase text-[#1F5E3B]">Solidarité de rue · Nîmes</span>
+          <h3 class="font-roman text-base font-bold">🤝 Entraide Voisins</h3>
+        </div>
+        <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-lg bg-[#F6F2EA] font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3 text-xs">
+        <p class="text-[#57534E] leading-relaxed">
+          Lors des pics de canicule ou d’épisodes cévenols, un simple coup de fil ou un passage de voisin sauve des vies. Déjà <strong>${innov.entraideCount} voisins volontaires</strong> à Nîmes.
+        </p>
+        <form onsubmit="submitEntraideForm(event)" class="space-y-2.5">
+          <div>
+            <label class="block font-bold mb-1">Mon quartier</label>
+            <select id="entraideQuarterSel" class="w-full bg-white border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs">
+              ${QUARTERS.map(q => `<option value="${q.key}" ${innov.entraideQuarter === q.key ? 'selected' : ''}>${q.short}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Comment je peux aider</label>
+            <select id="entraideRoleSel" class="w-full bg-white border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs">
+              <option ${innov.entraideRole.includes('nouvelles') ? 'selected' : ''}>Prendre des nouvelles d’un senior de ma rue</option>
+              <option ${innov.entraideRole.includes('courses') ? 'selected' : ''}>Aider pour les courses / eau fraîche</option>
+              <option ${innov.entraideRole.includes('inondation') ? 'selected' : ''}>Alerter &amp; aider en cas d’épisode cévenol</option>
+            </select>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#1F5E3B] text-white font-bold cursor-pointer">
+            ${innov.entraideJoined ? '✓ Mettre à jour mon engagement voisin' : '🤝 Je me porte volontaire dans ma rue'}
+          </button>
+        </form>
+        <div class="p-3 rounded-xl bg-[#EDF3F9] border border-[#C9DCF0] text-[11px] text-[#1D3E63] space-y-1">
+          <strong>Inscrire un proche isolé (Registre Canicule CCAS) :</strong>
+          <p>Gratuit et confidentiel auprès du CCAS de la Ville de Nîmes ou via <a href="https://www.nimes.fr/accueil" target="_blank" rel="noopener noreferrer" class="underline font-bold">nimes.fr ↗</a>.</p>
+        </div>
+      </div>
+    `;
+    document.getElementById('modalOverlay').classList.remove('hidden');
+  };
+
+  window.submitEntraideForm = function (e) {
+    e.preventDefault();
+    const q = document.getElementById('entraideQuarterSel').value;
+    const r = document.getElementById('entraideRoleSel').value;
+    if (!innov.entraideJoined) innov.entraideCount += 1;
+    innov.entraideJoined = true;
+    innov.entraideQuarter = q;
+    innov.entraideRole = r;
+    saveInnovStore();
+    closeModal();
+    render();
+    showToast(`🤝 Merci ! Vous faites partie de l’Entraide Voisins (${getQuarter(q).short}).`);
+  };
+
+  // --- 6.4 Actions globales : Équipage Citoyen (Co-portage en 1 clic) ---
+  function getCrewCount(postId) {
+    const base = (innov.crewCounts && innov.crewCounts[postId]) || 4;
+    const joined = (innov.crewJoinedIds || []).includes(postId);
+    return base + (joined && postId !== 2 ? 1 : 0);
+  }
+
+  window.toggleCrewJoin = function (postId) {
+    innov.crewJoinedIds = innov.crewJoinedIds || [];
+    const idx = innov.crewJoinedIds.indexOf(postId);
+    if (idx >= 0) {
+      innov.crewJoinedIds.splice(idx, 1);
+      showToast('Vous avez quitté l’Équipage Citoyen de ce projet.');
+    } else {
+      innov.crewJoinedIds.push(postId);
+      showToast('🤝 Bienvenue dans l’Équipage Citoyen du projet !');
+    }
+    saveInnovStore();
+    render();
+  };
+
+  window.setCrewRoleForPost = function (postId, role) {
+    innov.crewRoles = innov.crewRoles || {};
+    innov.crewRoles[postId] = role;
+    if (!(innov.crewJoinedIds || []).includes(postId)) innov.crewJoinedIds.push(postId);
+    saveInnovStore();
+    openPostDetail(postId);
+    render();
+    showToast(`🤝 Rôle enregistré : ${role}`);
+  };
+
+  // --- 6.5 Actions globales : Projection interactive « Avant / Après » ---
+  window.updateBeforeAfterSlider = function (val) {
+    const pct = Math.max(0, Math.min(100, Number(val)));
+    const afterLayer = document.getElementById('baAfterLayer');
+    const divider = document.getElementById('baDivider');
+    const label = document.getElementById('baSliderLabel');
+    if (afterLayer) afterLayer.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+    if (divider) divider.style.left = `${pct}%`;
+    if (label) label.textContent = pct >= 60 ? 'Vue : Après aménagement 🌿' : pct <= 40 ? 'Vue : Avant (actuel)' : 'Comparaison 50 / 50';
+  };
+
+  window.openBeforeAfterModal = function (postId) {
+    const p = state.posts.find(x => x.id === postId) || state.posts[0];
+    if (!p) return;
+    const q = getQuarter(p.territoryKey);
+    const proj = getProjectionForPost(p);
+    const joined = (innov.crewJoinedIds || []).includes(p.id);
+    const crewCount = getCrewCount(p.id);
+
+    const modal = document.getElementById('modalContent');
+    modal.innerHTML = `
+      <div class="px-4 py-3 bg-white border-b border-[#E4DCCE] flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <span class="text-[10px] font-bold uppercase" style="color:${q.color}">🏛️ Projection Avant / Après · ${q.short}</span>
+          <h3 class="font-roman text-sm font-bold truncate">${escapeHtml(p.title)}</h3>
+        </div>
+        <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-lg bg-[#F6F2EA] font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3.5 text-xs">
+        <!-- Comparateur visuel interactif -->
+        <div class="space-y-2">
+          <div class="relative rounded-2xl overflow-hidden border border-[#DFD6C7] h-36 select-none bg-[#E7DED0]">
+            <!-- COUCHE AVANT (Minéral / Chaleur) -->
+            <div class="absolute inset-0 p-3 flex flex-col justify-between" style="background: linear-gradient(135deg, #D6C7B2 0%, #C4A789 100%);">
+              <div class="flex justify-between items-center">
+                <span class="px-2 py-0.5 rounded-full bg-black/60 text-white text-[10px] font-bold">AVANT · Actuel</span>
+                <span class="text-lg">☀️🏙️</span>
+              </div>
+              <div class="bg-white/85 rounded-xl p-2 text-[11px] text-[#44403C] font-medium">
+                ${escapeHtml(proj.beforeTitle)}
+              </div>
+            </div>
+            <!-- COUCHE APRÈS (Végétalisé / Apaisé) -->
+            <div id="baAfterLayer" class="absolute inset-0 p-3 flex flex-col justify-between" style="background: linear-gradient(135deg, #1F5E3B 0%, #2D7A4E 55%, #1D3E63 100%); clip-path: inset(0 30% 0 0);">
+              <div class="flex justify-between items-center">
+                <span class="px-2 py-0.5 rounded-full bg-[#FDE68A] text-[#1C1917] text-[10px] font-extrabold">APRÈS · Projeté</span>
+                <span class="text-lg">🌿💧</span>
+              </div>
+              <div class="bg-white/95 rounded-xl p-2 text-[11px] text-[#1F5E3B] font-bold">
+                ${escapeHtml(proj.afterTitle)}
+              </div>
+            </div>
+            <div id="baDivider" class="absolute top-0 bottom-0 w-0.5 bg-white shadow-md pointer-events-none" style="left: 70%;"></div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-[10px] font-bold text-[#57534E]">
+              <span>◀ Avant</span>
+              <span id="baSliderLabel" class="text-[#1F5E3B]">Vue : Après aménagement 🌿</span>
+              <span>Après ▶</span>
+            </div>
+            <input type="range" min="0" max="100" value="70" oninput="updateBeforeAfterSlider(this.value)" aria-label="Curseur Avant Après" class="w-full accent-[#1F5E3B] cursor-pointer" />
+          </div>
+        </div>
+
+        <!-- 3 indicateurs chiffrés concrets -->
+        <div class="grid grid-cols-3 gap-2">
+          ${proj.kpis.map(k => `
+            <div class="bg-white border border-[#E4DCCE] rounded-xl p-2.5 text-center">
+              <div class="font-roman text-sm font-extrabold text-[#1F5E3B]">${escapeHtml(k.val)}</div>
+              <div class="text-[10px] text-[#57534E] leading-tight mt-0.5">${escapeHtml(k.label)}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- Détail Avant vs Après -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div class="bg-[#FAF8F4] border border-[#E4DCCE] rounded-xl p-3 space-y-1">
+            <div class="text-[10px] font-bold uppercase text-[#78716C]">Situation actuelle</div>
+            <p class="text-[#57534E]">${escapeHtml(proj.beforeDesc)}</p>
+          </div>
+          <div class="bg-[#EEF7F1] border border-[#B8DBC4] rounded-xl p-3 space-y-1">
+            <div class="text-[10px] font-bold uppercase text-[#1F5E3B]">Transformation attendue</div>
+            <p class="text-[#1C1917]">${escapeHtml(proj.afterDesc)}</p>
+          </div>
+        </div>
+
+        <div class="text-[11px] bg-white border border-[#E4DCCE] rounded-xl p-2.5 text-[#1D3E63]">
+          🌿 <strong>Matériaux &amp; sobriété :</strong> ${escapeHtml(proj.ecoNote)}
+        </div>
+
+        <div class="flex gap-2">
+          <button type="button" onclick="toggleCrewJoin(${p.id}); openBeforeAfterModal(${p.id});" class="flex-1 py-2.5 rounded-xl text-xs font-bold cursor-pointer ${joined ? 'bg-[#1F5E3B] text-white' : 'bg-[#EDF3F9] text-[#1D3E63] border border-[#C9DCF0]'}">
+            ${joined ? `✓ Dans l’Équipage (${crewCount})` : `🤝 Rejoindre l’Équipage (${crewCount})`}
+          </button>
+          <button type="button" onclick="openPostDetail(${p.id})" class="px-3.5 py-2.5 rounded-xl bg-[#1C1917] text-white text-xs font-bold cursor-pointer">Débat →</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('modalOverlay').classList.remove('hidden');
+  };
+
+  // --- 6.6 Actions globales : Switch Proposer (Idée vs Signalement Éclair 15s) ---
+  window.setProposerMode = function (mode) {
+    innov.proposerMode = mode === 'signal' ? 'signal' : 'idea';
+    saveInnovStore();
+    render();
+  };
+  window.openQuickSignalMode = function () {
+    innov.proposerMode = 'signal';
+    saveInnovStore();
+    switchTab('studio');
+  };
+  window.openIdeaMode = function () {
+    innov.proposerMode = 'idea';
+    saveInnovStore();
+    switchTab('studio');
+  };
+  window.setQuickSignalCat = function (cat) {
+    innov.signalCat = cat;
+    saveInnovStore();
+    render();
+  };
+  window.updateQuickSignalQuarter = function (q) {
+    innov.signalQuarter = q;
+    saveInnovStore();
+  };
+  window.updateQuickSignalText = function (txt) {
+    innov.signalText = txt;
+  };
+  window.fixQuickSignalWithNema = function () {
+    const inp = document.getElementById('quickSignalText');
+    if (!inp || !inp.value.trim()) { showToast('Écrivez d’abord quelques mots à corriger.'); return; }
+    const res = correctFrenchText(inp.value);
+    inp.value = res.corrected;
+    innov.signalText = res.corrected;
+    showToast(res.changes.length ? '✨ Texte corrigé par Néma !' : '✨ Orthographe impeccable !');
+  };
+  window.submitQuickSignalForm = function (e) {
+    e.preventDefault();
+    const inp = document.getElementById('quickSignalText');
+    const raw = (inp ? inp.value : innov.signalText || '').trim();
+    if (!raw) return;
+    // Correction automatique douce par Néma avant envoi
+    const cleaned = correctFrenchText(raw).corrected;
+    const catInfo = getSignalType(innov.signalCat);
+    const sigId = 'SIG-NIM-' + Math.floor(1000 + Math.random() * 9000);
+    innov.quickSignals = innov.quickSignals || [];
+    innov.quickSignals.unshift({
+      id: sigId,
+      cat: innov.signalCat,
+      quarter: innov.signalQuarter,
+      text: cleaned,
+      service: catInfo.service,
+      badgeColor: catInfo.color,
+      date: 'À l’instant',
+      status: 'Routé automatiquement'
+    });
+    innov.signalText = '';
+    saveInnovStore();
+    render();
+    showToast(`⚡ ${sigId} transmis → ${catInfo.org} !`);
+  };
+
+  // --- 6.7 Rendu enrichi de Quartiers (1 ligne Canicule & Cévenole + Avant/Après + Équipage) ---
+  window.renderFeed = function () {
+    const themes = ['all', 'Eau & Fraîcheur', 'Mobilité', 'Solidarité & Communs', 'Culture & Patrimoine'];
+    const filtered = state.posts.filter(p => state.onlyMyAlertsFilter ? matchesUserAlerts(p.territoryKey, p.theme) : (state.selectedQuarter === 'all' || p.territoryKey === state.selectedQuarter) && (state.feedTheme === 'all' || p.theme === state.feedTheme));
+    const hasExtraFilter = state.onlyMyAlertsFilter || state.feedTheme !== 'all';
+
+    const vigMap = {
+      normale: { dot: '#10B981', label: 'Vigilance normale', tagBg: 'bg-[#EEF7F1] text-[#1F5E3B]' },
+      canicule: { dot: '#F59E0B', label: 'Alerte Canicule', tagBg: 'bg-[#FEF3C7] text-[#92400E]' },
+      cevenole: { dot: '#EF4444', label: 'Vigilance Cévenole', tagBg: 'bg-[#FEE2E2] text-[#991B1B]' }
+    };
+    const vig = vigMap[innov.vigilance || 'normale'] || vigMap.normale;
+
+    const caniculeBarHtml = `
+      <section class="card-nimes overflow-hidden">
+        <button
+          type="button"
+          onclick="toggleCaniculeBar()"
+          aria-expanded="${innov.caniculeOpen ? 'true' : 'false'}"
+          class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#FAF8F4] cursor-pointer"
+        >
+          <span class="flex items-center gap-2 text-xs font-bold text-[#1C1917] min-w-0">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background:${vig.dot}"></span>
+            <span class="truncate">🌡️ Canicule &amp; Cévenole · Îlots frais &amp; Entraide</span>
+          </span>
+          <span class="text-[11px] font-bold text-[#1D3E63] shrink-0">${innov.caniculeOpen ? 'Fermer ▴' : 'Ouvrir ▾'}</span>
+        </button>
+
+        ${innov.caniculeOpen ? `
+          <div class="px-3.5 pb-3.5 pt-2 border-t border-[#ECE5D8] bg-[#FAF8F4] space-y-2.5 text-xs animate-fade">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${vig.tagBg}">${vig.label} · Gard</span>
+              <div class="flex gap-2 text-[11px]">
+                <a href="https://vigilance.meteofrance.fr/fr/gard" target="_blank" rel="noopener noreferrer" class="font-bold text-[#1D3E63] hover:underline">Météo Gard ↗</a>
+                <a href="https://www.vigicrues.gouv.fr/" target="_blank" rel="noopener noreferrer" class="font-bold text-[#1F5E3B] hover:underline">Vigicrues ↗</a>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="bg-white border border-[#E4DCCE] rounded-xl p-2.5 space-y-1">
+                <div class="font-bold text-[#1F5E3B] text-[11px]">🌿 Îlots frais ouverts</div>
+                <p class="text-[11px] text-[#57534E]">Jardins de la Fontaine (jusqu’à 22h30 en canicule), Carré d’Art climatisé &amp; 14 fontaines potables.</p>
+              </div>
+              <div class="bg-white border border-[#E4DCCE] rounded-xl p-2.5 space-y-1">
+                <div class="font-bold text-[#1D3E63] text-[11px]">🌧️ Cadereaux &amp; Aides ALABRI</div>
+                <p class="text-[11px] text-[#57534E]">Diagnostic inondation gratuit + aides jusqu’à 80 % (<a href="https://www.nimes-metropole.fr/plan-du-site" target="_blank" rel="noopener noreferrer" class="underline font-semibold text-[#1D3E63]">Nîmes Métropole ↗</a>).</p>
+              </div>
+            </div>
+
+            <button type="button" onclick="openEntraideModal()" class="w-full py-2.5 px-3 rounded-xl font-bold text-xs cursor-pointer flex items-center justify-between gap-2 ${innov.entraideJoined ? 'bg-[#1F5E3B] text-white' : 'bg-[#EEF7F1] text-[#1F5E3B] border border-[#B8DBC4]'}">
+              <span>🤝 Entraide Voisins — ${innov.entraideJoined ? 'Volontaire actif dans ma rue ✓' : 'Aider un senior de ma rue'}</span>
+              <span class="text-[11px] opacity-90 shrink-0">${innov.entraideCount} voisins →</span>
+            </button>
+          </div>
+        ` : ''}
+      </section>
+    `;
+
+    const cardsHtml = filtered.length ? filtered.map(p => {
+      const q = getQuarter(p.territoryKey);
+      const total = p.support + p.nuance + p.block;
+      const pctSupport = Math.round((p.support / total) * 100);
+      const pctNuance = Math.round((p.nuance / total) * 100);
+      const joinedCrew = (innov.crewJoinedIds || []).includes(p.id);
+      const crewCount = getCrewCount(p.id);
+
+      return `
+        <article class="card-nimes p-4 space-y-3 animate-fade">
+          <div class="flex items-center justify-between gap-2">
+            <span style="background:${q.bg};color:${q.color}" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold truncate">📍 ${q.short}</span>
+            <span class="text-xs font-bold tabular-nums text-[#57534E] bg-[#F6F2EA] px-2.5 py-0.5 rounded-lg border border-[#E4DCCE] shrink-0">${p.cost}</span>
+          </div>
+          <div class="space-y-1">
+            <h3 class="font-roman text-[15px] font-bold leading-snug text-[#1C1917]">${p.title}</h3>
+            <p class="text-xs text-[#57534E] leading-relaxed">${p.summary}</p>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center text-[11px]">
+              <span class="font-semibold text-[#1F5E3B]">Consensus ${pctSupport}% · ${p.support} soutiens</span>
+              <button type="button" onclick="openBeforeAfterModal(${p.id})" class="font-extrabold text-[#C41E3A] hover:underline cursor-pointer">🏛️ Avant/Après →</button>
+            </div>
+            <div class="w-full h-2 rounded-full overflow-hidden flex bg-[#ECE5D8]"><div style="width:${pctSupport}%" class="bg-[#1F5E3B]"></div><div style="width:${pctNuance}%" class="bg-[#D99B26]"></div><div style="width:${100-pctSupport-pctNuance}%" class="bg-[#C41E3A]"></div></div>
+          </div>
+          <div class="flex flex-wrap justify-between items-center gap-1.5 pt-2 border-t border-[#F0EAE0]">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="votePost(${p.id},'support')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${p.userVote==='support'?'bg-[#1F5E3B] text-white':'bg-[#EEF7F1] text-[#1F5E3B]'}">Soutenir (${p.support})</button>
+              <button type="button" onclick="votePost(${p.id},'nuance')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${p.userVote==='nuance'?'bg-[#B97E1F] text-white':'bg-[#FCF6E8] text-[#9A6512]'}">Améliorer</button>
+              <button type="button" onclick="toggleCrewJoin(${p.id})" title="Rejoindre l'équipe citoyenne du projet" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer border ${joinedCrew?'bg-[#1D3E63] text-white border-[#1D3E63]':'bg-[#EDF3F9] text-[#1D3E63] border-[#C9DCF0]'}">${joinedCrew ? `✓ Équipage (${crewCount})` : `🤝 Équipage (${crewCount})`}</button>
+            </div>
+            <button type="button" onclick="openPostDetail(${p.id})" class="text-xs font-bold text-[#1D3E63] hover:underline cursor-pointer">Débat →</button>
+          </div>
+        </article>
+      `;
+    }).join('') : `<div class="card-nimes p-6 text-center space-y-2.5"><p class="font-roman font-bold">Aucun projet dans ce filtre</p><button onclick="resetFeedFilters()" class="px-4 py-2 rounded-xl bg-[#1C1917] text-white text-xs font-bold cursor-pointer">Tout afficher</button></div>`;
+
+    return `
+      ${caniculeBarHtml}
+
+      <!-- Barre de quartiers épurée -->
+      <section class="space-y-2">
+        <div class="flex items-center gap-1.5 overflow-x-auto pill-scroll pb-0.5">
+          <button onclick="selectQuarter('all')" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap cursor-pointer border ${!state.onlyMyAlertsFilter&&state.selectedQuarter==='all'?'bg-[#1C1917] text-white border-[#1C1917]':'bg-white text-[#57534E] border-[#E4DCCE]'}">Tous quartiers</button>
+          ${QUARTERS.map(q => {
+            const sel = !state.onlyMyAlertsFilter && state.selectedQuarter === q.key;
+            return `<button onclick="selectQuarter('${q.key}')" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer border ${sel?'bg-[#C41E3A] text-white border-[#C41E3A]':'bg-white text-[#1C1917] border-[#E4DCCE]'}">${q.short}</button>`;
+          }).join('')}
+        </div>
+
+        <div class="flex items-center justify-between gap-2 px-0.5">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button onclick="toggleFeedFilters()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${state.showFeedFilters || hasExtraFilter ? 'bg-[#1D3E63] text-white border-[#1D3E63]' : 'bg-white text-[#57534E] border-[#E4DCCE]'}">
+              Filtres${hasExtraFilter ? ' · Actifs' : ''}
+            </button>
+            <button onclick="toggleOnlyMyAlerts()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${state.onlyMyAlertsFilter ? 'bg-[#1F5E3B] text-white border-[#1F5E3B]' : 'bg-white text-[#57534E] border-[#E4DCCE]'}">
+              🔔 Mes alertes
+            </button>
+          </div>
+          <span class="text-[11px] text-[#57534E] shrink-0">${filtered.length} projet${filtered.length > 1 ? 's' : ''}</span>
+        </div>
+
+        ${state.showFeedFilters ? `
+          <div class="card-nimes p-2.5 flex items-center gap-1.5 overflow-x-auto pill-scroll animate-fade">
+            ${themes.map(t => `<button onclick="setFeedTheme('${t}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap cursor-pointer ${!state.onlyMyAlertsFilter&&state.feedTheme===t?'bg-[#1D3E63] text-white':'bg-[#F6F2EA] text-[#57534E]'}">${t==='all'?'Tous domaines':t}</button>`).join('')}
+          </div>
+        ` : ''}
+      </section>
+
+      <div class="space-y-3.5">${cardsHtml}</div>
+    `;
+  };
+
+  // --- 6.8 Enrichir openPostDetail avec Avant/Après + Équipage Citoyen ---
+  const origOpenPostDetail = window.openPostDetail;
+  window.openPostDetail = function (id) {
+    const p = state.posts.find(x => x.id === id);
+    if (!p) return origOpenPostDetail(id);
+    const q = getQuarter(p.territoryKey);
+    const joined = (innov.crewJoinedIds || []).includes(p.id);
+    const crewCount = getCrewCount(p.id);
+    const myRole = (innov.crewRoles || {})[p.id] || '';
+    const roles = ['Arrosage & soin', 'Chantier bénévole', 'Relais quartier', 'Lien asso / mairie'];
+
+    document.getElementById('modalContent').innerHTML = `
+      <div class="px-4 py-3 bg-white border-b border-[#E4DCCE] flex justify-between gap-2">
+        <div class="min-w-0">
+          <span class="text-[11px] font-bold" style="color:${q.color}">📍 ${q.full} · ${p.type}</span>
+          <h3 class="font-roman text-sm font-bold truncate">${p.title}</h3>
+        </div>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-lg bg-[#F6F2EA] font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-[#57534E]">Par <strong class="text-[#1C1917]">${p.author}</strong> · ${p.theme}</p>
+          <button type="button" onclick="openBeforeAfterModal(${p.id})" class="px-2.5 py-1 rounded-lg bg-[#FDF2F4] text-[#C41E3A] border border-[#F5CCD4] text-[11px] font-bold shrink-0 cursor-pointer">🏛️ Avant/Après</button>
+        </div>
+        <p>${p.summary}</p>
+        <div class="card-nimes p-3 space-y-1">
+          <div><strong>Coût :</strong> ${p.cost} (${p.competence})</div>
+          <div><strong>Entretien :</strong> ${p.maintenance}</div>
+          <div><strong>Vivant :</strong> ${p.livingImpact}</div>
+          <div><strong>Vigilance :</strong> ${p.risks}</div>
+        </div>
+
+        <!-- Équipage Citoyen -->
+        <div class="bg-[#EDF3F9] border border-[#C9DCF0] rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-[#1D3E63]">🤝 Équipage Citoyen (${crewCount} volontaires)</span>
+            <button type="button" onclick="toggleCrewJoin(${p.id}); openPostDetail(${p.id});" class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${joined ? 'bg-[#1F5E3B] text-white' : 'bg-[#1D3E63] text-white'}">${joined ? '✓ Inscrit' : '+ Rejoindre'}</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${roles.map(r => `<button type="button" onclick="setCrewRoleForPost(${p.id}, '${r.replace(/'/g, "\\'")}')" class="px-2 py-1 rounded-lg text-[10px] font-semibold border cursor-pointer ${myRole === r && joined ? 'bg-[#1D3E63] text-white border-[#1D3E63]' : 'bg-white text-[#1D3E63] border-[#C9DCF0]'}">${myRole === r && joined ? '✓ ' : '+ '}${r}</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="font-bold">Discussion (${p.comments.length})</div>
+          ${p.comments.map(c => `<div class="bg-white p-2.5 rounded-xl border border-[#E4DCCE]"><div class="font-semibold text-[#1D3E63] text-[11px]">${c.author}</div><p>${c.text}</p></div>`).join('') || '<p class="italic text-[#57534E]">Aucun commentaire.</p>'}
+        </div>
+        <form onsubmit="submitComment(event,${p.id})" class="flex gap-1.5">
+          <input id="newCommentInput" type="text" required placeholder="Améliorer cette idée..." class="flex-1 bg-white border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs" />
+          <button type="button" onclick="fixCommentInput()" class="px-2.5 py-2 rounded-xl bg-[#EDF3F9] text-[#1D3E63] font-bold cursor-pointer">✨</button>
+          <button type="submit" class="px-3 py-2 rounded-xl bg-[#C41E3A] text-white font-semibold cursor-pointer">Envoyer</button>
+        </form>
+      </div>
+    `;
+    document.getElementById('modalOverlay').classList.remove('hidden');
+  };
+
+  // --- 6.9 Enrichir l'onglet Proposer : Switch 💡 Idée Citoyenne / ⚡ Signalement 15s ---
+  const origRenderStudio = window.renderStudio;
+  window.renderStudio = function () {
+    const modeSwitch = `
+      <div class="flex gap-1.5 bg-white p-1 rounded-xl border border-[#E4DCCE] mb-3">
+        <button type="button" onclick="setProposerMode('idea')" class="flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer ${innov.proposerMode === 'idea' ? 'bg-[#1C1917] text-white' : 'text-[#57534E]'}">💡 Idée Citoyenne</button>
+        <button type="button" onclick="setProposerMode('signal')" class="flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer ${innov.proposerMode === 'signal' ? 'bg-[#C41E3A] text-white' : 'text-[#57534E]'}">⚡ Signalement 15s</button>
+      </div>
+    `;
+
+    if (innov.proposerMode !== 'signal') {
+      return modeSwitch + origRenderStudio();
+    }
+
+    const activeCat = getSignalType(innov.signalCat);
+    const recentSignals = innov.quickSignals || [];
+
+    return `
+      ${modeSwitch}
+      <section class="space-y-3.5 animate-fade">
+        <form onsubmit="submitQuickSignalForm(event)" class="card-nimes p-4 space-y-3">
+          <div>
+            <span class="text-[10px] font-bold uppercase text-[#C41E3A]">Signalement Éclair · 15 secondes</span>
+            <h2 class="font-roman text-[16px] font-bold">Signaler un problème du quotidien</h2>
+          </div>
+
+          <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+            ${SIGNAL_TYPES.map(t => `
+              <button type="button" onclick="setQuickSignalCat('${t.key}')" class="py-2 px-1.5 rounded-xl text-[11px] font-bold border cursor-pointer text-center ${innov.signalCat === t.key ? 'bg-[#1C1917] text-white border-[#1C1917]' : 'bg-[#FAF8F4] text-[#1C1917] border-[#E4DCCE]'}">
+                <span class="block text-base leading-none mb-1">${t.icon}</span>
+                <span>${t.label}</span>
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Routage automatique en temps réel -->
+          <div class="rounded-xl px-3 py-2 text-[11px] border flex items-center justify-between gap-2" style="background:${activeCat.bg}; border-color:${activeCat.color}33; color:${activeCat.color};">
+            <span><strong>Routage auto :</strong> ${activeCat.service}</span>
+            <span class="font-extrabold shrink-0">✓</span>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1">Quartier</label>
+            <select onchange="updateQuickSignalQuarter(this.value)" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs">
+              ${QUARTERS.map(q => `<option value="${q.key}" ${innov.signalQuarter === q.key ? 'selected' : ''}>${q.short}</option>`).join('')}
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1">Où &amp; quoi ? (1 phrase suffit)</label>
+            <textarea id="quickSignalText" rows="2" required oninput="updateQuickSignalText(this.value)" placeholder="${escapeHtml(activeCat.placeholder)}" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs outline-none">${escapeHtml(innov.signalText || '')}</textarea>
+          </div>
+
+          <div class="flex gap-2">
+            <button type="button" onclick="fixQuickSignalWithNema()" class="px-3 py-2 rounded-xl bg-[#EDF3F9] border border-[#C9DCF0] text-[#1D3E63] text-xs font-bold cursor-pointer">✨ Corriger</button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#C41E3A] hover:bg-[#9B162D] text-white text-xs font-extrabold cursor-pointer">⚡ Envoyer au bon service</button>
+          </div>
+        </form>
+
+        <div class="space-y-2">
+          <h3 class="font-roman text-sm font-bold px-1">Mes derniers signalements (${recentSignals.length})</h3>
+          ${recentSignals.slice(0, 5).map(sig => {
+            const tInfo = getSignalType(sig.cat);
+            const qInfo = getQuarter(sig.quarter);
+            return `
+              <div class="card-nimes p-3 space-y-1 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-[#1C1917]">${tInfo.icon} ${tInfo.label} · ${qInfo.short}</span>
+                  <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EEF7F1] text-[#1F5E3B]">${escapeHtml(sig.id)}</span>
+                </div>
+                <p class="text-[#57534E]">${escapeHtml(sig.text)}</p>
+                <div class="flex items-center justify-between text-[10px] text-[#78716C] pt-1 border-t border-[#F2ECE2]">
+                  <span class="font-semibold text-[#1D3E63]">→ ${escapeHtml(sig.service)}</span>
+                  <span>${escapeHtml(sig.date)}</span>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    `;
+  };
 
   // Initialisation au démarrage
   const ovEl = document.getElementById('adminOverlay');
