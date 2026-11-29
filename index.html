@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Nîmes en Commun — Démo Interactive, 100 € d'Impôts &amp; IA Néma</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
@@ -21,25 +21,72 @@
       --nimes-denim-soft: #EDF3F9;
       --nimes-ochre: #B97E1F;
       --nimes-ochre-soft: #FCF6E8;
+      --nav-height: 66px;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-    body {
+    html, body {
       margin: 0;
       padding: 0;
+      height: 100%;
       background: #E8E1D4;
       color: var(--nimes-ink);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      font-size: 14px;
-      line-height: 1.45;
+      font-size: 14.5px;
+      line-height: 1.5;
     }
 
-    .a11y-large { font-size: 16px !important; }
-    .a11y-large .text-xs { font-size: 14px !important; line-height: 1.5 !important; }
-    .a11y-large .text-\[11px\] { font-size: 13px !important; }
-    .a11y-large .text-\[10px\] { font-size: 12px !important; }
-    .a11y-large .card-nimes { border-width: 2px; border-color: #1C1917; }
+    /* =====================================================================
+       ACCESSIBILITÉ : MODES GRAND TEXTE (Aa+) & TRÈS GRAND / MALVOYANTS (Aa++)
+       ===================================================================== */
+    .font-large {
+      font-size: 17px !important;
+      --nav-height: 72px;
+    }
+    .font-large .text-\[10px\] { font-size: 13px !important; line-height: 1.35 !important; }
+    .font-large .text-\[11px\] { font-size: 14px !important; line-height: 1.45 !important; }
+    .font-large .text-xs { font-size: 15.5px !important; line-height: 1.5 !important; }
+    .font-large .text-sm,
+    .font-large .text-\[14px\] { font-size: 17px !important; line-height: 1.45 !important; }
+    .font-large .text-\[15px\],
+    .font-large .text-\[16px\],
+    .font-large .text-base { font-size: 19px !important; line-height: 1.35 !important; }
+    .font-large .text-\[17px\] { font-size: 20px !important; }
+    .font-large input,
+    .font-large select,
+    .font-large textarea { font-size: 16px !important; }
+    .font-large .card-nimes { border-width: 1.5px; border-color: #CFC5B4; }
+
+    .font-xlarge {
+      font-size: 20px !important;
+      --nav-height: 78px;
+    }
+    .font-xlarge .text-\[10px\] { font-size: 15px !important; line-height: 1.35 !important; }
+    .font-xlarge .text-\[11px\] { font-size: 16.5px !important; line-height: 1.45 !important; }
+    .font-xlarge .text-xs { font-size: 18px !important; line-height: 1.55 !important; }
+    .font-xlarge .text-sm,
+    .font-xlarge .text-\[14px\] { font-size: 20px !important; line-height: 1.45 !important; }
+    .font-xlarge .text-\[15px\],
+    .font-xlarge .text-\[16px\],
+    .font-xlarge .text-base { font-size: 22px !important; line-height: 1.35 !important; }
+    .font-xlarge .text-\[17px\] { font-size: 23px !important; }
+    .font-xlarge input,
+    .font-xlarge select,
+    .font-xlarge textarea { font-size: 18px !important; padding-top: 10px !important; padding-bottom: 10px !important; }
+    .font-xlarge button { min-height: 40px; }
+    .font-xlarge .card-nimes {
+      border-width: 2px !important;
+      border-color: #1C1917 !important;
+      color: #000000;
+    }
+    .font-xlarge .text-\[\#57534E\],
+    .font-xlarge .text-\[\#78716C\] {
+      color: #292524 !important;
+    }
+    /* Sur la barre d'onglets, garder des libellés propres sans débordement en mode Aa++ */
+    .font-xlarge .bottom-nav .nav-label { font-size: 12px !important; line-height: 1.15 !important; }
+    .font-large .bottom-nav .nav-label { font-size: 11.5px !important; line-height: 1.15 !important; }
 
     .font-roman {
       font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
@@ -67,6 +114,7 @@
 
     .stage-wrapper {
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -76,7 +124,7 @@
 
     .app-shell {
       width: 100%;
-      max-width: 438px;
+      max-width: 448px;
       background: var(--nimes-stone);
       border-radius: 30px;
       box-shadow: 0 24px 60px rgba(28, 25, 23, 0.22), 0 0 0 6px #231F1D, 0 0 0 8px #4A423B;
@@ -84,7 +132,7 @@
       display: flex;
       flex-direction: column;
       height: 855px;
-      max-height: calc(100vh - 76px);
+      max-height: calc(100dvh - 76px);
       position: relative;
       transition: max-width 0.25s ease, border-radius 0.25s ease;
     }
@@ -93,30 +141,56 @@
       max-width: 920px;
       border-radius: 18px;
       box-shadow: 0 18px 48px rgba(28, 25, 23, 0.14), 0 0 0 1px var(--nimes-border);
-      height: calc(100vh - 76px);
+      height: calc(100dvh - 76px);
     }
 
-    @media (max-width: 520px) {
-      .stage-wrapper { padding: 0; background: var(--nimes-stone); }
+    @media (max-width: 640px) {
+      .stage-wrapper {
+        padding: 0;
+        min-height: 100dvh;
+        height: 100dvh;
+        background: var(--nimes-stone);
+      }
       .desktop-toolbar { display: none !important; }
-      .app-shell {
+      .app-shell,
+      .app-shell.wide-mode {
+        position: fixed;
+        inset: 0;
+        width: 100%;
         max-width: 100%;
+        height: 100%;
+        height: 100dvh;
+        max-height: 100dvh;
         border-radius: 0;
         box-shadow: none;
-        height: 100vh;
-        max-height: 100vh;
       }
     }
 
     .app-scroll {
-      flex: 1;
+      flex: 1 1 auto;
+      min-height: 0;
       overflow-y: auto;
       overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
       scroll-behavior: smooth;
-      padding-bottom: 104px;
+      padding-bottom: 108px;
     }
     .app-scroll::-webkit-scrollbar { width: 5px; }
     .app-scroll::-webkit-scrollbar-thumb { background: #D5CBB9; border-radius: 99px; }
+
+    /* Barre de navigation basse toujours visible (élément flex, plus jamais masquée sur mobile) */
+    .bottom-nav {
+      flex-shrink: 0;
+      width: 100%;
+      background: #FFFFFF;
+      border-top: 1px solid var(--nimes-border);
+      box-shadow: 0 -4px 16px rgba(28, 25, 23, 0.07);
+      padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px));
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 2px;
+      z-index: 30;
+    }
 
     .card-nimes {
       background: #FFFFFF;
@@ -128,8 +202,32 @@
     .pill-scroll::-webkit-scrollbar { display: none; }
     .pill-scroll { -ms-overflow-style: none; scrollbar-width: none; }
 
-    .nav-btn { transition: color 0.15s ease, transform 0.15s ease; }
-    .nav-btn.active { color: var(--nimes-red); }
+    .nav-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 2px;
+      border-radius: 12px;
+      color: #57534E;
+      transition: color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+    }
+    .nav-btn.active {
+      color: var(--nimes-red);
+      background-color: var(--nimes-red-soft);
+    }
+    .nav-btn.active::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 22%;
+      right: 22%;
+      height: 2.5px;
+      border-radius: 99px;
+      background-color: var(--nimes-red);
+    }
     .nav-btn:active { transform: scale(0.95); }
 
     @keyframes fadeUp {
@@ -140,7 +238,7 @@
 
     .toast-box {
       position: absolute;
-      bottom: 76px;
+      bottom: calc(var(--nav-height) + 74px + env(safe-area-inset-bottom, 0px));
       left: 16px;
       right: 16px;
       z-index: 80;
@@ -149,18 +247,22 @@
       justify-content: center;
     }
 
+    /* Bouton flottant Néma bien surélevé au-dessus des onglets et confortable au pouce */
     .ai-fab {
       position: absolute;
-      right: 14px;
-      bottom: 72px;
+      right: 16px;
+      bottom: calc(var(--nav-height) + 22px + env(safe-area-inset-bottom, 0px));
       z-index: 35;
+      min-height: 48px;
+      padding: 11px 16px;
       background: linear-gradient(135deg, #1D3E63 0%, #1F5E3B 100%);
       color: #FFFFFF;
       border: 2px solid #FFFFFF;
-      box-shadow: 0 8px 24px rgba(29, 62, 99, 0.35);
+      box-shadow: 0 10px 26px rgba(29, 62, 99, 0.38);
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
-    .ai-fab:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(29, 62, 99, 0.42); }
+    .ai-fab:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(29, 62, 99, 0.45); }
+    .ai-fab:active { transform: scale(0.96); }
   </style>
 </head>
 <body>
@@ -174,7 +276,8 @@
         </span>
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
-        <button onclick="startDemoTour()" class="px-3 py-1 rounded-lg bg-[#C41E3A] hover:bg-[#9B162D] text-white font-bold shadow-sm cursor-pointer">🎬 Lancer la Démo Guidée (6 étapes)</button>
+        <button onclick="startDemoTour()" class="px-3 py-1 rounded-lg bg-[#C41E3A] hover:bg-[#9B162D] text-white font-bold shadow-sm cursor-pointer">🎬 Visite guidée</button>
+        <button id="btnDesktopFont" onclick="cycleFontSize()" class="px-2.5 py-1 rounded-lg bg-white border border-[#DFD6C7] text-[#1C1917] font-bold cursor-pointer" title="Changer la taille du texte">Aa Texte : Normal</button>
         <button id="btnViewMobile" onclick="setShellMode('mobile')" class="px-2.5 py-1 rounded-lg bg-[#1C1917] text-white font-medium cursor-pointer">Vue Mobile</button>
         <button id="btnViewWide" onclick="setShellMode('wide')" class="px-2.5 py-1 rounded-lg bg-white border border-[#DFD6C7] text-[#1C1917] font-medium cursor-pointer">Vue Large</button>
       </div>
@@ -183,12 +286,12 @@
     <!-- CHÂSSIS DE L'APPLICATION MOBILE -->
     <div id="appShell" class="app-shell">
 
-      <!-- HEADER NÎMOIS -->
-      <header class="roman-header-bg text-white px-3.5 pt-3.5 pb-3 shrink-0 z-20">
+      <!-- HEADER NÎMOIS ÉPURÉ -->
+      <header class="roman-header-bg text-white px-3.5 pb-3 shrink-0 z-20" style="padding-top: calc(12px + env(safe-area-inset-top, 0px));">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 shadow-sm">
-              <svg viewBox="0 0 40 40" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Emblème Nîmes">
+            <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 shadow-sm">
+              <svg viewBox="0 0 40 40" class="w-6 h-6" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Emblème Nîmes">
                 <path d="M5 31H35M8 31V21C8 17 11 15 14 15C17 15 20 17 20 21V31M20 21C20 17 23 15 26 15C29 15 32 17 32 21V31" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
                 <path d="M20 15V6M20 9C16 7 13 8 11 10M20 9C24 7 27 8 29 10M20 12C17 11 14 12 13 13M20 12C23 11 26 12 27 13" stroke="#FDE68A" stroke-width="1.8" stroke-linecap="round"/>
                 <path d="M9 35C14 33 24 33 31 35C29 36.8 23 37.5 16 36.8L11 36.5" stroke="#A7F3D0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -196,29 +299,18 @@
             </div>
             <div class="min-w-0">
               <h1 class="font-roman text-[17px] font-bold tracking-tight leading-none text-white truncate">Nîmes en Commun</h1>
-              <p class="text-[11px] text-white/85 mt-0.5 truncate">Ville de Nîmes · 39 communes · IA Néma</p>
+              <p class="text-[11px] text-white/85 mt-0.5 truncate">Nîmes · 39 communes</p>
             </div>
           </div>
 
-          <div class="flex items-center gap-1 shrink-0">
-            <button id="btnHeaderVoice" onclick="toggleAutoVoice()" title="Activer la lecture vocale (Accessibilité Non-Voyants)" aria-label="Synthèse vocale" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-sm cursor-pointer">🔇</button>
-            <button onclick="openAlertsModal()" title="Mes alertes par quartier et domaine" aria-label="Mes alertes" class="relative w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center cursor-pointer">
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btnHeaderFont" onclick="cycleFontSize()" title="Agrandir le texte (Malvoyants &amp; Seniors)" aria-label="Taille du texte" class="h-9 px-2.5 rounded-xl bg-white text-[#1C1917] font-extrabold text-xs flex items-center justify-center shadow-sm cursor-pointer">Aa</button>
+            <button id="btnHeaderVoice" onclick="toggleAutoVoice()" title="Activer la lecture vocale (Accessibilité)" aria-label="Synthèse vocale" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-sm cursor-pointer">🔇</button>
+            <button onclick="openAlertsModal()" title="Mes alertes par quartier" aria-label="Mes alertes" class="relative w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center cursor-pointer">
               <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-              <span id="alertCountBadge" class="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#FDE68A] text-[#1C1917] text-[10px] font-extrabold flex items-center justify-center tabular-nums">2</span>
-            </button>
-            <button onclick="openAiDrawer()" title="Ouvrir Néma IA" class="h-8 px-2.5 rounded-xl bg-white text-[#1D3E63] text-xs font-extrabold flex items-center gap-1 shadow-sm cursor-pointer">
-              <span>✨</span>
-              <span>Néma</span>
+              <span id="alertCountBadge" class="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#FDE68A] text-[#1C1917] text-[10px] font-extrabold flex items-center justify-center tabular-nums">2</span>
             </button>
           </div>
-        </div>
-
-        <div class="mt-2.5 flex items-center justify-between gap-2 text-[11px] bg-black/15 rounded-lg px-2.5 py-1.5 border border-white/10">
-          <div class="flex items-center gap-1.5 truncate">
-            <span class="inline-block w-2 h-2 rounded-full bg-[#6EE7B7] shrink-0"></span>
-            <span id="headerAlertSummary" class="text-white/95 font-medium truncate">Alertes : Écusson, Garrigue · 2 domaines</span>
-          </div>
-          <button onclick="startDemoTour()" class="text-[#FDE68A] hover:underline font-bold shrink-0 cursor-pointer">🎬 Démo →</button>
         </div>
       </header>
 
@@ -242,11 +334,11 @@
       </div>
 
       <!-- ZONE DE CONTENU SCROLLABLE -->
-      <main id="appScroll" class="app-scroll px-3.5 pt-3 space-y-3.5"></main>
+      <main id="appScroll" class="app-scroll px-3.5 pt-3.5 space-y-3.5"></main>
 
-      <!-- BOUTON FLOTTANT IA NÉMA -->
-      <button onclick="openAiDrawer()" class="ai-fab rounded-full px-3.5 py-2.5 flex items-center gap-1.5 text-xs font-bold cursor-pointer" aria-label="Discuter avec Néma IA">
-        <span>✨</span>
+      <!-- BOUTON FLOTTANT IA NÉMA (SURÉLEVÉ ET FACILE À CLIQUER) -->
+      <button onclick="openAiDrawer()" class="ai-fab rounded-full flex items-center gap-2 text-sm font-extrabold cursor-pointer" aria-label="Discuter avec Néma IA">
+        <span aria-hidden="true">✨</span>
         <span>Néma IA</span>
       </button>
 
@@ -257,7 +349,7 @@
 
       <!-- MODAL GÉNÉRIQUE (DÉTAIL / ALERTES) -->
       <div id="modalOverlay" class="hidden absolute inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-2">
-        <div id="modalContent" class="bg-[#F6F2EA] w-full max-h-[86%] rounded-2xl border border-[#DFD6C7] shadow-2xl flex flex-col overflow-hidden animate-fade"></div>
+        <div id="modalContent" class="bg-[#F6F2EA] w-full max-h-[88%] rounded-2xl border border-[#DFD6C7] shadow-2xl flex flex-col overflow-hidden animate-fade"></div>
       </div>
 
       <!-- TIROIR CHAT ASSISTANT IA « NÉMA » -->
@@ -317,32 +409,32 @@
         </div>
       </div>
 
-      <!-- NAVIGATION BASSE (6 ONGLETS) -->
-      <nav class="absolute bottom-0 inset-x-0 bg-white border-t border-[#E4DCCE] px-1 py-1.5 flex items-center justify-around z-30 shadow-[0_-4px_16px_rgba(28,25,23,0.06)]">
-        <button onclick="switchTab('feed')" data-tab="feed" class="nav-btn active flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[#57534E] cursor-pointer">
-          <svg class="w-[19px] h-[19px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z"/></svg>
-          <span class="text-[10px] font-bold">Quartiers</span>
+      <!-- NAVIGATION BASSE (6 ONGLETS — TOUJOURS VISIBLE SUR MOBILE) -->
+      <nav class="bottom-nav" aria-label="Navigation principale">
+        <button onclick="switchTab('feed')" data-tab="feed" class="nav-btn active cursor-pointer">
+          <svg class="w-[20px] h-[20px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z"/></svg>
+          <span class="nav-label text-[10.5px] font-bold leading-tight truncate max-w-full">Quartiers</span>
         </button>
-        <button onclick="switchTab('maville')" data-tab="maville" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[#57534E] cursor-pointer">
-          <svg class="w-[19px] h-[19px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
-          <span class="text-[10px] font-bold">Ma Ville</span>
+        <button onclick="switchTab('maville')" data-tab="maville" class="nav-btn cursor-pointer">
+          <svg class="w-[20px] h-[20px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+          <span class="nav-label text-[10.5px] font-bold leading-tight truncate max-w-full">Ma Ville</span>
         </button>
-        <button onclick="switchTab('studio')" data-tab="studio" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[#57534E] cursor-pointer">
-          <svg class="w-[19px] h-[19px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-          <span class="text-[10px] font-bold">Proposer</span>
+        <button onclick="switchTab('studio')" data-tab="studio" class="nav-btn cursor-pointer">
+          <svg class="w-[20px] h-[20px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          <span class="nav-label text-[10.5px] font-bold leading-tight truncate max-w-full">Proposer</span>
         </button>
-        <button onclick="switchTab('budget')" data-tab="budget" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[#57534E] cursor-pointer relative">
-          <svg class="w-[19px] h-[19px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-          <span class="text-[10px] font-bold">Budget</span>
-          <span id="budgetBadge" class="hidden absolute top-0 right-0.5 w-4 h-4 rounded-full bg-[#C41E3A] text-white text-[9px] font-bold flex items-center justify-center">0</span>
+        <button onclick="switchTab('budget')" data-tab="budget" class="nav-btn cursor-pointer">
+          <svg class="w-[20px] h-[20px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span class="nav-label text-[10.5px] font-bold leading-tight truncate max-w-full">Budget</span>
+          <span id="budgetBadge" class="hidden absolute top-0.5 right-1.5 w-4 h-4 rounded-full bg-[#C41E3A] text-white text-[9px] font-bold flex items-center justify-center">0</span>
         </button>
-        <button onclick="switchTab('events')" data-tab="events" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[#57534E] cursor-pointer">
-          <svg class="w-[19px] h-[19px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-          <span class="text-[10px] font-bold">Maire</span>
+        <button onclick="switchTab('events')" data-tab="events" class="nav-btn cursor-pointer">
+          <svg class="w-[20px] h-[20px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          <span class="nav-label text-[10.5px] font-bold leading-tight truncate max-w-full">Maire</span>
         </button>
-        <button onclick="switchTab('inclusion')" data-tab="inclusion" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[#57534E] cursor-pointer">
-          <svg class="w-[19px] h-[19px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-          <span class="text-[10px] font-bold">Accès</span>
+        <button onclick="switchTab('inclusion')" data-tab="inclusion" class="nav-btn cursor-pointer">
+          <svg class="w-[20px] h-[20px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span class="nav-label text-[10.5px] font-bold leading-tight truncate max-w-full">Accès</span>
         </button>
       </nav>
     </div>
@@ -546,11 +638,13 @@
       selectedQuarter: 'all',
       onlyMyAlertsFilter: false,
       feedTheme: 'all',
+      showFeedFilters: false,
 
       maVilleCat: 'all',
       maVilleSearch: '',
 
       autoVoice: false,
+      fontSizeLevel: 'normal', // 'normal' | 'large' | 'xlarge'
       highContrastLarge: false,
 
       // Mode Démo Guidée pour présentation à une amie / mairie
@@ -829,11 +923,47 @@
       render();
     }
 
+    function setFontSize(level, silent) {
+      const valid = ['normal', 'large', 'xlarge'];
+      const next = valid.includes(level) ? level : 'normal';
+      state.fontSizeLevel = next;
+      state.highContrastLarge = next !== 'normal';
+
+      const shell = document.getElementById('appShell');
+      shell.classList.remove('font-large', 'font-xlarge');
+      if (next === 'large') shell.classList.add('font-large');
+      else if (next === 'xlarge') shell.classList.add('font-xlarge');
+
+      const headerBtn = document.getElementById('btnHeaderFont');
+      const desktopBtn = document.getElementById('btnDesktopFont');
+      const labels = {
+        normal: { short: 'Aa', desk: 'Aa Texte : Normal', toast: 'Taille du texte : normale.' },
+        large: { short: 'Aa+', desk: 'Aa+ Texte : Grand', toast: 'Texte agrandi activé (Aa+).' },
+        xlarge: { short: 'Aa++', desk: 'Aa++ Texte : Très grand', toast: 'Mode Très Grand Texte & Contraste activé (Aa++).' }
+      };
+      if (headerBtn) {
+        headerBtn.textContent = labels[next].short;
+        headerBtn.className = next === 'normal'
+          ? 'h-9 px-2.5 rounded-xl bg-white text-[#1C1917] font-extrabold text-xs flex items-center justify-center shadow-sm cursor-pointer'
+          : 'h-9 px-2.5 rounded-xl bg-[#FDE68A] text-[#1C1917] font-extrabold text-xs flex items-center justify-center shadow-sm cursor-pointer';
+      }
+      if (desktopBtn) desktopBtn.textContent = labels[next].desk;
+
+      try { localStorage.setItem('nimes_font_size', next); } catch (e) {}
+      if (!silent) {
+        render();
+        showToast(labels[next].toast);
+      }
+    }
+
+    function cycleFontSize() {
+      const order = ['normal', 'large', 'xlarge'];
+      const next = order[(order.indexOf(state.fontSizeLevel) + 1) % order.length];
+      setFontSize(next, false);
+    }
+
     function toggleHighContrastLarge() {
-      state.highContrastLarge = !state.highContrastLarge;
-      document.getElementById('appShell').classList.toggle('a11y-large', state.highContrastLarge);
-      render();
-      showToast(state.highContrastLarge ? 'Mode Gros Caractères & Contraste activé !' : 'Affichage standard rétabli.');
+      cycleFontSize();
     }
 
     function startVoiceDictation() {
@@ -1109,22 +1239,22 @@
       const q = state.maVilleSearch.trim().toLowerCase();
       const filtered = CITY_DIRECTORY.filter(item => (state.maVilleCat === 'all' || item.cat === state.maVilleCat) && (!q || item.title.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q) || item.badge.toLowerCase().includes(q)));
       return `
-        <section class="space-y-3 animate-fade">
-          <div class="rounded-2xl p-3.5 text-white shadow-sm" style="background: linear-gradient(135deg, #9B162D 0%, #1D3E63 100%);">
-            <div class="flex items-start justify-between gap-2">
-              <div><span class="text-[10px] uppercase font-bold text-[#FDE68A]">Portail Unifié Officiel</span><h2 class="font-roman text-[16px] font-bold mt-0.5">Ma Ville &amp; Nîmes Métropole</h2><p class="text-xs text-white/85 mt-0.5">Sorties, sport, associations, écoles, Tango et <em>Je Participe</em>.</p></div>
-              <button onclick="openAiDrawer()" class="px-2.5 py-1.5 rounded-xl bg-white text-[#1D3E63] text-[11px] font-extrabold shrink-0 cursor-pointer">✨ Guide IA</button>
+        <section class="space-y-3.5 animate-fade">
+          <div class="rounded-2xl p-4 text-white shadow-sm space-y-2.5" style="background: linear-gradient(135deg, #9B162D 0%, #1D3E63 100%);">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-roman text-[16px] font-bold">Ma Ville &amp; Agglo</h2>
+              <button onclick="openAiDrawer()" class="px-2.5 py-1.5 rounded-xl bg-white text-[#1D3E63] text-[11px] font-extrabold shrink-0 cursor-pointer">✨ Guide Néma</button>
             </div>
-            <div class="mt-3"><input id="maVilleSearchInput" type="search" value="${escapeHtml(state.maVilleSearch)}" oninput="setMaVilleSearch(this.value)" placeholder="Rechercher : piscine, école, Tango T5, ALABRI..." class="w-full bg-white text-[#1C1917] rounded-xl px-3 py-2 text-xs outline-none" /></div>
+            <input id="maVilleSearchInput" type="search" value="${escapeHtml(state.maVilleSearch)}" oninput="setMaVilleSearch(this.value)" placeholder="Rechercher : piscine, école, Tango T5, ALABRI..." class="w-full bg-white text-[#1C1917] rounded-xl px-3.5 py-2.5 text-xs outline-none" />
           </div>
           <div class="flex items-center gap-1.5 overflow-x-auto pill-scroll pb-0.5">
-            ${CITY_CATEGORIES.map(c => `<button onclick="setMaVilleCat('${c.key}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap cursor-pointer border ${state.maVilleCat === c.key ? 'bg-[#C41E3A] text-white border-[#C41E3A]' : 'bg-white text-[#1C1917] border-[#E4DCCE]'}">${c.icon} ${c.label}</button>`).join('')}
+            ${CITY_CATEGORIES.map(c => `<button onclick="setMaVilleCat('${c.key}')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap cursor-pointer border ${state.maVilleCat === c.key ? 'bg-[#C41E3A] text-white border-[#C41E3A]' : 'bg-white text-[#1C1917] border-[#E4DCCE]'}">${c.icon} ${c.label}</button>`).join('')}
           </div>
-          <div class="space-y-2.5">
+          <div class="space-y-3">
             ${filtered.map(item => {
               const qtr = getQuarter(item.territoryKey);
               const safeTitle = item.title.replace(/'/g, "\\'");
-              return `<article class="card-nimes p-3.5 space-y-2"><div class="flex justify-between gap-2"><div class="flex flex-wrap gap-1 text-[10px] font-bold"><span class="px-2 py-0.5 rounded-full bg-[#FDF2F4] text-[#C41E3A]">${item.badge}</span><span style="background:${qtr.bg};color:${qtr.color}" class="px-2 py-0.5 rounded-full">📍 ${qtr.short}</span></div><button onclick="speakText('${safeTitle}. ${item.desc.replace(/'/g, "\\'")}')" class="text-xs px-1.5 py-0.5 rounded-md bg-[#F6F2EA] cursor-pointer">🔊</button></div><h3 class="font-roman text-[14px] font-bold leading-snug">${item.title}</h3><p class="text-xs text-[#57534E]">${item.desc}</p><div class="text-[11px] text-[#1D3E63] bg-[#FAF8F4] px-2.5 py-1.5 rounded-lg border border-[#ECE5D8]">ℹ️ ${item.practical}</div><div class="flex justify-between items-center pt-1 border-t border-[#F2ECE2] text-[11px]"><a href="${item.url}" target="_blank" rel="noopener" class="font-bold text-[#1F5E3B] hover:underline">${item.sourceLabel} ↗</a><button onclick="askNemaAboutItem('${safeTitle}')" class="px-2.5 py-1 rounded-lg bg-[#EDF3F9] text-[#1D3E63] font-bold cursor-pointer">✨ Néma</button></div></article>`;
+              return `<article class="card-nimes p-4 space-y-2.5"><div class="flex items-center justify-between gap-2"><span style="background:${qtr.bg};color:${qtr.color}" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold">📍 ${qtr.short}</span><button onclick="speakText('${safeTitle}. ${item.desc.replace(/'/g, "\\'")}')" title="Écouter" class="text-xs px-2 py-1 rounded-lg bg-[#F6F2EA] cursor-pointer">🔊</button></div><h3 class="font-roman text-[15px] font-bold leading-snug">${item.title}</h3><p class="text-xs text-[#57534E] leading-relaxed">${item.desc}</p><p class="text-[11px] text-[#1D3E63] font-medium">ℹ️ ${item.practical}</p><div class="flex justify-between items-center pt-2 border-t border-[#F2ECE2] text-[11px]"><a href="${item.url}" target="_blank" rel="noopener" class="font-bold text-[#1F5E3B] hover:underline">${item.sourceLabel} ↗</a><button onclick="askNemaAboutItem('${safeTitle}')" class="px-3 py-1.5 rounded-lg bg-[#EDF3F9] text-[#1D3E63] font-bold cursor-pointer">✨ Demander à Néma</button></div></article>`;
             }).join('')}
           </div>
         </section>
@@ -1436,11 +1566,13 @@
       const badge = document.getElementById('alertCountBadge');
       const summary = document.getElementById('headerAlertSummary');
       const qNames = state.alerts.quarters.map(k => getQuarter(k).short.split(' ')[0]);
-      badge.textContent = state.alerts.quarters.length;
-      if (state.alerts.quarters.length === 0 && state.alerts.domains.length === 0) summary.textContent = 'Aucune alerte active';
-      else {
-        const qTxt = qNames.length ? qNames.slice(0, 2).join(', ') + (qNames.length > 2 ? ` +${qNames.length - 2}` : '') : 'Tous quartiers';
-        summary.textContent = `Alertes : ${qTxt} · ${state.alerts.domains.length} domaine(s)`;
+      if (badge) badge.textContent = state.alerts.quarters.length;
+      if (summary) {
+        if (state.alerts.quarters.length === 0 && state.alerts.domains.length === 0) summary.textContent = 'Aucune alerte active';
+        else {
+          const qTxt = qNames.length ? qNames.slice(0, 2).join(', ') + (qNames.length > 2 ? ` +${qNames.length - 2}` : '') : 'Tous quartiers';
+          summary.textContent = `Alertes : ${qTxt} · ${state.alerts.domains.length} domaine(s)`;
+        }
       }
     }
 
@@ -1483,9 +1615,12 @@
     function closeModal() { document.getElementById('modalOverlay').classList.add('hidden'); }
     document.getElementById('modalOverlay').addEventListener('click', (e) => { if (e.target.id === 'modalOverlay') closeModal(); });
 
+    function toggleFeedFilters() { state.showFeedFilters = !state.showFeedFilters; render(); }
+
     function renderFeed() {
       const themes = ['all', 'Eau & Fraîcheur', 'Mobilité', 'Solidarité & Communs', 'Culture & Patrimoine'];
       const filtered = state.posts.filter(p => state.onlyMyAlertsFilter ? matchesUserAlerts(p.territoryKey, p.theme) : (state.selectedQuarter === 'all' || p.territoryKey === state.selectedQuarter) && (state.feedTheme === 'all' || p.theme === state.feedTheme));
+      const hasExtraFilter = state.onlyMyAlertsFilter || state.feedTheme !== 'all';
 
       const cardsHtml = filtered.length ? filtered.map(p => {
         const q = getQuarter(p.territoryKey);
@@ -1493,74 +1628,61 @@
         const pctSupport = Math.round((p.support / total) * 100);
         const pctNuance = Math.round((p.nuance / total) * 100);
         return `
-          <article class="card-nimes p-3.5 space-y-2.5 animate-fade">
-            <div class="flex justify-between gap-2">
-              <div class="min-w-0">
-                <div class="flex flex-wrap gap-1.5 text-[11px]">
-                  <span style="background:${q.bg};color:${q.color}" class="px-2 py-0.5 rounded-full font-bold">📍 ${q.short}</span>
-                  <span class="px-2 py-0.5 rounded-full font-semibold bg-[#F6F2EA] text-[#44403C] border border-[#E4DCCE]">${p.theme}</span>
-                </div>
-                <p class="text-[11px] text-[#57534E] mt-1">${p.type} · Par <strong class="text-[#1C1917]">${p.author}</strong></p>
-              </div>
-              <span class="text-xs font-bold tabular-nums bg-[#F6F2EA] px-2 py-1 rounded-lg border border-[#E4DCCE] shrink-0">${p.cost}</span>
+          <article class="card-nimes p-4 space-y-3 animate-fade">
+            <div class="flex items-center justify-between gap-2">
+              <span style="background:${q.bg};color:${q.color}" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold truncate">📍 ${q.short}</span>
+              <span class="text-xs font-bold tabular-nums text-[#57534E] bg-[#F6F2EA] px-2.5 py-0.5 rounded-lg border border-[#E4DCCE] shrink-0">${p.cost}</span>
             </div>
-            <div><h3 class="font-roman text-[15px] font-bold leading-snug">${p.title}</h3><p class="text-xs text-[#57534E] mt-1">${p.summary}</p></div>
             <div class="space-y-1">
-              <div class="flex justify-between text-[11px]"><span class="font-semibold text-[#1F5E3B]">Consensus : ${pctSupport}%</span><span class="text-[#57534E]">${p.support}/${p.threshold} soutiens</span></div>
+              <h3 class="font-roman text-[15px] font-bold leading-snug text-[#1C1917]">${p.title}</h3>
+              <p class="text-xs text-[#57534E] leading-relaxed">${p.summary}</p>
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-[11px]"><span class="font-semibold text-[#1F5E3B]">Consensus ${pctSupport}%</span><span class="text-[#57534E]">${p.support} soutiens</span></div>
               <div class="w-full h-2 rounded-full overflow-hidden flex bg-[#ECE5D8]"><div style="width:${pctSupport}%" class="bg-[#1F5E3B]"></div><div style="width:${pctNuance}%" class="bg-[#D99B26]"></div><div style="width:${100-pctSupport-pctNuance}%" class="bg-[#C41E3A]"></div></div>
             </div>
-            <div class="flex justify-between items-center pt-1 border-t border-[#F0EAE0]">
-              <div class="flex gap-1">
-                <button onclick="votePost(${p.id},'support')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${p.userVote==='support'?'bg-[#1F5E3B] text-white':'bg-[#EEF7F1] text-[#1F5E3B]'}">Soutenir (${p.support})</button>
-                <button onclick="votePost(${p.id},'nuance')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${p.userVote==='nuance'?'bg-[#B97E1F] text-white':'bg-[#FCF6E8] text-[#9A6512]'}">Améliorer (${p.nuance})</button>
+            <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-[#F0EAE0]">
+              <div class="flex gap-1.5">
+                <button onclick="votePost(${p.id},'support')" class="px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${p.userVote==='support'?'bg-[#1F5E3B] text-white':'bg-[#EEF7F1] text-[#1F5E3B]'}">Soutenir (${p.support})</button>
+                <button onclick="votePost(${p.id},'nuance')" class="px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${p.userVote==='nuance'?'bg-[#B97E1F] text-white':'bg-[#FCF6E8] text-[#9A6512]'}">Améliorer</button>
               </div>
-              <button onclick="openPostDetail(${p.id})" class="text-xs font-semibold text-[#1D3E63] hover:underline cursor-pointer">Débat (${p.comments.length}) →</button>
+              <button onclick="openPostDetail(${p.id})" class="text-xs font-bold text-[#1D3E63] hover:underline cursor-pointer">Détails &amp; débat →</button>
             </div>
           </article>
         `;
-      }).join('') : `<div class="card-nimes p-5 text-center space-y-2"><p class="font-roman font-bold">Aucun projet dans ce filtre</p><button onclick="resetFeedFilters()" class="px-3 py-1.5 rounded-xl bg-[#1C1917] text-white text-xs font-bold cursor-pointer">Tout afficher</button></div>`;
+      }).join('') : `<div class="card-nimes p-6 text-center space-y-2.5"><p class="font-roman font-bold">Aucun projet dans ce filtre</p><button onclick="resetFeedFilters()" class="px-4 py-2 rounded-xl bg-[#1C1917] text-white text-xs font-bold cursor-pointer">Tout afficher</button></div>`;
 
       return `
-        ${!state.demoActive ? `
-          <section class="rounded-2xl p-3 text-white flex items-center justify-between gap-2 shadow-sm" style="background: linear-gradient(135deg, #1C1917 0%, #9B162D 100%);">
-            <div class="min-w-0">
-              <div class="text-[11px] font-bold text-[#FDE68A]">🎬 Découvrir en 60 secondes</div>
-              <p class="text-[11px] text-white/90">Visite guidée interactive prête à montrer à vos proches.</p>
-            </div>
-            <button onclick="startDemoTour()" class="px-3 py-1.5 rounded-xl bg-white text-[#1C1917] text-xs font-extrabold shrink-0 cursor-pointer">Lancer</button>
-          </section>
-        ` : ''}
-
-        <section class="card-nimes p-3 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <div><h2 class="font-roman text-sm font-bold">Explorer par Quartier &amp; Secteur</h2><p class="text-[11px] text-[#57534E]">Filtrez votre secteur ou vos alertes</p></div>
-            <button onclick="toggleOnlyMyAlerts()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border cursor-pointer shrink-0 ${state.onlyMyAlertsFilter?'bg-[#1F5E3B] text-white border-[#1F5E3B]':'bg-[#FDF8EC] text-[#9A6512] border-[#EFE0B9]'}">${state.onlyMyAlertsFilter?'🔔 Mes alertes : ON':'🔔 Mes alertes'}</button>
-          </div>
+        <!-- Barre de quartiers épurée -->
+        <section class="space-y-2">
           <div class="flex items-center gap-1.5 overflow-x-auto pill-scroll pb-0.5">
-            <button onclick="selectQuarter('all')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap cursor-pointer border ${!state.onlyMyAlertsFilter&&state.selectedQuarter==='all'?'bg-[#1C1917] text-white border-[#1C1917]':'bg-[#FAF8F4] text-[#57534E] border-[#E4DCCE]'}">Tout (39 communes)</button>
+            <button onclick="selectQuarter('all')" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap cursor-pointer border ${!state.onlyMyAlertsFilter&&state.selectedQuarter==='all'?'bg-[#1C1917] text-white border-[#1C1917]':'bg-white text-[#57534E] border-[#E4DCCE]'}">Tous quartiers</button>
             ${QUARTERS.map(q => {
-              const count = state.posts.filter(p => p.territoryKey === q.key).length;
               const sel = !state.onlyMyAlertsFilter && state.selectedQuarter === q.key;
-              return `<button onclick="selectQuarter('${q.key}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold whitespace-nowrap cursor-pointer border flex items-center gap-1 ${sel?'bg-[#C41E3A] text-white border-[#C41E3A]':'bg-white text-[#1C1917] border-[#E4DCCE]'}"><span>${q.short}</span>${state.alerts.quarters.includes(q.key)?'<span>🔔</span>':''}<span class="text-[10px] opacity-75">(${count})</span></button>`;
+              return `<button onclick="selectQuarter('${q.key}')" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer border ${sel?'bg-[#C41E3A] text-white border-[#C41E3A]':'bg-white text-[#1C1917] border-[#E4DCCE]'}">${q.short}</button>`;
             }).join('')}
           </div>
-          <div class="flex items-center gap-1.5 overflow-x-auto pill-scroll pt-0.5 border-t border-[#F0EAE0]">
-            ${themes.map(t => `<button onclick="setFeedTheme('${t}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap cursor-pointer ${!state.onlyMyAlertsFilter&&state.feedTheme===t?'bg-[#1D3E63] text-white':'bg-[#F6F2EA] text-[#57534E]'}">${t==='all'?'Tous domaines':t}</button>`).join('')}
+
+          <div class="flex items-center justify-between gap-2 px-0.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button onclick="toggleFeedFilters()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${state.showFeedFilters || hasExtraFilter ? 'bg-[#1D3E63] text-white border-[#1D3E63]' : 'bg-white text-[#57534E] border-[#E4DCCE]'}">
+                Filtres${hasExtraFilter ? ' · Actifs' : ''}
+              </button>
+              <button onclick="toggleOnlyMyAlerts()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${state.onlyMyAlertsFilter ? 'bg-[#1F5E3B] text-white border-[#1F5E3B]' : 'bg-white text-[#57534E] border-[#E4DCCE]'}">
+                🔔 Mes alertes
+              </button>
+            </div>
+            ${!state.demoActive ? `<button onclick="startDemoTour()" class="text-[11px] font-bold text-[#C41E3A] hover:underline shrink-0 cursor-pointer">🎬 Visite guidée</button>` : ''}
           </div>
+
+          ${state.showFeedFilters ? `
+            <div class="card-nimes p-2.5 flex items-center gap-1.5 overflow-x-auto pill-scroll animate-fade">
+              ${themes.map(t => `<button onclick="setFeedTheme('${t}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap cursor-pointer ${!state.onlyMyAlertsFilter&&state.feedTheme===t?'bg-[#1D3E63] text-white':'bg-[#F6F2EA] text-[#57534E]'}">${t==='all'?'Tous domaines':t}</button>`).join('')}
+            </div>
+          ` : ''}
         </section>
 
-        <section class="grid grid-cols-2 gap-2">
-          <button onclick="state.budgetSubTab='100euros'; switchTab('budget');" class="card-nimes p-2.5 text-left hover:border-[#C41E3A] cursor-pointer">
-            <div class="text-xs font-bold text-[#C41E3A]">💶 Mes 100 € d’impôts</div>
-            <div class="text-[11px] text-[#57534E]">Répartir vos priorités</div>
-          </button>
-          <button onclick="switchTab('maville')" class="card-nimes p-2.5 text-left hover:border-[#1D3E63] cursor-pointer">
-            <div class="text-xs font-bold text-[#1D3E63]">🏛️ Portail Ma Ville</div>
-            <div class="text-[11px] text-[#57534E]">Sorties, sport, écoles, Tango</div>
-          </button>
-        </section>
-
-        <div class="space-y-3">${cardsHtml}</div>
+        <div class="space-y-3.5">${cardsHtml}</div>
       `;
     }
 
@@ -1572,8 +1694,8 @@
     function openPostDetail(id) {
       const p = state.posts.find(x=>x.id===id); if(!p)return; const q = getQuarter(p.territoryKey);
       document.getElementById('modalContent').innerHTML = `
-        <div class="px-4 py-3 bg-white border-b border-[#E4DCCE] flex justify-between gap-2"><div class="min-w-0"><span class="text-[11px] font-bold" style="color:${q.color}">📍 ${q.full}</span><h3 class="font-roman text-sm font-bold truncate">${p.title}</h3></div><button onclick="closeModal()" class="w-8 h-8 rounded-lg bg-[#F6F2EA] font-bold cursor-pointer">✕</button></div>
-        <div class="p-4 overflow-y-auto space-y-3 text-xs"><p>${p.summary}</p><div class="card-nimes p-3 space-y-1"><div><strong>Coût :</strong> ${p.cost} (${p.competence})</div><div><strong>Entretien :</strong> ${p.maintenance}</div><div><strong>Vivant :</strong> ${p.livingImpact}</div><div><strong>Vigilance :</strong> ${p.risks}</div></div><div class="space-y-2"><div class="font-bold">Discussion (${p.comments.length})</div>${p.comments.map(c=>`<div class="bg-white p-2.5 rounded-xl border border-[#E4DCCE]"><div class="font-semibold text-[#1D3E63] text-[11px]">${c.author}</div><p>${c.text}</p></div>`).join('')||'<p class="italic text-[#57534E]">Aucun commentaire.</p>'}</div><form onsubmit="submitComment(event,${p.id})" class="flex gap-1.5"><input id="newCommentInput" type="text" required placeholder="Améliorer cette idée..." class="flex-1 bg-white border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs" /><button type="button" onclick="fixCommentInput()" class="px-2.5 py-2 rounded-xl bg-[#EDF3F9] text-[#1D3E63] font-bold cursor-pointer">✨</button><button type="submit" class="px-3 py-2 rounded-xl bg-[#C41E3A] text-white font-semibold cursor-pointer">Envoyer</button></form></div>
+        <div class="px-4 py-3 bg-white border-b border-[#E4DCCE] flex justify-between gap-2"><div class="min-w-0"><span class="text-[11px] font-bold" style="color:${q.color}">📍 ${q.full} · ${p.type}</span><h3 class="font-roman text-sm font-bold truncate">${p.title}</h3></div><button onclick="closeModal()" class="w-8 h-8 rounded-lg bg-[#F6F2EA] font-bold cursor-pointer">✕</button></div>
+        <div class="p-4 overflow-y-auto space-y-3 text-xs"><p class="text-[#57534E]">Proposé par <strong class="text-[#1C1917]">${p.author}</strong> · ${p.theme}</p><p>${p.summary}</p><div class="card-nimes p-3 space-y-1"><div><strong>Coût :</strong> ${p.cost} (${p.competence})</div><div><strong>Entretien :</strong> ${p.maintenance}</div><div><strong>Vivant :</strong> ${p.livingImpact}</div><div><strong>Vigilance :</strong> ${p.risks}</div></div><div class="space-y-2"><div class="font-bold">Discussion (${p.comments.length})</div>${p.comments.map(c=>`<div class="bg-white p-2.5 rounded-xl border border-[#E4DCCE]"><div class="font-semibold text-[#1D3E63] text-[11px]">${c.author}</div><p>${c.text}</p></div>`).join('')||'<p class="italic text-[#57534E]">Aucun commentaire.</p>'}</div><form onsubmit="submitComment(event,${p.id})" class="flex gap-1.5"><input id="newCommentInput" type="text" required placeholder="Améliorer cette idée..." class="flex-1 bg-white border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs" /><button type="button" onclick="fixCommentInput()" class="px-2.5 py-2 rounded-xl bg-[#EDF3F9] text-[#1D3E63] font-bold cursor-pointer">✨</button><button type="submit" class="px-3 py-2 rounded-xl bg-[#C41E3A] text-white font-semibold cursor-pointer">Envoyer</button></form></div>
       `;
       document.getElementById('modalOverlay').classList.remove('hidden');
     }
@@ -1582,13 +1704,13 @@
 
     function renderEvents() {
       return `
-        <section class="space-y-3 animate-fade">
-          <div class="card-nimes p-3.5 bg-[#FDF8EC] border-[#EFE0B9]"><h2 class="font-roman text-[16px] font-bold">Rencontres avec le Maire &amp; les Élus</h2><p class="text-xs text-[#57534E] mt-0.5">Réservez en salle ou vidéo et votez les questions prioritaires.</p></div>
+        <section class="space-y-3.5 animate-fade">
+          <div class="card-nimes p-4 bg-[#FDF8EC] border-[#EFE0B9]"><h2 class="font-roman text-[16px] font-bold">Rencontres avec le Maire &amp; les Élus</h2><p class="text-xs text-[#57534E] mt-1">Réservez en salle ou vidéo et votez les questions prioritaires.</p></div>
           ${state.events.map(ev => {
             const q = getQuarter(ev.territoryKey);
-            return `<article class="card-nimes p-3.5 space-y-3"><div><div class="flex flex-wrap gap-1.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FDF2F4] text-[#C41E3A]">${ev.date}</span><span style="background:${q.bg};color:${q.color}" class="px-2 py-0.5 rounded-full text-[11px] font-bold">📍 ${q.short}</span></div><h3 class="font-roman text-[15px] font-bold mt-1">${ev.title}</h3><p class="text-xs text-[#57534E]">${ev.place}</p></div><div class="flex flex-wrap justify-between items-center gap-2 bg-[#FAF8F4] p-2.5 rounded-xl border border-[#ECE5D8]"><span class="text-xs">${ev.registered?`<strong class="text-[#1F5E3B]">✓ Inscrit (${ev.mode})</strong>`:`<strong>${ev.seatsLeft}</strong> places`}</span><div class="flex gap-1.5"><button onclick="registerEvent(${ev.id},'Salle')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${ev.registered&&ev.mode==='Salle'?'bg-[#1F5E3B] text-white':'bg-[#C41E3A] text-white'}">En salle</button><button onclick="registerEvent(${ev.id},'Direct Vidéo')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${ev.registered&&ev.mode==='Direct Vidéo'?'bg-[#1D3E63] text-white':'bg-white border border-[#D8CEBE]'}">Vidéo</button></div></div><div class="space-y-1.5"><div class="text-[11px] font-bold uppercase text-[#57534E]">Questions prioritaires</div>${ev.questions.sort((a,b)=>b.votes-a.votes).map(item=>`<div class="flex justify-between items-center gap-2 bg-white p-2 rounded-xl border border-[#ECE5D8]"><p class="text-xs">${item.text}</p><button onclick="voteQuestion(${ev.id},'${item.id}')" class="px-2 py-1 rounded-lg text-xs font-bold shrink-0 cursor-pointer ${item.voted?'bg-[#1F5E3B] text-white':'bg-[#F6F2EA] border border-[#DFD6C7]'}">▲ ${item.votes}</button></div>`).join('')}<form onsubmit="addQuestion(event,${ev.id})" class="flex gap-1.5 pt-1"><input id="qInput-${ev.id}" type="text" required placeholder="Poser une question..." class="flex-1 bg-[#FAF8F4] border border-[#D8CEBE] rounded-lg px-2.5 py-1.5 text-xs" /><button type="button" onclick="fixQuestionInput(${ev.id})" class="px-2 py-1.5 rounded-lg bg-[#EDF3F9] text-[#1D3E63] text-xs font-bold cursor-pointer">✨</button><button type="submit" class="px-2.5 py-1.5 rounded-lg bg-[#1C1917] text-white text-xs font-semibold cursor-pointer">Poser</button></form></div></article>`;
+            return `<article class="card-nimes p-4 space-y-3"><div><div class="flex flex-wrap gap-1.5"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FDF2F4] text-[#C41E3A]">${ev.date}</span><span style="background:${q.bg};color:${q.color}" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold">📍 ${q.short}</span></div><h3 class="font-roman text-[15px] font-bold mt-1.5">${ev.title}</h3><p class="text-xs text-[#57534E] mt-0.5">${ev.place}</p></div><div class="flex flex-wrap justify-between items-center gap-2 bg-[#FAF8F4] p-2.5 rounded-xl border border-[#ECE5D8]"><span class="text-xs">${ev.registered?`<strong class="text-[#1F5E3B]">✓ Inscrit (${ev.mode})</strong>`:`<strong>${ev.seatsLeft}</strong> places`}</span><div class="flex gap-1.5"><button onclick="registerEvent(${ev.id},'Salle')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${ev.registered&&ev.mode==='Salle'?'bg-[#1F5E3B] text-white':'bg-[#C41E3A] text-white'}">En salle</button><button onclick="registerEvent(${ev.id},'Direct Vidéo')" class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${ev.registered&&ev.mode==='Direct Vidéo'?'bg-[#1D3E63] text-white':'bg-white border border-[#D8CEBE]'}">Vidéo</button></div></div><div class="space-y-2"><div class="text-[11px] font-bold uppercase text-[#57534E]">Questions prioritaires</div>${ev.questions.sort((a,b)=>b.votes-a.votes).map(item=>`<div class="flex justify-between items-center gap-2 bg-white p-2.5 rounded-xl border border-[#ECE5D8]"><p class="text-xs">${item.text}</p><button onclick="voteQuestion(${ev.id},'${item.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 cursor-pointer ${item.voted?'bg-[#1F5E3B] text-white':'bg-[#F6F2EA] border border-[#DFD6C7]'}">▲ ${item.votes}</button></div>`).join('')}<form onsubmit="addQuestion(event,${ev.id})" class="flex gap-1.5 pt-1"><input id="qInput-${ev.id}" type="text" required placeholder="Poser une question..." class="flex-1 bg-[#FAF8F4] border border-[#D8CEBE] rounded-lg px-3 py-2 text-xs" /><button type="button" onclick="fixQuestionInput(${ev.id})" class="px-2.5 py-2 rounded-lg bg-[#EDF3F9] text-[#1D3E63] text-xs font-bold cursor-pointer">✨</button><button type="submit" class="px-3 py-2 rounded-lg bg-[#1C1917] text-white text-xs font-semibold cursor-pointer">Poser</button></form></div></article>`;
           }).join('')}
-          <div class="card-nimes p-3.5 space-y-2"><h3 class="font-roman text-sm font-bold">Engagements suivis</h3>${state.commitments.map(c=>`<div class="flex justify-between gap-2 text-xs py-1.5 border-b border-[#F2ECE2] last:border-0"><span>${c.date} · ${c.text}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 bg-[#EEF7F1] text-[#1F5E3B]">${c.status}</span></div>`).join('')}</div>
+          <div class="card-nimes p-4 space-y-2"><h3 class="font-roman text-sm font-bold">Engagements suivis</h3>${state.commitments.map(c=>`<div class="flex justify-between gap-2 text-xs py-1.5 border-b border-[#F2ECE2] last:border-0"><span>${c.date} · ${c.text}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 bg-[#EEF7F1] text-[#1F5E3B]">${c.status}</span></div>`).join('')}</div>
         </section>
       `;
     }
@@ -1600,26 +1722,35 @@
     function renderInclusion() {
       let body = '';
       if (state.inclusionSubTab === 'procuration') {
-        body = `<div class="card-nimes p-3.5 space-y-3 animate-fade"><div class="flex justify-between"><div><span class="text-[11px] font-bold text-[#1F5E3B] uppercase">Dérogation Civique Simplifiée</span><h3 class="font-roman text-[15px] font-bold">Aider un proche sans smartphone</h3></div><span class="px-2 py-0.5 rounded-lg bg-[#F6F2EA] border text-xs font-bold">${state.procurationsUsed}/${state.maxProcurations}</span></div><p class="text-xs text-[#57534E]">Code Foyer + appel vocal automatique de confirmation. <strong>0 saisie en mairie.</strong></p>${state.procurationsUsed < state.maxProcurations ? `<form onsubmit="submitProcuration(event)" class="space-y-2"><input id="procCode" type="text" required value="NIM-30000-4821" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs font-mono" /><input id="procPhone" type="tel" required value="04 66 21 00 42" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs" /><select id="procProject" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs">${state.budgetProjects.map(p=>`<option value="${p.id}">${p.title}</option>`).join('')}</select><button type="submit" class="w-full py-2.5 rounded-xl bg-[#1F5E3B] text-white text-xs font-bold cursor-pointer">Confirmer par appel vocal &amp; voter</button></form>` : `<div class="bg-[#FDF8EC] p-3 rounded-xl text-xs">Plafond atteint (2/2).</div>`}${state.procurationsList.map(pr=>`<div class="text-xs bg-[#EEF7F1] p-2 rounded-lg text-[#1F5E3B] flex justify-between"><span>Code <strong>${pr.code}</strong> validé</span><strong>✓</strong></div>`).join('')}</div>`;
+        body = `<div class="card-nimes p-4 space-y-3 animate-fade"><div class="flex justify-between items-start gap-2"><div><span class="text-[11px] font-bold text-[#1F5E3B] uppercase">Dérogation Civique Simplifiée</span><h3 class="font-roman text-[15px] font-bold">Aider un proche sans smartphone</h3></div><span class="px-2 py-0.5 rounded-lg bg-[#F6F2EA] border text-xs font-bold shrink-0">${state.procurationsUsed}/${state.maxProcurations}</span></div><p class="text-xs text-[#57534E]">Code Foyer + appel vocal automatique de confirmation. <strong>0 saisie en mairie.</strong></p>${state.procurationsUsed < state.maxProcurations ? `<form onsubmit="submitProcuration(event)" class="space-y-2.5"><input id="procCode" type="text" required value="NIM-30000-4821" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs font-mono" /><input id="procPhone" type="tel" required value="04 66 21 00 42" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs" /><select id="procProject" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs">${state.budgetProjects.map(p=>`<option value="${p.id}">${p.title}</option>`).join('')}</select><button type="submit" class="w-full py-2.5 rounded-xl bg-[#1F5E3B] text-white text-xs font-bold cursor-pointer">Confirmer par appel vocal &amp; voter</button></form>` : `<div class="bg-[#FDF8EC] p-3 rounded-xl text-xs">Plafond atteint (2/2).</div>`}${state.procurationsList.map(pr=>`<div class="text-xs bg-[#EEF7F1] p-2 rounded-lg text-[#1F5E3B] flex justify-between"><span>Code <strong>${pr.code}</strong> validé</span><strong>✓</strong></div>`).join('')}</div>`;
       } else if (state.inclusionSubTab === 'allo') {
-        body = `<div class="card-nimes p-3.5 space-y-3 animate-fade"><h3 class="font-roman text-[15px] font-bold">« Allô Nîmes Citoyen » — 0 800 30 30 30</h3><p class="text-xs text-[#57534E]">Serveur vocal gratuit avec IA Néma : vote, réservation Maire et dictée d’idées sur téléphone fixe. <strong>0 heure d’agent.</strong></p><div class="bg-[#1C1917] text-white rounded-xl p-3 space-y-2 text-xs"><button onclick="showToast('Vocal : Vote budget validé !')" class="w-full text-left px-3 py-2 rounded-lg bg-white/10 cursor-pointer"><strong>Touche 1</strong> — Voter le Budget de mon quartier</button><button onclick="showToast('Vocal : Place réservée !')" class="w-full text-left px-3 py-2 rounded-lg bg-white/10 cursor-pointer"><strong>Touche 2</strong> — Réserver une rencontre Maire</button><button onclick="showToast('Vocal : Idée transcrite par Néma !')" class="w-full text-left px-3 py-2 rounded-lg bg-white/10 cursor-pointer"><strong>Touche 3</strong> — Dicter une idée à voix haute</button></div></div>`;
+        body = `<div class="card-nimes p-4 space-y-3 animate-fade"><h3 class="font-roman text-[15px] font-bold">« Allô Nîmes Citoyen » — 0 800 30 30 30</h3><p class="text-xs text-[#57534E]">Serveur vocal gratuit avec IA Néma : vote, réservation Maire et dictée d’idées sur téléphone fixe. <strong>0 heure d’agent.</strong></p><div class="bg-[#1C1917] text-white rounded-xl p-3 space-y-2 text-xs"><button onclick="showToast('Vocal : Vote budget validé !')" class="w-full text-left px-3 py-2.5 rounded-lg bg-white/10 cursor-pointer"><strong>Touche 1</strong> — Voter le Budget de mon quartier</button><button onclick="showToast('Vocal : Place réservée !')" class="w-full text-left px-3 py-2.5 rounded-lg bg-white/10 cursor-pointer"><strong>Touche 2</strong> — Réserver une rencontre Maire</button><button onclick="showToast('Vocal : Idée transcrite par Néma !')" class="w-full text-left px-3 py-2.5 rounded-lg bg-white/10 cursor-pointer"><strong>Touche 3</strong> — Dicter une idée à voix haute</button></div></div>`;
       } else {
-        body = `<div class="card-nimes p-3.5 space-y-2.5 animate-fade"><h3 class="font-roman text-[15px] font-bold">Bulletin Auto-Scanné (OMR) — Magazine Municipal</h3><p class="text-xs text-[#57534E]">Encart détachable à cases à noircir déposé en urnes partenaires (Halles, pharmacies, Carré d’Art). Lecture optique : <strong>60 bulletins/minute</strong>, 0 saisie manuelle.</p></div>`;
+        body = `<div class="card-nimes p-4 space-y-2.5 animate-fade"><h3 class="font-roman text-[15px] font-bold">Bulletin Auto-Scanné (OMR) — Magazine Municipal</h3><p class="text-xs text-[#57534E]">Encart détachable à cases à noircir déposé en urnes partenaires (Halles, pharmacies, Carré d’Art). Lecture optique : <strong>60 bulletins/minute</strong>, 0 saisie manuelle.</p></div>`;
       }
       return `
-        <section class="space-y-3">
-          <div class="card-nimes p-3.5 space-y-2.5 border-[#1D3E63]/30 bg-[#EDF3F9]">
-            <span class="text-[10px] font-bold uppercase text-[#1D3E63]">Accessibilité Non-Voyants &amp; Malvoyants</span>
-            <h2 class="font-roman text-sm font-bold text-[#1C1917]">Néma parle &amp; traduit vos vocaux</h2>
-            <div class="grid grid-cols-2 gap-2">
-              <button onclick="toggleAutoVoice()" class="py-2 px-2.5 rounded-xl text-xs font-bold cursor-pointer border ${state.autoVoice?'bg-[#1F5E3B] text-white border-[#1F5E3B]':'bg-white border-[#C9DCF0]'}">${state.autoVoice?'🔊 Voix Auto : ON':'🔇 Activer Voix'}</button>
-              <button onclick="toggleHighContrastLarge()" class="py-2 px-2.5 rounded-xl text-xs font-bold cursor-pointer border ${state.highContrastLarge?'bg-[#1C1917] text-white border-[#1C1917]':'bg-white border-[#C9DCF0]'}">${state.highContrastLarge?'Aa Gros Texte : ON':'Aa Gros Texte'}</button>
+        <section class="space-y-3.5 animate-fade">
+          <div class="card-nimes p-4 space-y-3 border-[#1D3E63]/30 bg-[#EDF3F9]">
+            <div>
+              <span class="text-[10px] font-bold uppercase text-[#1D3E63]">Confort de lecture · Seniors &amp; Malvoyants</span>
+              <h2 class="font-roman text-[16px] font-bold text-[#1C1917] mt-0.5">Taille de l’écriture &amp; Voix</h2>
             </div>
-            <button onclick="openAiDrawer(); toggleVocalSimBar(true);" class="w-full py-2 rounded-xl bg-[#1D3E63] text-white text-xs font-bold cursor-pointer">🎧 Tester la traduction de messages vocaux</button>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="setFontSize('normal', false)" class="py-2.5 px-2 rounded-xl text-xs font-bold cursor-pointer border ${state.fontSizeLevel==='normal'?'bg-[#1C1917] text-white border-[#1C1917]':'bg-white text-[#1C1917] border-[#C9DCF0]'}">Aa<br/><span class="text-[10px] font-medium">Normal</span></button>
+              <button onclick="setFontSize('large', false)" class="py-2.5 px-2 rounded-xl text-sm font-bold cursor-pointer border ${state.fontSizeLevel==='large'?'bg-[#C41E3A] text-white border-[#C41E3A]':'bg-white text-[#1C1917] border-[#C9DCF0]'}">Aa+<br/><span class="text-[10px] font-medium">Grand</span></button>
+              <button onclick="setFontSize('xlarge', false)" class="py-2.5 px-2 rounded-xl text-base font-extrabold cursor-pointer border ${state.fontSizeLevel==='xlarge'?'bg-[#1F5E3B] text-white border-[#1F5E3B]':'bg-white text-[#1C1917] border-[#C9DCF0]'}">Aa++<br/><span class="text-[10px] font-medium">Très grand</span></button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="toggleAutoVoice()" class="py-2.5 px-2.5 rounded-xl text-xs font-bold cursor-pointer border ${state.autoVoice?'bg-[#1F5E3B] text-white border-[#1F5E3B]':'bg-white text-[#1C1917] border-[#C9DCF0]'}">${state.autoVoice?'🔊 Voix : ON':'🔇 Lecture vocale'}</button>
+              <button onclick="openAiDrawer(); toggleVocalSimBar(true);" class="py-2.5 px-2.5 rounded-xl bg-[#1D3E63] text-white text-xs font-bold cursor-pointer">🎧 Vocaux Néma</button>
+            </div>
           </div>
-          <div class="rounded-2xl p-3.5 bg-[#1C1917] text-white"><span class="text-[10px] uppercase font-bold text-[#FDE68A]">Sans Smartphone · Zéro Surcharge Agent</span><h2 class="font-roman text-[15px] font-bold mt-0.5">3 vecteurs automatisés hors guichet mairie</h2></div>
-          <div class="flex gap-1.5 bg-white p-1 rounded-xl border border-[#E4DCCE]"><button onclick="setInclusionSubTab('procuration')" class="flex-1 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.inclusionSubTab==='procuration'?'bg-[#1F5E3B] text-white':'text-[#57534E]'}">Procuration</button><button onclick="setInclusionSubTab('allo')" class="flex-1 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.inclusionSubTab==='allo'?'bg-[#1D3E63] text-white':'text-[#57534E]'}">Allô Vocal</button><button onclick="setInclusionSubTab('papier')" class="flex-1 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.inclusionSubTab==='papier'?'bg-[#B97E1F] text-white':'text-[#57534E]'}">Bulletin Scan</button></div>
-          ${body}
+
+          <div class="space-y-2.5">
+            <h3 class="font-roman text-sm font-bold px-1 text-[#1C1917]">Participer sans smartphone</h3>
+            <div class="flex gap-1.5 bg-white p-1 rounded-xl border border-[#E4DCCE]"><button onclick="setInclusionSubTab('procuration')" class="flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer ${state.inclusionSubTab==='procuration'?'bg-[#1F5E3B] text-white':'text-[#57534E]'}">Procuration</button><button onclick="setInclusionSubTab('allo')" class="flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer ${state.inclusionSubTab==='allo'?'bg-[#1D3E63] text-white':'text-[#57534E]'}">Allô Vocal</button><button onclick="setInclusionSubTab('papier')" class="flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer ${state.inclusionSubTab==='papier'?'bg-[#B97E1F] text-white':'text-[#57534E]'}">Bulletin Scan</button></div>
+            ${body}
+          </div>
         </section>
       `;
     }
@@ -1637,6 +1768,12 @@
       updateBudgetBadge();
       updateAlertBadges();
     }
+
+    // Restaurer la taille d'écriture choisie précédemment
+    try {
+      const savedFont = localStorage.getItem('nimes_font_size');
+      if (savedFont) setFontSize(savedFont, true);
+    } catch (e) {}
 
     render();
   </script>
