@@ -296,6 +296,7 @@
         </span>
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
+        <button onclick="openAdminOverlay()" class="px-2.5 py-1 rounded-lg bg-slate-900 text-emerald-300 font-bold cursor-pointer">🛠️ Support Admin</button>
         <button id="btnViewMobile" onclick="setShellMode('mobile')" class="px-2.5 py-1 rounded-lg bg-[#1C1917] text-white font-medium cursor-pointer">Vue Mobile</button>
         <button id="btnViewWide" onclick="setShellMode('wide')" class="px-2.5 py-1 rounded-lg bg-white border border-[#DFD6C7] text-[#1C1917] font-medium cursor-pointer">Vue Large</button>
       </div>
@@ -373,10 +374,14 @@
             <button type="button" onclick="readCurrentPageAloud()" class="flex-1 py-2 px-2.5 rounded-xl bg-[#1D3E63] text-white text-xs font-bold cursor-pointer">▶ Lire cette page</button>
             <button type="button" onclick="stopSpeaking()" class="py-2 px-2.5 rounded-xl bg-white border border-[#D8CEBE] text-[#C41E3A] text-xs font-bold cursor-pointer">⏹ Stop</button>
             <button type="button" onclick="toggleA11yDrawer(false); openAiDrawer(); toggleVocalSimBar(true);" class="py-2 px-2.5 rounded-xl bg-[#EDF3F9] border border-[#C9DCF0] text-[#1D3E63] text-xs font-bold cursor-pointer">🎧 Vocal</button>
-            <button type="button" onclick="toggleA11yDrawer(false); switchTab('inclusion');" class="py-2 px-2.5 rounded-xl bg-[#EEF7F1] border border-[#B8DBC4] text-[#1F5E3B] text-xs font-bold cursor-pointer">☎️ Sans mobile</button>
+            <button type="button" onclick="sharePublicAppLink()" class="py-2 px-2.5 rounded-xl bg-white border border-[#D8CEBE] text-[#1C1917] text-xs font-bold cursor-pointer">🔗 Partager</button>
+            <button type="button" onclick="toggleA11yDrawer(false); openAdminOverlay();" class="py-2 px-2.5 rounded-xl bg-slate-900 text-emerald-300 text-xs font-bold cursor-pointer">🛠️ Admin</button>
           </div>
         </div>
       </div>
+
+      <!-- BANDEAU D'ANNONCE OFFICIELLE (PILOTÉ PAR NÉMA SUPPORT PRO) -->
+      <div id="adminAlertBanner" class="hidden"></div>
 
       <!-- BANDEAU DÉMO GUIDÉE INTERACTIVE (VISIBLE PENDANT LA VISITE GUIDÉE) -->
       <div id="demoTourBanner" class="hidden shrink-0 bg-[#1C1917] text-white px-3.5 py-2.5 border-b border-[#3A3532] space-y-2 z-25 animate-fade">
@@ -423,8 +428,8 @@
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-base shrink-0">✨</div>
               <div class="min-w-0">
-                <div class="font-roman font-bold text-sm leading-tight">Néma · Experte Nîmes &amp; Citoyenneté</div>
-                <div class="text-[10px] text-white/85 truncate">Estimateur Budget · Droit · Sorties · Voix &amp; Vocaux</div>
+                <div class="font-roman font-bold text-sm leading-tight">Néma · Experte Nîmes &amp; Guide Appli</div>
+                <div class="text-[10px] text-white/85 truncate">Aide Appli · Budget · Urgences · Droit · Vocaux</div>
               </div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
@@ -435,11 +440,13 @@
 
           <!-- Raccourcis thématiques Néma -->
           <div class="px-3 py-2 bg-white border-b border-[#E4DCCE] flex gap-1.5 overflow-x-auto pill-scroll shrink-0">
+            <button onclick="aiQuickAction('guide')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#1C1917] text-white whitespace-nowrap cursor-pointer">❓ Mode d’emploi</button>
+            <button onclick="aiQuickAction('urgences')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FDF2F4] text-[#C41E3A] border border-[#F5CCD4] whitespace-nowrap cursor-pointer">🆘 Urgences &amp; Santé</button>
             <button onclick="aiQuickAction('estimer')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FCF6E8] text-[#9A6512] border border-[#EFE0B9] whitespace-nowrap cursor-pointer">💶 Estimer une idée</button>
             <button onclick="aiQuickAction('sorties')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FDF2F4] text-[#C41E3A] border border-[#F5CCD4] whitespace-nowrap cursor-pointer">🎭 Sorties &amp; Sport</button>
-            <button onclick="aiQuickAction('constitution')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#EDF3F9] text-[#1D3E63] border border-[#C9DCF0] whitespace-nowrap cursor-pointer">⚖️ Constitution &amp; Droits</button>
+            <button onclick="aiQuickAction('constitution')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#EDF3F9] text-[#1D3E63] border border-[#C9DCF0] whitespace-nowrap cursor-pointer">⚖️ Droits &amp; Contre-pouvoirs</button>
             <button onclick="aiQuickAction('ecoles')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#EEF7F1] text-[#1F5E3B] border border-[#B8DBC4] whitespace-nowrap cursor-pointer">🎒 Écoles &amp; Assos</button>
-            <button onclick="aiQuickAction('corriger')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F6F2EA] text-[#1C1917] border border-[#DFD6C7] whitespace-nowrap cursor-pointer">✍️ Corriger un texte</button>
+            <button onclick="aiQuickAction('corriger')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F6F2EA] text-[#1C1917] border border-[#DFD6C7] whitespace-nowrap cursor-pointer">✍️ Corriger</button>
           </div>
 
           <!-- Traducteur de vocaux -->
@@ -462,7 +469,7 @@
             <div class="flex gap-1.5">
               <button type="button" id="btnMic" onclick="startVoiceDictation()" title="Dicter à voix haute" class="w-9 h-9 rounded-xl bg-[#FDF2F4] border border-[#F5CCD4] text-[#C41E3A] flex items-center justify-center text-sm shrink-0 cursor-pointer">🎙️</button>
               <button type="button" onclick="toggleVocalSimBar()" title="Traduire un message vocal" class="w-9 h-9 rounded-xl bg-[#EDF3F9] border border-[#C9DCF0] text-[#1D3E63] flex items-center justify-center text-sm shrink-0 cursor-pointer">🎧</button>
-              <input id="aiInput" type="text" required placeholder="Estimer une idée, sorties, droit ou corriger..." class="flex-1 min-w-0 bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-2.5 py-2 text-xs outline-none focus:border-[#1D3E63]" />
+              <input id="aiInput" type="text" required placeholder="Question sur l’appli, Nîmes, budget, droit..." class="flex-1 min-w-0 bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-2.5 py-2 text-xs outline-none focus:border-[#1D3E63]" />
               <button type="submit" class="px-3 py-2 rounded-xl bg-[#1D3E63] hover:bg-[#152E4A] text-white text-xs font-bold shrink-0 cursor-pointer">OK</button>
             </div>
             <div class="flex items-center justify-between text-[10px] text-[#78716C] px-1">
@@ -471,6 +478,11 @@
             </div>
           </form>
         </div>
+      </div>
+
+      <!-- TIROIR SUPPORT ADMIN PRO « NÉMA SUPPORT PRO » -->
+      <div id="adminOverlay" class="hidden absolute inset-0 bg-black/55 flex items-end justify-center p-2" style="z-index: 60;">
+        <div id="adminDialog" class="bg-slate-50 w-full h-[92%] rounded-2xl border border-slate-300 shadow-2xl flex flex-col overflow-hidden animate-fade" role="dialog" aria-label="Néma Support Pro Administrateur"></div>
       </div>
 
       <!-- NAVIGATION BASSE (6 ONGLETS — TOUJOURS VISIBLE SUR MOBILE) -->
@@ -1883,6 +1895,15 @@
             <div class="flex gap-1.5 bg-white p-1 rounded-xl border border-[#E4DCCE]"><button onclick="setInclusionSubTab('procuration')" class="flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer ${state.inclusionSubTab==='procuration'?'bg-[#1F5E3B] text-white':'text-[#57534E]'}">Procuration</button><button onclick="setInclusionSubTab('allo')" class="flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer ${state.inclusionSubTab==='allo'?'bg-[#1D3E63] text-white':'text-[#57534E]'}">Allô Vocal</button><button onclick="setInclusionSubTab('papier')" class="flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer ${state.inclusionSubTab==='papier'?'bg-[#B97E1F] text-white':'text-[#57534E]'}">Bulletin Scan</button></div>
             ${body}
           </div>
+
+          <div class="card-nimes p-4 bg-slate-900 text-white border-slate-700 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <span class="text-[10px] font-bold uppercase text-emerald-300">Administration &amp; Maintenance</span>
+              <h3 class="font-roman text-[15px] font-bold mt-0.5">Néma Support Pro (Admin)</h3>
+              <p class="text-[11px] text-slate-300 mt-0.5">Modifier par tchat, diagnostiquer, auto-réparer et exporter.</p>
+            </div>
+            <button onclick="openAdminOverlay()" class="px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold shrink-0 cursor-pointer">🛠️ Ouvrir</button>
+          </div>
         </section>
       `;
     }
@@ -1912,5 +1933,6 @@
     syncA11yPanel();
     render();
   </script>
+  <script src="./nema-pro.js"></script>
 </body>
 </html>
