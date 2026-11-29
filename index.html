@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nîmes Citoyen — Plateforme participative des habitants de Nîmes</title>
+  <meta
+    name="description"
+    content="Nîmes Citoyen : proposez vos idées, soutenez les initiatives de quartier, participez aux concertations locales et signalez les besoins du quotidien à Nîmes."
+  />
+  <meta property="og:title" content="Nîmes Citoyen — Plateforme participative" />
+  <meta
+    property="og:description"
+    content="Construisons ensemble la ville de Nîmes : propositions citoyennes, concertations et vie de quartier."
+  />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://chrisautier90-cmd.github.io/nimes-citoyen/" />
+  <link rel="canonical" href="https://chrisautier90-cmd.github.io/nimes-citoyen/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#accueil" class="brand" id="brand-home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 20h18" />
+            <path d="M5 20v-7a7 7 0 0 1 14 0v7" />
+            <path d="M9 20v-5a3 3 0 0 1 6 0v5" />
+          </svg>
+        </span>
+        <span>
+          Nîmes Citoyen
+          <span class="brand-sub">Initiative locale &amp; ouverte</span>
+        </span>
+      </a>
+
+      <nav aria-label="Navigation principale">
+        <ul class="nav-links" id="nav-links">
+          <li><a href="#propositions">Propositions</a></li>
+          <li><a href="#concertations">Concertations</a></li>
+          <li><a href="#signalements">Vie de quartier</a></li>
+          <li><a href="#a-propos">À propos</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-primary" id="open-proposal-modal-header">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span>Proposer une idée</span>
+        </button>
+        <button
+          type="button"
+          class="menu-toggle"
+          id="menu-toggle"
+          aria-expanded="false"
+          aria-controls="nav-links"
+          aria-label="Ouvrir le menu de navigation"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="accueil">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <p class="hero-kicker">Nîmes · Gard · Démocratie de proximité</p>
+          <h1 class="hero-title">Faire entendre la voix des Nîmois, quartier par quartier.</h1>
+          <p class="hero-lead">
+            Nîmes Citoyen rassemble les propositions des habitants, l’agenda des concertations
+            publiques et les remontées de terrain pour imaginer une ville plus fraîche, plus
+            solidaire et mieux reliée.
+          </p>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary" id="open-proposal-modal-hero">
+              Déposer une proposition
+            </button>
+            <a href="#propositions" class="btn btn-secondary" id="cta-browse-proposals">
+              Explorer les idées
+            </a>
+          </div>
+          <div class="hero-metrics" aria-label="Indicateurs de participation">
+            <div class="metric-item">
+              <span class="metric-value" id="metric-proposals">6</span>
+              <span class="metric-label">Propositions actives</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-value" id="metric-supports">0</span>
+              <span class="metric-label">Soutiens citoyens</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-value" id="metric-reports">2</span>
+              <span class="metric-label">Signalements partagés</span>
+            </div>
+          </div>
+        </div>
+
+        <figure class="hero-visual">
+          <div class="hero-artwork">
+            <svg viewBox="0 0 560 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustration architecturale des Arènes de Nîmes au soleil couchant">
+              <defs>
+                <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#f7ebd8" />
+                  <stop offset="65%" stop-color="#eccba1" />
+                  <stop offset="100%" stop-color="#dca678" />
+                </linearGradient>
+                <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ebe1cf" />
+                  <stop offset="100%" stop-color="#cbb89d" />
+                </linearGradient>
+                <linearGradient id="stoneShade" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#b8a184" />
+                  <stop offset="100%" stop-color="#9e876b" />
+                </linearGradient>
+              </defs>
+              <rect width="560" height="360" fill="url(#sky)" />
+              <circle cx="430" cy="96" r="46" fill="#fff5e0" opacity="0.72" />
+
+              <!-- Collines de la garrigue en arrière-plan -->
+              <path d="M0 238 Q115 190 230 218 T460 202 L560 220 L560 360 L0 360 Z" fill="#9ea68c" opacity="0.55" />
+              <path d="M0 256 Q160 218 300 242 T560 232 L560 360 L0 360 Z" fill="#77886d" opacity="0.55" />
+
+              <!-- Amphithéâtre romain (Arènes de Nîmes) -->
+              <g transform="translate(52, 118)">
+                <!-- Masse principale -->
+                <path d="M24 22 Q228 -4 432 22 L442 152 L14 152 Z" fill="url(#stone)" stroke="#857058" stroke-width="1.5" />
+                <!-- Attique / corniche supérieure -->
+                <path d="M20 26 Q228 2 436 26 L436 38 Q228 14 20 38 Z" fill="#f4ecde" stroke="#857058" stroke-width="1.2" />
+                <!-- Corniche médiane -->
+                <path d="M17 88 Q228 66 439 88 L439 98 Q228 76 17 98 Z" fill="#dfd0b8" stroke="#857058" stroke-width="1.2" />
+
+                <!-- Arches supérieures -->
+                <g fill="#5b4837">
+                  <path d="M40 84 V56 A13 13 0 0 1 66 56 V84 Z" />
+                  <path d="M84 80 V52 A13 13 0 0 1 110 52 V80 Z" />
+                  <path d="M128 77 V49 A13 13 0 0 1 154 49 V77 Z" />
+                  <path d="M172 75 V47 A13 13 0 0 1 198 47 V75 Z" />
+                  <path d="M216 74 V46 A13 13 0 0 1 242 46 V74 Z" />
+                  <path d="M260 75 V47 A13 13 0 0 1 286 47 V75 Z" />
+                  <path d="M304 77 V49 A13 13 0 0 1 330 49 V77 Z" />
+                  <path d="M348 80 V52 A13 13 0 0 1 374 52 V80 Z" />
+                  <path d="M392 84 V56 A13 13 0 0 1 418 56 V84 Z" />
+                </g>
+
+                <!-- Arches inférieures -->
+                <g fill="#423326">
+                  <path d="M38 152 V118 A14 14 0 0 1 66 118 V152 Z" />
+                  <path d="M83 152 V114 A14 14 0 0 1 111 114 V152 Z" />
+                  <path d="M128 152 V111 A14 14 0 0 1 156 111 V152 Z" />
+                  <path d="M173 152 V109 A14 14 0 0 1 201 109 V152 Z" />
+                  <path d="M218 152 V108 A14 14 0 0 1 246 108 V152 Z" />
+                  <path d="M263 152 V109 A14 14 0 0 1 291 109 V152 Z" />
+                  <path d="M308 152 V111 A14 14 0 0 1 336 111 V152 Z" />
+                  <path d="M353 152 V114 A14 14 0 0 1 381 114 V152 Z" />
+                  <path d="M398 152 V118 A14 14 0 0 1 426 118 V152 Z" />
+                </g>
+
+                <!-- Ombre latérale -->
+                <path d="M345 14 L432 22 L442 152 L345 152 Z" fill="url(#stoneShade)" opacity="0.22" />
+              </g>
+
+              <!-- Parvis & Promenade -->
+              <rect x="0" y="270" width="560" height="90" fill="#e6dac6" />
+              <line x1="0" y1="270" x2="560" y2="270" stroke="#a69076" stroke-width="1.5" />
+
+              <!-- Cyprès & oliviers méditerranéens -->
+              <g fill="#3f5e46">
+                <ellipse cx="48" cy="242" rx="14" ry="38" />
+                <ellipse cx="76" cy="252" rx="11" ry="28" fill="#517257" />
+                <ellipse cx="508" cy="240" rx="15" ry="42" />
+                <ellipse cx="534" cy="254" rx="12" ry="26" fill="#517257" />
+              </g>
+              <g stroke="#5b4837" stroke-width="2.5" stroke-linecap="round">
+                <line x1="48" y1="276" x2="48" y2="294" />
+                <line x1="76" y1="276" x2="76" y2="290" />
+                <line x1="508" y1="276" x2="508" y2="295" />
+                <line x1="534" y1="276" x2="534" y2="290" />
+              </g>
+
+              <!-- Silhouettes discrètes de promeneurs -->
+              <g fill="#b54726" opacity="0.88">
+                <circle cx="196" cy="292" r="4" />
+                <path d="M192 298 h8 l2 18 h-12 z" />
+                <circle cx="214" cy="296" r="3.5" />
+                <path d="M210 301 h8 l1 15 h-10 z" />
+              </g>
+              <g fill="#2c3e50" opacity="0.85">
+                <circle cx="354" cy="294" r="4" />
+                <path d="M350 300 h8 l2 16 h-12 z" />
+              </g>
+            </svg>
+          </div>
+          <figcaption class="hero-caption">
+            <span><strong>Espace public ouvert</strong> — Écusson, Arènes &amp; quartiers</span>
+            <span>Accès libre</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" id="propositions" aria-labelledby="propositions-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <p class="section-eyebrow">Boîte à idées ouverte</p>
+            <h2 class="section-title" id="propositions-heading">Propositions citoyennes</h2>
+            <p class="section-desc">
+              Soutenez les projets qui comptent pour votre quartier ou publiez une nouvelle
+              proposition pour lancer le débat.
+            </p>
+          </div>
+          <button type="button" class="btn btn-primary" id="open-proposal-modal-section">
+            Ajouter une proposition
+          </button>
+        </div>
+
+        <div class="toolbar" role="region" aria-label="Filtres des propositions">
+          <div class="filter-group" id="category-filters" role="group" aria-label="Filtrer par thématique">
+            <button type="button" class="filter-btn is-active" data-category="all">Toutes</button>
+            <button type="button" class="filter-btn" data-category="mobilite">Mobilité</button>
+            <button type="button" class="filter-btn" data-category="ecologie">Écologie</button>
+            <button type="button" class="filter-btn" data-category="culture">Culture &amp; Patrimoine</button>
+            <button type="button" class="filter-btn" data-category="quartier">Vie de quartier</button>
+            <button type="button" class="filter-btn" data-category="solidarite">Solidarité</button>
+          </div>
+
+          <div class="toolbar-controls">
+            <label for="proposal-search" class="sr-only">Rechercher une proposition</label>
+            <input
+              type="search"
+              id="proposal-search"
+              class="input-field search-input"
+              placeholder="Rechercher un quartier, un mot..."
+            />
+            <label for="proposal-sort" class="sr-only">Trier les propositions</label>
+            <select id="proposal-sort" class="select-field">
+              <option value="votes">Plus soutenues</option>
+              <option value="recent">Plus récentes</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="proposals-grid" id="proposals-grid" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="section section-stone" id="concertations" aria-labelledby="concertations-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <p class="section-eyebrow">Rendez-vous &amp; consultations</p>
+            <h2 class="section-title" id="concertations-heading">Concertations en cours</h2>
+            <p class="section-desc">
+              Participez aux ateliers de terrain et exprimez votre priorité pour les prochains
+              aménagements nîmois.
+            </p>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div class="agenda-list">
+            <article class="agenda-item">
+              <div class="agenda-date" aria-label="14 décembre">
+                <span class="agenda-day">14</span>
+                <span class="agenda-month">Déc.</span>
+              </div>
+              <div class="agenda-content">
+                <h3>Atelier fraîcheur urbaine &amp; ombrage dans l’Écusson</h3>
+                <p>
+                  Cartographie participative des rues les plus exposées aux fortes chaleurs et
+                  choix des emplacements de plantations et fontaines.
+                </p>
+                <span class="agenda-location">Carré d’Art · Salle de conférence · 18h00</span>
+              </div>
+            </article>
+
+            <article class="agenda-item">
+              <div class="agenda-date" aria-label="19 décembre">
+                <span class="agenda-day">19</span>
+                <span class="agenda-month">Déc.</span>
+              </div>
+              <div class="agenda-content">
+                <h3>Mobilités douces : liaisons cyclables Costières – Centre-ville</h3>
+                <p>
+                  Présentation des tracés sécurisés, stationnements vélos près de la gare SNCF et
+                  continuité piétonne autour du boulevard Jean-Jaurès.
+                </p>
+                <span class="agenda-location">Maison de quartier Gambetta · 18h30</span>
+              </div>
+            </article>
+
+            <article class="agenda-item">
+              <div class="agenda-date" aria-label="9 janvier">
+                <span class="agenda-day">09</span>
+                <span class="agenda-month">Jan.</span>
+              </div>
+              <div class="agenda-content">
+                <h3>Réunion publique : budget participatif des quartiers Ouest</h3>
+                <p>
+                  Co-construction des enveloppes dédiées aux équipements sportifs, médiathèques
+                  et espaces intergénérationnels à Pissevin et Valdegour.
+                </p>
+                <span class="agenda-location">Centre social Pissevin · 17h30</span>
+              </div>
+            </article>
+          </div>
+
+          <aside class="poll-panel" aria-labelledby="poll-heading">
+            <h3 id="poll-heading">Consultation express</h3>
+            <p class="poll-intro">
+              Quelle doit être la priorité n°1 du prochain budget participatif à Nîmes ?
+            </p>
+            <div class="poll-options" id="poll-options" role="radiogroup" aria-labelledby="poll-heading"></div>
+            <p class="poll-footnote" id="poll-footnote"></p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="signalements" aria-labelledby="signalements-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <p class="section-eyebrow">Vie quotidienne</p>
+            <h2 class="section-title" id="signalements-heading">Signaler un besoin dans mon quartier</h2>
+            <p class="section-desc">
+              Partagez une observation concrète (éclairage, piste cyclable, propreté, arbre à
+              planter ou banc manquant) pour documenter les attentes de terrain.
+            </p>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <form class="report-card" id="report-form">
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="report-district">Quartier</label>
+                <select id="report-district" class="select-field" required>
+                  <option value="Écusson">Écusson / Centre historique</option>
+                  <option value="Jean-Jaurès">Jean-Jaurès / Jardins de la Fontaine</option>
+                  <option value="Gambetta">Gambetta / Richelieu</option>
+                  <option value="Costières">Costières / Mas de Ville</option>
+                  <option value="Pissevin">Pissevin / Valdegour</option>
+                  <option value="Chemin-Bas">Chemin-Bas d’Avignon / Mas de Mingue</option>
+                  <option value="Courbessac">Courbessac / Garrigues</option>
+                  <option value="Castanet">Castanet / Cadereau</option>
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label for="report-type">Nature du besoin</label>
+                <select id="report-type" class="select-field" required>
+                  <option value="Voirie & Accessibilité">Voirie &amp; Accessibilité</option>
+                  <option value="Espaces verts & Ombrage">Espaces verts &amp; Ombrage</option>
+                  <option value="Éclairage public">Éclairage public</option>
+                  <option value="Mobilité & Vélo">Mobilité &amp; Vélo</option>
+                  <option value="Propreté & Tri">Propreté &amp; Tri</option>
+                </select>
+              </div>
+
+              <div class="form-field form-field-full">
+                <label for="report-title">Lieu ou résumé court</label>
+                <input
+                  type="text"
+                  id="report-title"
+                  class="input-field"
+                  placeholder="Ex. : Passage piéton mal éclairé avenue Feuchères"
+                  maxlength="90"
+                  required
+                />
+              </div>
+
+              <div class="form-field form-field-full">
+                <label for="report-details">Précisions</label>
+                <textarea
+                  id="report-details"
+                  class="textarea-field"
+                  placeholder="Décrivez brièvement la situation et la solution souhaitée..."
+                  maxlength="320"
+                  required
+                ></textarea>
+              </div>
+            </div>
+
+            <div class="modal-actions">
+              <button type="submit" class="btn btn-primary" id="submit-report-btn">
+                Enregistrer le signalement
+              </button>
+            </div>
+          </form>
+
+          <div>
+            <div class="report-list" id="report-list" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="a-propos">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <p class="footer-brand">Nîmes Citoyen</p>
+          <p class="footer-copy">
+            Espace civique indépendant et ouvert, publié sur GitHub Pages pour faciliter le
+            dialogue local, le recueil d’idées et la transparence des initiatives nîmoises.
+          </p>
+        </div>
+
+        <div>
+          <p class="footer-heading">Navigation</p>
+          <ul class="footer-links">
+            <li><a href="#propositions">Propositions citoyennes</a></li>
+            <li><a href="#concertations">Concertations &amp; Agenda</a></li>
+            <li><a href="#signalements">Signaler dans mon quartier</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="footer-heading">Projet ouvert</p>
+          <ul class="footer-links">
+            <li>
+              <a href="https://chrisautier90-cmd.github.io/nimes-citoyen/" rel="noopener">
+                Site public GitHub Pages
+              </a>
+            </li>
+            <li>
+              <a href="https://github.com/chrisautier90-cmd/nimes-citoyen" target="_blank" rel="noopener noreferrer">
+                Code source sur GitHub
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Nîmes Citoyen — Les contributions saisies sur cette démo sont conservées localement dans votre navigateur.</span>
+        <span>Nîmes, Occitanie</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modale : Nouvelle proposition -->
+  <div
+    class="modal-backdrop"
+    id="proposal-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+    aria-hidden="true"
+  >
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="modal-title">Déposer une proposition</h2>
+        <button type="button" class="modal-close" id="close-proposal-modal" aria-label="Fermer la fenêtre">
+          &times;
+        </button>
+      </div>
+
+      <form id="proposal-form">
+        <div class="form-grid">
+          <div class="form-field form-field-full">
+            <label for="proposal-title-input">Titre de votre proposition</label>
+            <input
+              type="text"
+              id="proposal-title-input"
+              class="input-field"
+              placeholder="Ex. : Créer des fontaines d’eau potable sur le boulevard Victor-Hugo"
+              maxlength="100"
+              required
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="proposal-category-input">Thématique</label>
+            <select id="proposal-category-input" class="select-field" required>
+              <option value="ecologie">Écologie</option>
+              <option value="mobilite">Mobilité</option>
+              <option value="culture">Culture &amp; Patrimoine</option>
+              <option value="quartier">Vie de quartier</option>
+              <option value="solidarite">Solidarité</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="proposal-district-input">Quartier concerné</label>
+            <select id="proposal-district-input" class="select-field" required>
+              <option value="Toute la ville">Toute la ville</option>
+              <option value="Écusson">Écusson</option>
+              <option value="Jean-Jaurès">Jean-Jaurès</option>
+              <option value="Gambetta">Gambetta</option>
+              <option value="Costières">Costières</option>
+              <option value="Pissevin">Pissevin / Valdegour</option>
+              <option value="Chemin-Bas">Chemin-Bas / Mas de Mingue</option>
+              <option value="Courbessac">Courbessac</option>
+            </select>
+          </div>
+
+          <div class="form-field form-field-full">
+            <label for="proposal-author-input">Votre prénom ou collectif</label>
+            <input
+              type="text"
+              id="proposal-author-input"
+              class="input-field"
+              placeholder="Ex. : Camille R. ou Collectif Jean-Jaurès"
+              maxlength="60"
+              required
+            />
+          </div>
+
+          <div class="form-field form-field-full">
+            <label for="proposal-body-input">Description &amp; bénéfices attendus</label>
+            <textarea
+              id="proposal-body-input"
+              class="textarea-field"
+              placeholder="Expliquez concrètement votre idée et ce qu’elle apporterait aux habitants de Nîmes..."
+              maxlength="360"
+              required
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="cancel-proposal-modal">Annuler</button>
+          <button type="submit" class="btn btn-primary" id="submit-proposal-btn">
+            Publier la proposition
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
