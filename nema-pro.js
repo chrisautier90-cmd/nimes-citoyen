@@ -672,6 +672,7 @@
 
     if (o.openModal === 'alerts' && typeof openAlertsModal === 'function') openAlertsModal();
     if (o.openModal === 'entraide' && typeof openEntraideModal === 'function') openEntraideModal();
+    if (o.openModal === 'helpRequest' && typeof openHelpRequestModal === 'function') openHelpRequestModal();
     if (o.openModal === 'admin' && typeof openAdminOverlay === 'function') openAdminOverlay();
     if (o.openModal === 'a11y' && typeof toggleA11yDrawer === 'function') toggleA11yDrawer(true);
     if (o.openModal === 'beforeAfter' && typeof openBeforeAfterModal === 'function') openBeforeAfterModal(o.postId || (state.posts[0] && state.posts[0].id));
@@ -773,9 +774,10 @@
     ['canicule', 'chaleur', 'ilots frais', 'ilot frais', 'point fraicheur', 'parcs ouverts'],
     ['cevenole', 'cevenol', 'crue', 'inondation', 'cadereau', 'cadereaux', 'alabri', 'vigicrues'],
     ['entraide', 'voisins', 'aider senior', 'personne agee', 'isole'],
+    ['coup de pouce', 'besoin coup de pouce', 'demander service', 'service quartier', 'aide courses', 'aide bricolage', 'aide numerique'],
     ['avant apres', 'projection', 'comparateur', 'visualiser projet', 'transformation'],
     ['equipage', 'co portage', 'coportage', 'volontaire', 'benevole projet'],
-    ['signalement', 'signaler', '15s', 'nid de poule', 'trottoir casse', 'lampadaire', 'fontaine cassee', 'depot sauvage', 'poubelle pleine'],
+    ['signalement', 'signaler', '15s', 'photo probleme', 'localisation', 'nid de poule', 'trottoir casse', 'lampadaire', 'fontaine cassee', 'depot sauvage', 'poubelle pleine'],
     ['decheterie', 'dechets', 'encombrants', 'composteur', 'poubelle', 'tri selectif', 'vegetaux'],
     ['eau potable', 'fuite eau', 'facture eau', 'compteur eau', 'abonnement eau', 'eau de nimes'],
     ['creche', 'petite enfance', 'garde enfant', 'ecole', 'cantine', 'periscolaire', 'inscription scolaire'],
@@ -907,18 +909,36 @@
       },
       actions: [
         { label: '🤝 Rejoindre Entraide Voisins →', fn: "nemaDeepNavigate({ openModal: 'entraide' })" },
+        { label: '🙋 Besoin d’un coup de pouce →', fn: "nemaDeepNavigate({ openModal: 'helpRequest' })" },
         { label: '🏛️ Site CCAS / nimes.fr ↗', fn: "nemaOpenExternal('https://www.nimes.fr/accueil')" }
+      ]
+    },
+    {
+      id: 'app_coup_de_pouce',
+      badge: '🙋 Guide précis · Coup de pouce',
+      priorityBoost: 6,
+      exactPhrases: ['besoin d un coup de pouce', 'coup de pouce', 'demander un service', 'service dans mon quartier', 'demander de l aide quartier'],
+      keywords: ['coup de pouce', 'pouce', 'demander service', 'service quartier', 'courses', 'bricolage', 'aide numerique', 'accompagnement', 'voisin'],
+      title: 'Besoin d’un coup de pouce — Demander un service dans son quartier',
+      answerFn: () => {
+        const reqs = (typeof innov !== 'undefined' && innov.helpRequests) ? innov.helpRequests : [];
+        return `Dans le dépliant **🌡️ Canicule, Cévenole & Entraide** tout en haut de **Quartiers** (juste sous *Aider un senior*), le bouton **🙋 Besoin d’un coup de pouce** permet à tout habitant de demander gratuitement un petit service de proximité :\n• **Courses / pharmacie**, **bricolage / porter un objet**, **aide numérique / démarches**, **accompagnement RDV** ou **visite**.\n• Les voisins volontaires du même quartier voient la demande (**${reqs.length} demande(s) en cours**) et peuvent cliquer sur **🤝 Je peux aider !** en 1 tap.`;
+      },
+      actions: [
+        { label: '🙋 Demander un coup de pouce →', fn: "nemaDeepNavigate({ openModal: 'helpRequest' })" },
+        { label: '🌡️ Ouvrir le dépliant Entraide', fn: "nemaDeepNavigate({ tab: 'feed', openCanicule: true })" }
       ]
     },
     {
       id: 'app_avant_apres',
       badge: '🏛️ Guide précis · Avant / Après',
-      exactPhrases: ['avant apres', 'avant/apres', 'projection avant apres', 'comparateur visuel'],
+      exactPhrases: ['avant apres', 'avant/apres', 'projection avant apres', 'ou est avant apres', 'comparateur visuel'],
       keywords: ['avant apres', 'projection', 'visualiser', 'transformation', 'comparateur', 'curseur avant', 'impact chiffre'],
-      title: 'Projection interactive « Avant / Après » sur chaque projet',
-      answer: 'Sur chaque carte projet dans **Quartiers** (et dans sa fiche **Débat**), cliquez sur **🏛️ Avant/Après →** :\n• Faites glisser le curseur **Avant ◀━●━▶ Après** pour voir la transformation du lieu ;\n• Consultez les **3 chiffres clés** (ex. `−5 °C au sol l’été`, `−28 % ruissellement`, `+180 m² pleine terre`, `−450 voitures/jour`) et les matériaux écologiques retenus.',
+      title: 'Où trouver la Projection « Avant / Après » ?',
+      answer: 'Sur **chaque carte projet** dans l’onglet **Quartiers** (ainsi que dans la fiche **Débat →**), cliquez sur le bouton encadré rouge **🏛️ Avant/Après →** :\n• Faites glisser le curseur **Avant ◀━●━▶ Après** pour visualiser concrètement la transformation du lieu ;\n• Consultez les **3 chiffres clés** (ex. `−5 °C au sol l’été`, `−28 % ruissellement`, `+180 m² pleine terre`, `−450 voitures/jour`) et les matériaux écologiques retenus.',
       actions: [
-        { label: '🏛️ Tester Avant/Après sur un projet →', fn: "nemaDeepNavigate({ openModal: 'beforeAfter' })" }
+        { label: '🏛️ Ouvrir un Avant/Après maintenant →', fn: "nemaDeepNavigate({ openModal: 'beforeAfter' })" },
+        { label: '📍 Aller dans Quartiers', fn: "nemaDeepNavigate({ tab: 'feed', spotlightMsg: 'Cliquez sur le bouton rouge 🏛️ Avant/Après sur n’importe quel projet' })" }
       ]
     },
     {
@@ -938,12 +958,12 @@
     {
       id: 'app_signalement_15s',
       badge: '⚡ Guide précis · Signalement 15s',
-      exactPhrases: ['signalement 15s', 'signalement eclair', 'signaler un probleme', 'signaler une fuite', 'signaler un nid de poule'],
-      keywords: ['signalement', 'signaler', '15s', '15 secondes', 'eclair', 'nid de poule', 'fontaine cassee', 'trottoir', 'lampadaire', 'depot sauvage', 'arret tango', 'routage'],
-      title: 'Signalement Éclair 15 secondes (Routage automatique Ville / Agglo)',
-      answer: 'Pour signaler un problème du quotidien en 15 secondes :\n1. Ouvrez **Proposer** → basculez sur **⚡ Signalement 15s**.\n2. Touchez la catégorie : **💧 Fontaine** ou **🛣️ Voirie** (*routé Ville de Nîmes*), **♻️ Déchets**, **🚌 Arrêt Tango** ou **🌧️ Cadereau** (*routé Nîmes Métropole*).\n3. Sélectionnez le quartier, écrivez 1 phrase (cliquez **✨ Corriger** si besoin) puis **⚡ Envoyer au bon service** → vous recevez immédiatement un numéro de suivi `SIG-NIM-XXXX`.',
+      exactPhrases: ['signalement 15s', 'signalement eclair', 'bouton signalement', 'signaler un probleme', 'envoyer une photo', 'signaler une fuite', 'signaler un nid de poule'],
+      keywords: ['signalement', 'signaler', '15s', '15 secondes', 'eclair', 'photo', 'localisation', 'gps', 'nid de poule', 'fontaine cassee', 'trottoir', 'lampadaire', 'depot sauvage', 'arret tango', 'routage'],
+      title: 'Bouton Signalement rapide (Photo, Localisation GPS ou Texte)',
+      answer: 'Le bouton **⚡ Signaler** est accessible en **1 tap directement sur l’accueil Quartiers** (à côté de *Filtres* et *🔔 Mes alertes*) ou dans l’onglet **Proposer → ⚡ Signalement 15s**.\n\n**Ultra-simple, 3 façons au choix :**\n1. Choisissez la problématique (**💧 Fontaine**, **🛣️ Voirie**, **♻️ Déchets**, **🚌 Arrêt Tango**, **🌧️ Cadereau** ou **💡 Éclairage / Autre**) : Néma **route automatiquement** vers la **Ville de Nîmes** ou **Nîmes Métropole**.\n2. Cliquez sur **📍 Me localiser (GPS)** ou indiquez la rue/quartier.\n3. Ajoutez une **📸 Photo** et/ou un **texte** (*les deux sont facultatifs* : vous pouvez envoyer juste la problématique + la localisation !) puis cliquez sur **⚡ Envoyer au bon service** (`SIG-NIM-XXXX`).',
       actions: [
-        { label: '⚡ Faire un Signalement 15s →', fn: "nemaDeepNavigate({ tab: 'studio', subTab: 'signal', focusId: 'quickSignalText', spotlightMsg: 'Décrivez le problème en 1 phrase ici' })" }
+        { label: '⚡ Ouvrir le Signalement maintenant →', fn: "nemaDeepNavigate({ tab: 'studio', subTab: 'signal', focusId: 'btnDetectGps', spotlightMsg: 'Choisissez la problématique, localisez ou ajoutez une photo !' })" }
       ]
     },
     {
@@ -1608,12 +1628,16 @@
       return { badge: '⚡ Action exécutée', text: 'Visite guidée lancée !' };
     }
     if (/^(ouvre|ouvrir|affiche|faire|je veux).*(signalement|signaler)/.test(normQuery)) {
-      nemaDeepNavigate({ tab: 'studio', subTab: 'signal', focusId: 'quickSignalText', spotlightMsg: 'Signalement Éclair 15s prêt' });
-      return { badge: '⚡ Redirection 1 clic', text: 'J’ouvre le mode **⚡ Signalement Éclair 15s** (routage automatique Ville / Agglo).' };
+      nemaDeepNavigate({ tab: 'studio', subTab: 'signal', focusId: 'btnDetectGps', spotlightMsg: 'Signalement rapide prêt (Photo, GPS ou Texte)' });
+      return { badge: '⚡ Redirection 1 clic', text: 'J’ouvre le **⚡ Signalement rapide** (photo, localisation GPS ou texte — routage auto Ville / Agglo).' };
     }
     if (/^(ouvre|ouvrir|affiche|voir).*(canicule|cevenol|ilots? frais)/.test(normQuery)) {
-      nemaDeepNavigate({ tab: 'feed', openCanicule: true, spotlightMsg: 'Bandeau Canicule & Cévenole déplié' });
-      return { badge: '⚡ Redirection 1 clic', text: 'J’ai déplié le bandeau **🌡️ Canicule & Cévenole** en haut de l’accueil.' };
+      nemaDeepNavigate({ tab: 'feed', openCanicule: true, spotlightMsg: 'Bandeau Canicule, Cévenole & Entraide déplié' });
+      return { badge: '⚡ Redirection 1 clic', text: 'J’ai déplié le bandeau **🌡️ Canicule, Cévenole & Entraide** en haut de l’accueil.' };
+    }
+    if (/^(ouvre|ouvrir|demande|demander|j ai besoin|besoin).*(coup de pouce|service)/.test(normQuery)) {
+      nemaDeepNavigate({ openModal: 'helpRequest' });
+      return { badge: '⚡ Redirection 1 clic', text: 'J’ouvre **🙋 Besoin d’un coup de pouce** pour demander un service dans votre quartier.' };
     }
     if (/^(ouvre|ouvrir|rejoindre|aider).*(entraide|voisin)/.test(normQuery)) {
       nemaDeepNavigate({ openModal: 'entraide' });
@@ -2276,7 +2300,7 @@
       if (html.includes(marker)) {
         html = html.replace(/<!-- NIMES_EMBEDDED_CONFIG --><script>window\.__NIMES_EMBEDDED_CONFIG__ = .*?;<\/script>/, payload);
       } else {
-        html = html.replace('<script src="./nema-pro.js"></script>', `${payload}\n  <script src="./nema-pro.js"></script>`);
+        html = html.replace(/<script src="\.\/nema-pro\.js(\?[^"]*)?"><\/script>/, (m) => `${payload}\n  ${m}`);
       }
       downloadTextFile('index.html', html, 'text/html;charset=utf-8');
       recordAudit('Export index.html (anonymisé)', 'Barèmes calibrés inclus · 0 facture fournisseur exposée.');
@@ -3226,29 +3250,50 @@
   const INNOV_STORAGE_KEY = 'nimes_innovations_v1';
 
   function loadInnovStore() {
-    try {
-      const raw = localStorage.getItem(INNOV_STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
-    } catch (e) {}
-    return {
+    const defaults = {
       caniculeOpen: false,
       vigilance: 'normale', // 'normale' | 'canicule' | 'cevenole'
       entraideJoined: false,
       entraideQuarter: 'ecusson',
       entraideRole: 'Prendre des nouvelles d’un senior',
       entraideCount: 38,
+      helpRequests: [
+        {
+          id: 'CDP-101',
+          quarter: 'ecusson',
+          category: 'Courses / pharmacie',
+          text: 'Besoin d’un voisin pour récupérer une ordonnance à la pharmacie des Halles demain matin.',
+          contact: 'Via voisin référent du quartier',
+          date: 'Aujourd’hui · 10h20',
+          helpedByMe: false,
+          helpers: 1
+        },
+        {
+          id: 'CDP-102',
+          quarter: 'gambetta',
+          category: 'Aide numérique / démarches',
+          text: 'Coup de pouce 15 min pour imprimer un justificatif Ameli / impôts.',
+          contact: 'Téléphone fixe (via CCAS / voisin)',
+          date: 'Hier · 16h40',
+          helpedByMe: false,
+          helpers: 0
+        }
+      ],
       crewJoinedIds: [2],
       crewCounts: { 1: 11, 2: 19, 3: 7, 4: 16, 5: 9 },
       crewRoles: {},
       proposerMode: 'idea', // 'idea' | 'signal'
       signalCat: 'fontaine',
       signalQuarter: 'ecusson',
+      signalLocation: '',
+      signalCoords: null, // { lat, lng }
       signalText: '',
       quickSignals: [
         {
           id: 'SIG-NIM-2601',
           cat: 'fontaine',
           quarter: 'ecusson',
+          location: 'Place de la Maison Carrée',
           text: 'Fontaine d’eau potable débit très faible près de la Maison Carrée.',
           service: 'Ville de Nîmes · Espaces Publics',
           badgeColor: '#C41E3A',
@@ -3257,9 +3302,18 @@
         }
       ]
     };
+    try {
+      const raw = localStorage.getItem(INNOV_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return { ...defaults, ...parsed, helpRequests: parsed.helpRequests || defaults.helpRequests };
+      }
+    } catch (e) {}
+    return defaults;
   }
 
   const innov = loadInnovStore();
+  let pendingSignalPhoto = null; // { dataUrl, name } en mémoire (sans saturer localStorage)
 
   function saveInnovStore() {
     try { localStorage.setItem(INNOV_STORAGE_KEY, JSON.stringify(innov)); } catch (e) {}
@@ -3364,18 +3418,19 @@
 
   // --- 6.2 Routage automatique Signalement Éclair 15s (Ville vs Agglo) ---
   const SIGNAL_TYPES = [
-    { key: 'fontaine', icon: '💧', label: 'Fontaine', service: 'Ville de Nîmes · Eau & Espaces Publics', org: 'Ville de Nîmes', color: '#1D3E63', bg: '#EDF3F9', placeholder: 'Ex : Fontaine en panne ou fuite place aux Herbes...' },
-    { key: 'voirie', icon: '🛣️', label: 'Voirie', service: 'Ville de Nîmes · Voirie & Proximité', org: 'Ville de Nîmes', color: '#C41E3A', bg: '#FDF2F4', placeholder: 'Ex : Nid-de-poule, trottoir abîmé ou éclairage HS...' },
-    { key: 'dechets', icon: '♻️', label: 'Déchets', service: 'Nîmes Métropole · Collecte & Propreté', org: 'Nîmes Métropole (Agglo)', color: '#1F5E3B', bg: '#EEF7F1', placeholder: 'Ex : Conteneur plein ou dépôt sauvage rue...' },
-    { key: 'tango', icon: '🚌', label: 'Arrêt Tango', service: 'Nîmes Métropole · Mobilités Tango', org: 'Nîmes Métropole (Agglo)', color: '#B97E1F', bg: '#FCF6E8', placeholder: 'Ex : Abribus dégradé ou panneau horaire illisible...' },
-    { key: 'cadereau', icon: '🌧️', label: 'Cadereau', service: 'Nîmes Métropole · GEMAPI / Cadereaux', org: 'Nîmes Métropole (Agglo)', color: '#0F766E', bg: '#ECFDF5', placeholder: 'Ex : Grille bouchée, branches ou obstacle dans le cadereau...' }
+    { key: 'fontaine', icon: '💧', label: 'Fontaine', service: 'Ville de Nîmes · Eau & Espaces Publics', org: 'Ville de Nîmes', color: '#1D3E63', bg: '#EDF3F9', placeholder: 'Facultatif : ex. fontaine en panne place aux Herbes...' },
+    { key: 'voirie', icon: '🛣️', label: 'Voirie', service: 'Ville de Nîmes · Voirie & Proximité', org: 'Ville de Nîmes', color: '#C41E3A', bg: '#FDF2F4', placeholder: 'Facultatif : ex. nid-de-poule ou trottoir abîmé...' },
+    { key: 'dechets', icon: '♻️', label: 'Déchets', service: 'Nîmes Métropole · Collecte & Propreté', org: 'Nîmes Métropole (Agglo)', color: '#1F5E3B', bg: '#EEF7F1', placeholder: 'Facultatif : ex. conteneur plein ou dépôt sauvage...' },
+    { key: 'tango', icon: '🚌', label: 'Arrêt Tango', service: 'Nîmes Métropole · Mobilités Tango', org: 'Nîmes Métropole (Agglo)', color: '#B97E1F', bg: '#FCF6E8', placeholder: 'Facultatif : ex. abribus dégradé ou panneau illisible...' },
+    { key: 'cadereau', icon: '🌧️', label: 'Cadereau', service: 'Nîmes Métropole · GEMAPI / Cadereaux', org: 'Nîmes Métropole (Agglo)', color: '#0F766E', bg: '#ECFDF5', placeholder: 'Facultatif : ex. grille bouchée ou branches dans le cadereau...' },
+    { key: 'eclairage', icon: '💡', label: 'Éclairage / Autre', service: 'Ville de Nîmes · Éclairage & Proximité', org: 'Ville de Nîmes', color: '#6D28D9', bg: '#F5F3FF', placeholder: 'Facultatif : ex. lampadaire éteint, banc cassé, danger...' }
   ];
 
   function getSignalType(key) {
     return SIGNAL_TYPES.find(s => s.key === key) || SIGNAL_TYPES[0];
   }
 
-  // --- 6.3 Actions globales : Canicule & Cévenole + Entraide Voisins ---
+  // --- 6.3 Actions globales : Canicule & Cévenole + Entraide Voisins + Coup de Pouce ---
   window.toggleCaniculeBar = function (forceOpen) {
     innov.caniculeOpen = typeof forceOpen === 'boolean' ? forceOpen : !innov.caniculeOpen;
     saveInnovStore();
@@ -3443,6 +3498,131 @@
     closeModal();
     render();
     showToast(`🤝 Merci ! Vous faites partie de l’Entraide Voisins (${getQuarter(q).short}).`);
+  };
+
+  // --- 6.3b Besoin d'un coup de pouce (Demander un service dans son quartier) ---
+  window.openHelpRequestModal = function () {
+    const modal = document.getElementById('modalContent');
+    if (!modal) return;
+    const reqs = innov.helpRequests || [];
+    modal.innerHTML = `
+      <div class="px-4 py-3 bg-white border-b border-[#E4DCCE] flex items-center justify-between gap-2">
+        <div>
+          <span class="text-[10px] font-bold uppercase text-[#B97E1F]">Solidarité de proximité · Gratuit</span>
+          <h3 class="font-roman text-base font-bold">🙋 Besoin d’un coup de pouce</h3>
+        </div>
+        <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-lg bg-[#F6F2EA] font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3.5 text-xs">
+        <p class="text-[#57534E] leading-relaxed">
+          Besoin d’un petit service ponctuel dans votre quartier ? Publiez votre demande en 10 secondes : les voisins volontaires inscrits dans votre secteur la voient aussitôt.
+        </p>
+
+        <form onsubmit="submitHelpRequestForm(event)" class="bg-[#FAF8F4] border border-[#E4DCCE] rounded-xl p-3 space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block font-bold mb-1">Mon quartier</label>
+              <select id="helpReqQuarter" class="w-full bg-white border border-[#D8CEBE] rounded-xl px-2.5 py-2 text-xs">
+                ${QUARTERS.map(q => `<option value="${q.key}" ${innov.entraideQuarter === q.key ? 'selected' : ''}>${q.short}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Type de service</label>
+              <select id="helpReqCat" class="w-full bg-white border border-[#D8CEBE] rounded-xl px-2.5 py-2 text-xs">
+                <option>Courses / pharmacie</option>
+                <option>Bricolage / porter un objet</option>
+                <option>Aide numérique / démarches</option>
+                <option>Accompagnement RDV / sortie</option>
+                <option>Visite / prendre des nouvelles</option>
+                <option>Autre service de quartier</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Expliquez en 1 phrase *</label>
+            <textarea id="helpReqText" rows="2" required placeholder="Ex : Quelqu’un peut-il m’aider à monter 2 packs d’eau ou faire une démarche en ligne ?" class="w-full bg-white border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs outline-none"></textarea>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Comment me joindre</label>
+            <select id="helpReqContact" class="w-full bg-white border border-[#D8CEBE] rounded-xl px-2.5 py-2 text-xs">
+              <option>Via voisin référent du quartier</option>
+              <option>Appel sur téléphone fixe (confidentiel)</option>
+              <option>Message direct via l’appli</option>
+            </select>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="fixHelpReqWithNema()" class="px-3 py-2 rounded-xl bg-[#EDF3F9] border border-[#C9DCF0] text-[#1D3E63] font-bold cursor-pointer">✨ Corriger</button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#B97E1F] hover:bg-[#9A6512] text-white font-extrabold cursor-pointer">🙋 Publier ma demande</button>
+          </div>
+        </form>
+
+        <div class="space-y-2">
+          <div class="font-bold text-[#1C1917]">Demandes de coup de pouce en cours (${reqs.length})</div>
+          ${reqs.slice(0, 6).map(r => {
+            const q = getQuarter(r.quarter);
+            return `
+              <div class="bg-white border border-[#E4DCCE] rounded-xl p-3 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span style="background:${q.bg};color:${q.color}" class="px-2 py-0.5 rounded-full text-[10px] font-bold">📍 ${q.short} · ${escapeHtml(r.category)}</span>
+                  <span class="text-[10px] text-[#78716C]">${escapeHtml(r.date)}</span>
+                </div>
+                <p class="text-[#1C1917] leading-snug">${escapeHtml(r.text)}</p>
+                <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#F2ECE2]">
+                  <span class="text-[10px] text-[#57534E]">${escapeHtml(r.contact)}</span>
+                  <button type="button" onclick="offerHelpForRequest('${r.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${r.helpedByMe ? 'bg-[#1F5E3B] text-white' : 'bg-[#EEF7F1] text-[#1F5E3B] border border-[#B8DBC4]'}">
+                    ${r.helpedByMe ? `✓ Je propose mon aide (${r.helpers})` : `🤝 Je peux aider (${r.helpers})`}
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+    document.getElementById('modalOverlay').classList.remove('hidden');
+  };
+
+  window.fixHelpReqWithNema = function () {
+    const inp = document.getElementById('helpReqText');
+    if (!inp || !inp.value.trim()) { showToast('Écrivez d’abord quelques mots à corriger.'); return; }
+    inp.value = correctFrenchText(inp.value).corrected;
+    showToast('✨ Texte corrigé par Néma !');
+  };
+
+  window.submitHelpRequestForm = function (e) {
+    e.preventDefault();
+    const q = document.getElementById('helpReqQuarter').value;
+    const cat = document.getElementById('helpReqCat').value;
+    const raw = (document.getElementById('helpReqText').value || '').trim();
+    const contact = document.getElementById('helpReqContact').value;
+    if (!raw) return;
+    const cleaned = correctFrenchText(raw).corrected;
+    innov.helpRequests = innov.helpRequests || [];
+    innov.helpRequests.unshift({
+      id: 'CDP-' + Math.floor(200 + Math.random() * 800),
+      quarter: q,
+      category: cat,
+      text: cleaned,
+      contact,
+      date: 'À l’instant',
+      helpedByMe: false,
+      helpers: 0
+    });
+    saveInnovStore();
+    openHelpRequestModal();
+    render();
+    showToast(`🙋 Demande publiée pour les voisins de ${getQuarter(q).short} !`);
+  };
+
+  window.offerHelpForRequest = function (reqId) {
+    const req = (innov.helpRequests || []).find(r => r.id === reqId);
+    if (!req) return;
+    req.helpedByMe = !req.helpedByMe;
+    req.helpers = Math.max(0, (req.helpers || 0) + (req.helpedByMe ? 1 : -1));
+    saveInnovStore();
+    openHelpRequestModal();
+    render();
+    showToast(req.helpedByMe ? '🤝 Merci ! Votre proposition d’aide est enregistrée.' : 'Proposition d’aide retirée.');
   };
 
   // --- 6.4 Actions globales : Équipage Citoyen (Co-portage en 1 clic) ---
@@ -3603,12 +3783,74 @@
     innov.signalQuarter = q;
     saveInnovStore();
   };
+  window.updateQuickSignalLocation = function (loc) {
+    innov.signalLocation = loc;
+  };
   window.updateQuickSignalText = function (txt) {
     innov.signalText = txt;
   };
+  window.detectSignalLocation = function () {
+    if (!('geolocation' in navigator)) {
+      showToast('GPS non disponible sur cet appareil — saisissez simplement la rue ou le quartier.');
+      return;
+    }
+    showToast('📍 Recherche de votre position GPS…');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude).toFixed(5);
+        const lng = Number(pos.coords.longitude).toFixed(5);
+        innov.signalCoords = { lat, lng };
+        innov.signalLocation = `Position GPS (${lat}, ${lng})`;
+        saveInnovStore();
+        render();
+        showToast(`📍 Position localisée (${lat}, ${lng}) !`);
+      },
+      () => {
+        // Fallback propre sur le centre de Nîmes / quartier choisi si l'autorisation GPS est refusée
+        const qName = getQuarter(innov.signalQuarter).short;
+        innov.signalCoords = { lat: '43.83670', lng: '4.36005' };
+        innov.signalLocation = `Quartier ${qName} (localisation manuelle)`;
+        saveInnovStore();
+        render();
+        showToast('Autorisation GPS refusée : quartier sélectionné enregistré (modifiable ci-dessous).');
+      },
+      { enableHighAccuracy: true, timeout: 7000 }
+    );
+  };
+  window.handleSignalPhotoSelect = function (input) {
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (ev) {
+      const img = new Image();
+      img.onload = function () {
+        try {
+          const maxW = 540;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          pendingSignalPhoto = { dataUrl: canvas.toDataURL('image/jpeg', 0.72), name: file.name };
+        } catch (err) {
+          pendingSignalPhoto = { dataUrl: ev.target.result, name: file.name };
+        }
+        render();
+        showToast('📸 Photo ajoutée au signalement !');
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+  window.clearSignalPhoto = function () {
+    pendingSignalPhoto = null;
+    render();
+    showToast('Photo retirée.');
+  };
   window.fixQuickSignalWithNema = function () {
     const inp = document.getElementById('quickSignalText');
-    if (!inp || !inp.value.trim()) { showToast('Écrivez d’abord quelques mots à corriger.'); return; }
+    if (!inp || !inp.value.trim()) { showToast('Écrivez d’abord quelques mots à corriger (ou envoyez directement sans texte !).'); return; }
     const res = correctFrenchText(inp.value);
     inp.value = res.corrected;
     innov.signalText = res.corrected;
@@ -3617,17 +3859,26 @@
   window.submitQuickSignalForm = function (e) {
     e.preventDefault();
     const inp = document.getElementById('quickSignalText');
+    const locInp = document.getElementById('quickSignalLoc');
     const raw = (inp ? inp.value : innov.signalText || '').trim();
-    if (!raw) return;
-    // Correction automatique douce par Néma avant envoi
-    const cleaned = correctFrenchText(raw).corrected;
+    const locTxt = (locInp ? locInp.value : innov.signalLocation || '').trim();
     const catInfo = getSignalType(innov.signalCat);
+    const qInfo = getQuarter(innov.signalQuarter);
+
+    // Le texte est 100 % facultatif : si vide, Néma génère un résumé clair à partir de la problématique + localisation + photo
+    const cleaned = raw
+      ? correctFrenchText(raw).corrected
+      : `Signalement rapide : ${catInfo.label} (${locTxt || qInfo.short}${pendingSignalPhoto ? ' · photo jointe' : ''}).`;
+
     const sigId = 'SIG-NIM-' + Math.floor(1000 + Math.random() * 9000);
     innov.quickSignals = innov.quickSignals || [];
     innov.quickSignals.unshift({
       id: sigId,
       cat: innov.signalCat,
       quarter: innov.signalQuarter,
+      location: locTxt || qInfo.short,
+      coords: innov.signalCoords ? { ...innov.signalCoords } : null,
+      photo: pendingSignalPhoto ? pendingSignalPhoto.dataUrl : null,
       text: cleaned,
       service: catInfo.service,
       badgeColor: catInfo.color,
@@ -3635,12 +3886,15 @@
       status: 'Routé automatiquement'
     });
     innov.signalText = '';
+    innov.signalLocation = '';
+    innov.signalCoords = null;
+    pendingSignalPhoto = null;
     saveInnovStore();
     render();
     showToast(`⚡ ${sigId} transmis → ${catInfo.org} !`);
   };
 
-  // --- 6.7 Rendu enrichi de Quartiers (1 ligne Canicule & Cévenole + Avant/Après + Équipage) ---
+  // --- 6.7 Rendu enrichi de Quartiers (Canicule + Coup de pouce + Signaler + Avant/Après + Équipage) ---
   window.renderFeed = function () {
     const themes = ['all', 'Eau & Fraîcheur', 'Mobilité', 'Solidarité & Communs', 'Culture & Patrimoine'];
     const filtered = state.posts.filter(p => state.onlyMyAlertsFilter ? matchesUserAlerts(p.territoryKey, p.theme) : (state.selectedQuarter === 'all' || p.territoryKey === state.selectedQuarter) && (state.feedTheme === 'all' || p.theme === state.feedTheme));
@@ -3652,6 +3906,7 @@
       cevenole: { dot: '#EF4444', label: 'Vigilance Cévenole', tagBg: 'bg-[#FEE2E2] text-[#991B1B]' }
     };
     const vig = vigMap[innov.vigilance || 'normale'] || vigMap.normale;
+    const helpReqCount = (innov.helpRequests || []).length;
 
     const caniculeBarHtml = `
       <section class="card-nimes overflow-hidden">
@@ -3663,7 +3918,7 @@
         >
           <span class="flex items-center gap-2 text-xs font-bold text-[#1C1917] min-w-0">
             <span class="w-2 h-2 rounded-full shrink-0" style="background:${vig.dot}"></span>
-            <span class="truncate">🌡️ Canicule &amp; Cévenole · Îlots frais &amp; Entraide</span>
+            <span class="truncate">🌡️ Canicule, Cévenole &amp; Entraide Quartier</span>
           </span>
           <span class="text-[11px] font-bold text-[#1D3E63] shrink-0">${innov.caniculeOpen ? 'Fermer ▴' : 'Ouvrir ▾'}</span>
         </button>
@@ -3689,10 +3944,17 @@
               </div>
             </div>
 
-            <button type="button" onclick="openEntraideModal()" class="w-full py-2.5 px-3 rounded-xl font-bold text-xs cursor-pointer flex items-center justify-between gap-2 ${innov.entraideJoined ? 'bg-[#1F5E3B] text-white' : 'bg-[#EEF7F1] text-[#1F5E3B] border border-[#B8DBC4]'}">
-              <span>🤝 Entraide Voisins — ${innov.entraideJoined ? 'Volontaire actif dans ma rue ✓' : 'Aider un senior de ma rue'}</span>
-              <span class="text-[11px] opacity-90 shrink-0">${innov.entraideCount} voisins →</span>
-            </button>
+            <div class="space-y-2">
+              <button type="button" onclick="openEntraideModal()" class="w-full py-2.5 px-3 rounded-xl font-bold text-xs cursor-pointer flex items-center justify-between gap-2 ${innov.entraideJoined ? 'bg-[#1F5E3B] text-white' : 'bg-[#EEF7F1] text-[#1F5E3B] border border-[#B8DBC4]'}">
+                <span class="text-left">🤝 Entraide Voisins — ${innov.entraideJoined ? 'Volontaire actif dans ma rue ✓' : 'Aider un senior de ma rue'}</span>
+                <span class="text-[11px] opacity-90 shrink-0">${innov.entraideCount} voisins →</span>
+              </button>
+
+              <button type="button" onclick="openHelpRequestModal()" class="w-full py-2.5 px-3 rounded-xl font-bold text-xs cursor-pointer flex items-center justify-between gap-2 bg-[#FCF6E8] text-[#9A6512] border border-[#EFE0B9]">
+                <span class="text-left">🙋 Besoin d’un coup de pouce — Demander un service dans mon quartier</span>
+                <span class="text-[11px] opacity-90 shrink-0">${helpReqCount} demande${helpReqCount > 1 ? 's' : ''} →</span>
+              </button>
+            </div>
           </div>
         ` : ''}
       </section>
@@ -3717,9 +3979,9 @@
             <p class="text-xs text-[#57534E] leading-relaxed">${p.summary}</p>
           </div>
           <div class="space-y-1.5">
-            <div class="flex justify-between items-center text-[11px]">
+            <div class="flex justify-between items-center gap-2 text-[11px]">
               <span class="font-semibold text-[#1F5E3B]">Consensus ${pctSupport}% · ${p.support} soutiens</span>
-              <button type="button" onclick="openBeforeAfterModal(${p.id})" class="font-extrabold text-[#C41E3A] hover:underline cursor-pointer">🏛️ Avant/Après →</button>
+              <button type="button" onclick="openBeforeAfterModal(${p.id})" class="px-2.5 py-1 rounded-lg bg-[#FDF2F4] hover:bg-[#FCE3E8] text-[#C41E3A] border border-[#F5CCD4] font-extrabold text-[11px] shrink-0 cursor-pointer">🏛️ Avant/Après →</button>
             </div>
             <div class="w-full h-2 rounded-full overflow-hidden flex bg-[#ECE5D8]"><div style="width:${pctSupport}%" class="bg-[#1F5E3B]"></div><div style="width:${pctNuance}%" class="bg-[#D99B26]"></div><div style="width:${100-pctSupport-pctNuance}%" class="bg-[#C41E3A]"></div></div>
           </div>
@@ -3738,7 +4000,7 @@
     return `
       ${caniculeBarHtml}
 
-      <!-- Barre de quartiers épurée -->
+      <!-- Barre de quartiers épurée + accès direct ⚡ Signaler -->
       <section class="space-y-2">
         <div class="flex items-center gap-1.5 overflow-x-auto pill-scroll pb-0.5">
           <button onclick="selectQuarter('all')" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap cursor-pointer border ${!state.onlyMyAlertsFilter&&state.selectedQuarter==='all'?'bg-[#1C1917] text-white border-[#1C1917]':'bg-white text-[#57534E] border-[#E4DCCE]'}">Tous quartiers</button>
@@ -3755,6 +4017,9 @@
             </button>
             <button onclick="toggleOnlyMyAlerts()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${state.onlyMyAlertsFilter ? 'bg-[#1F5E3B] text-white border-[#1F5E3B]' : 'bg-white text-[#57534E] border-[#E4DCCE]'}">
               🔔 Mes alertes
+            </button>
+            <button type="button" onclick="openQuickSignalMode()" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#C41E3A] hover:bg-[#9B162D] text-white shadow-sm cursor-pointer">
+              ⚡ Signaler
             </button>
           </div>
           <span class="text-[11px] text-[#57534E] shrink-0">${filtered.length} projet${filtered.length > 1 ? 's' : ''}</span>
@@ -3828,7 +4093,7 @@
     document.getElementById('modalOverlay').classList.remove('hidden');
   };
 
-  // --- 6.9 Enrichir l'onglet Proposer : Switch 💡 Idée Citoyenne / ⚡ Signalement 15s ---
+  // --- 6.9 Enrichir l'onglet Proposer : Switch 💡 Idée Citoyenne / ⚡ Signalement 15s (Photo + GPS + Texte facultatif) ---
   const origRenderStudio = window.renderStudio;
   window.renderStudio = function () {
     const modeSwitch = `
@@ -3850,11 +4115,11 @@
       <section class="space-y-3.5 animate-fade">
         <form onsubmit="submitQuickSignalForm(event)" class="card-nimes p-4 space-y-3">
           <div>
-            <span class="text-[10px] font-bold uppercase text-[#C41E3A]">Signalement Éclair · 15 secondes</span>
-            <h2 class="font-roman text-[16px] font-bold">Signaler un problème du quotidien</h2>
+            <span class="text-[10px] font-bold uppercase text-[#C41E3A]">Signalement Éclair · Photo, GPS ou Texte</span>
+            <h2 class="font-roman text-[16px] font-bold">Signaler un problème dans la ville</h2>
           </div>
 
-          <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+          <div class="grid grid-cols-3 gap-1.5">
             ${SIGNAL_TYPES.map(t => `
               <button type="button" onclick="setQuickSignalCat('${t.key}')" class="py-2 px-1.5 rounded-xl text-[11px] font-bold border cursor-pointer text-center ${innov.signalCat === t.key ? 'bg-[#1C1917] text-white border-[#1C1917]' : 'bg-[#FAF8F4] text-[#1C1917] border-[#E4DCCE]'}">
                 <span class="block text-base leading-none mb-1">${t.icon}</span>
@@ -3869,16 +4134,42 @@
             <span class="font-extrabold shrink-0">✓</span>
           </div>
 
-          <div>
-            <label class="block text-xs font-bold mb-1">Quartier</label>
-            <select onchange="updateQuickSignalQuarter(this.value)" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs">
-              ${QUARTERS.map(q => `<option value="${q.key}" ${innov.signalQuarter === q.key ? 'selected' : ''}>${q.short}</option>`).join('')}
-            </select>
+          <!-- Localisation GPS en 1 clic + Quartier -->
+          <div class="space-y-2 bg-[#FAF8F4] border border-[#E4DCCE] rounded-xl p-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-[#1C1917]">📍 Localisation</span>
+              <button id="btnDetectGps" type="button" onclick="detectSignalLocation()" class="px-2.5 py-1 rounded-lg bg-[#1D3E63] hover:bg-[#152E4A] text-white text-[11px] font-bold cursor-pointer">
+                📍 Me localiser (GPS)
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              <select onchange="updateQuickSignalQuarter(this.value)" class="w-full bg-white border border-[#D8CEBE] rounded-xl px-2.5 py-2 text-xs">
+                ${QUARTERS.map(q => `<option value="${q.key}" ${innov.signalQuarter === q.key ? 'selected' : ''}>${q.short}</option>`).join('')}
+              </select>
+              <input id="quickSignalLoc" type="text" value="${escapeHtml(innov.signalLocation || '')}" oninput="updateQuickSignalLocation(this.value)" placeholder="Rue, place ou repère (facultatif)" class="w-full bg-white border border-[#D8CEBE] rounded-xl px-2.5 py-2 text-xs outline-none" />
+            </div>
           </div>
 
+          <!-- Photo facultative (caméra ou galerie) -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label class="px-3 py-2 rounded-xl bg-white border border-[#D8CEBE] hover:bg-[#FAF8F4] text-xs font-bold text-[#1C1917] cursor-pointer inline-flex items-center gap-1.5">
+                📸 ${pendingSignalPhoto ? 'Changer la photo' : 'Ajouter une photo (facultatif)'}
+                <input type="file" accept="image/*" capture="environment" onchange="handleSignalPhotoSelect(this)" class="hidden" />
+              </label>
+              ${pendingSignalPhoto ? `<button type="button" onclick="clearSignalPhoto()" class="px-2.5 py-1.5 rounded-lg bg-[#FDF2F4] text-[#C41E3A] text-[11px] font-bold cursor-pointer">✕ Retirer</button>` : '<span class="text-[10px] text-[#78716C]">Caméra ou galerie</span>'}
+            </div>
+            ${pendingSignalPhoto ? `
+              <div class="rounded-xl overflow-hidden border border-[#E4DCCE] bg-white p-1.5">
+                <img src="${pendingSignalPhoto.dataUrl}" alt="Aperçu signalement" class="w-full max-h-36 object-cover rounded-lg" />
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Texte facultatif (on peut envoyer juste problématique + localisation ou photo) -->
           <div>
-            <label class="block text-xs font-bold mb-1">Où &amp; quoi ? (1 phrase suffit)</label>
-            <textarea id="quickSignalText" rows="2" required oninput="updateQuickSignalText(this.value)" placeholder="${escapeHtml(activeCat.placeholder)}" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs outline-none">${escapeHtml(innov.signalText || '')}</textarea>
+            <label class="block text-xs font-bold mb-1">Détail écrit <span class="font-normal text-[#78716C]">(facultatif — vous pouvez envoyer sans texte)</span></label>
+            <textarea id="quickSignalText" rows="2" oninput="updateQuickSignalText(this.value)" placeholder="${escapeHtml(activeCat.placeholder)}" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs outline-none">${escapeHtml(innov.signalText || '')}</textarea>
           </div>
 
           <div class="flex gap-2">
@@ -3893,11 +4184,13 @@
             const tInfo = getSignalType(sig.cat);
             const qInfo = getQuarter(sig.quarter);
             return `
-              <div class="card-nimes p-3 space-y-1 text-xs">
+              <div class="card-nimes p-3 space-y-1.5 text-xs">
                 <div class="flex items-center justify-between gap-2">
                   <span class="font-bold text-[#1C1917]">${tInfo.icon} ${tInfo.label} · ${qInfo.short}</span>
                   <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EEF7F1] text-[#1F5E3B]">${escapeHtml(sig.id)}</span>
                 </div>
+                ${sig.location ? `<div class="text-[11px] font-semibold text-[#1D3E63]">📍 ${escapeHtml(sig.location)}</div>` : ''}
+                ${sig.photo ? `<img src="${sig.photo}" alt="Photo signalée" class="w-full max-h-28 object-cover rounded-lg border border-[#E4DCCE]" />` : ''}
                 <p class="text-[#57534E]">${escapeHtml(sig.text)}</p>
                 <div class="flex items-center justify-between text-[10px] text-[#78716C] pt-1 border-t border-[#F2ECE2]">
                   <span class="font-semibold text-[#1D3E63]">→ ${escapeHtml(sig.service)}</span>
