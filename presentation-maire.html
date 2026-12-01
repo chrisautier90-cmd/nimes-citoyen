@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nîmes en Commun & Néma IA — Présentation Exécutive Mairie</title>
+  <style>
+    :root {
+      --red: #C41E3A;
+      --red-dark: #9B162D;
+      --navy: #0F172A;
+      --blue: #1D3E63;
+      --green: #15803D;
+      --cream: #FAF8F4;
+      --stone: #E4DCCE;
+      --ink: #1C1917;
+      --muted: #57534E;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: #0F172A;
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 22px; background: #0B1220; color: #fff; border-bottom: 1px solid rgba(255,255,255,.1);
+      position: sticky; top: 0; z-index: 30; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; }
+    .brand-dot { width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, var(--red), var(--red-dark)); display: grid; place-items: center; font-size: 16px; }
+    .nav-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      border: none; border-radius: 10px; padding: 8px 14px; font-weight: 700; font-size: 12.5px;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      transition: transform .12s ease, opacity .15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--red); color: #fff; }
+    .btn-emerald { background: #10B981; color: #052E16; }
+    .btn-ghost { background: rgba(255,255,255,.12); color: #fff; }
+    .stage {
+      flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 16px 84px;
+    }
+    .slide {
+      display: none; width: 100%; max-width: 1020px; background: var(--cream);
+      border-radius: 24px; padding: 38px 42px; box-shadow: 0 24px 64px rgba(0,0,0,.45);
+      border: 1px solid rgba(255,255,255,.15); animation: fade .22s ease;
+    }
+    .slide.active { display: block; }
+    @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .kicker {
+      display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+      color: var(--red); background: #FCE8EC; padding: 5px 11px; border-radius: 999px; margin-bottom: 12px;
+    }
+    h1 { font-family: Georgia, serif; font-size: clamp(26px, 4vw, 40px); line-height: 1.15; color: var(--navy); margin-bottom: 14px; }
+    h2 { font-family: Georgia, serif; font-size: clamp(22px, 3.2vw, 32px); line-height: 1.2; color: var(--navy); margin-bottom: 14px; }
+    p.lead { font-size: 16px; color: var(--muted); line-height: 1.6; max-width: 780px; margin-bottom: 22px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 14px; }
+    .card {
+      background: #fff; border: 1px solid var(--stone); border-radius: 16px; padding: 18px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .card-dark { background: var(--navy); color: #fff; border-color: #1E293B; }
+    .card-green { background: #EEF7F1; border-color: #B8DBC4; }
+    .card-red { background: #FFF5F6; border-color: #F3C6CE; }
+    .card h3 { font-size: 15px; font-weight: 800; color: inherit; }
+    .card p, .card li { font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .card-dark p, .card-dark li { color: #CBD5E1; }
+    .big-stat { font-size: 30px; font-weight: 900; color: var(--red); line-height: 1.1; }
+    .big-stat.green { color: #15803D; }
+    .big-stat.light { color: #34D399; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; background: #fff; border-radius: 14px; overflow: hidden; border: 1px solid var(--stone); font-size: 13px; }
+    th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid #EFEAE0; }
+    th { background: var(--navy); color: #fff; font-weight: 700; }
+    tr:last-child td { border-bottom: none; }
+    .yes { color: #15803D; font-weight: 800; }
+    .no { color: #B91C1C; font-weight: 700; }
+    .roi-box { background: #fff; border: 2px solid var(--blue); border-radius: 18px; padding: 20px; margin-top: 14px; }
+    .roi-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 16px; }
+    .roi-controls label { display: block; font-size: 12px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
+    .roi-controls input[type=range] { width: 100%; accent-color: var(--red); }
+    .bottombar {
+      position: fixed; bottom: 0; left: 0; right: 0; background: rgba(11,18,32,.95); backdrop-filter: blur(8px);
+      border-top: 1px solid rgba(255,255,255,.12); padding: 10px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #fff; z-index: 40;
+    }
+    .dots { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .dot { width: 10px; height: 10px; border-radius: 99px; background: rgba(255,255,255,.25); border: none; cursor: pointer; transition: all .15s; }
+    .dot.active { width: 28px; background: var(--red); }
+    ul.clean { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    ul.clean li::before { content: "✓ "; color: var(--green); font-weight: 900; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .pill { background: #EDF3F9; color: var(--blue); font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px; }
+    @media (max-width: 680px) { .slide { padding: 24px 18px; } }
+    @media print {
+      body { background: #fff; }
+      .topbar, .bottombar { display: none !important; }
+      .stage { display: block; padding: 0; }
+      .slide { display: block !important; box-shadow: none; border: 1px solid #ddd; page-break-after: always; margin-bottom: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot">🏛️</div>
+      <span>Nîmes en Commun · Présentation Exécutive Mairie</span>
+    </div>
+    <div class="nav-actions">
+      <a class="btn btn-emerald" href="./index.html" target="_blank" rel="noopener">▶ Ouvrir la Démo Live</a>
+      <button class="btn btn-ghost" onclick="window.print()">🖨️ Imprimer / PDF</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <!-- SLIDE 1 -->
+    <section class="slide active">
+      <span class="kicker">Plateforme Citoyenne &amp; IA Souveraine · Clé en main</span>
+      <h1>Une seule application pour toute la ville.<br/>Zéro abonnement captif. Autonomie totale.</h1>
+      <p class="lead">
+        <strong>Nîmes en Commun + Néma IA</strong> réunit en un seul outil accessible à tous (y compris aux seniors sans smartphone) :
+        l’accueil citoyen 24h/24 par IA, le signalement terrain en 15 secondes, la vie quotidienne (cantines, agenda, alertes push),
+        la résilience locale (Canicule &amp; Cévenole) et un <strong>Cockpit du Maire</strong> entièrement pilotable sans prestataire.
+      </p>
+      <div class="grid-3">
+        <div class="card card-dark">
+          <div class="big-stat light">−85 %</div>
+          <h3>D’appels téléphoniques perdus</h3>
+          <p>Néma répond instantanément 24h/24 aux questions du quotidien et redirige vers le bon service officiel en 1 clic.</p>
+        </div>
+        <div class="card">
+          <div class="big-stat">15 sec</div>
+          <h3>Signalement géolocalisé</h3>
+          <p>Photo + GPS + routage automatique Ville / Agglo + suivi d’avancement en direct pour l’habitant.</p>
+        </div>
+        <div class="card card-green">
+          <div class="big-stat green">100 %</div>
+          <h3>Propriété &amp; autonomie mairie</h3>
+          <p>Code source cédé, hébergement France/UE, option IA française Mistral, zéro dépendance éditeur.</p>
+        </div>
+      </div>
+      <div class="badge-row">
+        <span class="pill">🇫🇷 Option IA Française Mistral</span>
+        <span class="pill">♿ Conforme RGAA 4.1 + Sans Smartphone</span>
+        <span class="pill">🔒 0 cookie publicitaire · RGPD</span>
+        <span class="pill">📡 Mode secours hors-ligne intégré</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2 -->
+    <section class="slide">
+      <span class="kicker">Le constat dans les communes aujourd’hui</span>
+      <h2>Pourquoi les mairies paient trop cher pour des outils cloisonnés</h2>
+      <p class="lead">La plupart des villes empilent 4 à 6 prestataires différents — coûteux, rigides, et déconnectés les uns des autres.</p>
+      <div class="grid-2">
+        <div class="card card-red">
+          <h3>❌ Modèle classique (ESN &amp; SaaS municipaux)</h3>
+          <ul style="margin-left:16px; display:flex; flex-direction:column; gap:6px; margin-top:6px;">
+            <li><strong>15 000 à 60 000 €/an</strong> d’abonnements cumulés (appli vitrine + budget participatif + alertes + chatbot).</li>
+            <li><strong>300 000 à 900 000 €</strong> et 15 mois pour un projet IA classique (source DGE).</li>
+            <li>Chaque modification facturée en avenant ; si la ville arrête de payer, tout s’éteint.</li>
+            <li>Aucune aide concrète pour les personnes âgées ou sans smartphone.</li>
+          </ul>
+        </div>
+        <div class="card card-green">
+          <h3>✅ Notre approche « Autonomie Totale »</h3>
+          <ul class="clean" style="margin-top:6px;">
+            <li><strong>Une seule plateforme unifiée</strong> : IA citoyenne + Cantines + Agenda + Signalement + Alertes Push + Démocratie + Entraide.</li>
+            <li><strong>Achat unique transparent</strong>, sous le seuil simplifié des marchés publics (&lt; 60 000 € HT).</li>
+            <li><strong>~20 à 50 €/mois</strong> de frais directs d’hébergement/IA payés par la mairie (zéro intermédiaire).</li>
+            <li><strong>Néma Support Pro intégré</strong> : vos agents mettent à jour, diagnostiquent et réparent en autonomie.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3 -->
+    <section class="slide">
+      <span class="kicker">Côté Habitants · Tout ce qui fait garder l’appli toute l’année</span>
+      <h2>6 services concrets qui simplifient la vie quotidienne</h2>
+      <div class="grid-3">
+        <div class="card">
+          <h3>✨ Néma · Assistant Citoyen 24h/24</h3>
+          <p>Comprend le langage naturel, répond sur la commune ET sur toutes les démarches nationales (CAF, Ameli, ANTS, santé, droit) avec redirection 1 clic vers les sources officielles + voix &amp; dictée micro.</p>
+        </div>
+        <div class="card">
+          <h3>⚡ Signalement Éclair 15s + Suivi</h3>
+          <p>Motif + GPS + Photo (texte facultatif), routage automatique Ville / Agglo et suivi en temps réel (<strong>Reçu → Programmé → Résolu</strong>).</p>
+        </div>
+        <div class="card">
+          <h3>🍽️ Cantines, Agenda &amp; Alertes Push</h3>
+          <p>Menus Bio/Local de la semaine, agenda culturel et <strong>notifications sur demande par quartier</strong> (canicule, travaux, coupure d’eau, grève cantine).</p>
+        </div>
+        <div class="card">
+          <h3>🌡️ Canicule, Cévenole &amp; Entraide</h3>
+          <p>Bandeau repliable en haut de l’accueil : îlots frais ouverts, aides ALABRI, <strong>Aider un senior</strong> et <strong>Besoin d’un coup de pouce</strong> entre voisins.</p>
+        </div>
+        <div class="card">
+          <h3>🏛️ Projets, Avant/Après &amp; 100 € d’impôts</h3>
+          <p>Projection interactive Avant/Après, <strong>Équipage Citoyen</strong> (volontaires en 1 clic), budget participatif scellé et pédagogie fiscale <em>Mes 100 €</em>.</p>
+        </div>
+        <div class="card">
+          <h3>♿ 100 % Inclusif (Sans Smartphone)</h3>
+          <p><strong>Code Foyer</strong> (procuration familiale sans passage en mairie), Allô Vocal 0 800, Bulletin papier OMR, texte <strong>Aa++</strong>, contraste fort et lecture vocale.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4 -->
+    <section class="slide">
+      <span class="kicker">Côté Mairie · Le vrai facteur différenciant</span>
+      <h2>Cockpit du Maire &amp; Néma Support Pro (Autonomie 100 %)</h2>
+      <p class="lead">Un véritable copilote interne réservé aux élus et agents (PIN / rôles), conçu pour fonctionner même sans informaticien dédié — et même en cas de perte de connexion.</p>
+      <div class="grid-2">
+        <div class="card">
+          <h3>📊 Cockpit Décisionnel &amp; Rapport Hebdo PDF</h3>
+          <ul class="clean">
+            <li>Thermomètre d’activité par quartier en temps réel.</li>
+            <li><strong>Synthèse Hebdo du Maire en 1 clic (PDF A4)</strong> prête pour la réunion de cabinet du lundi matin.</li>
+            <li>Diffusion d’alertes Push ciblées (commune entière ou 1 quartier).</li>
+            <li>Suivi des signalements + export CSV pour les services techniques.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>🧾 Coffre Confidentiel Barèmes &amp; Éco-Matériaux</h3>
+          <ul class="clean">
+            <li>Intégration privée des <strong>factures fournisseurs</strong> (CSV/JSON) pour calibrer les estimations citoyennes au prix réel de la commune.</li>
+            <li><strong>Secret des affaires garanti :</strong> aucune facture n’est jamais visible ni exportée côté public.</li>
+            <li>Priorité au <strong>meilleur rapport qualité-prix &amp; matériaux écologiques</strong>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>🛠️ Maintenance Autonome &amp; Mode Hors-Ligne</h3>
+          <ul class="clean">
+            <li>Audit technique en 8 points + réparation <strong>Auto-Fix en 1 clic</strong> + Snapshots (retour arrière immédiat).</li>
+            <li><strong>Base locale de secours mise à jour chaque semaine :</strong> même si Internet coupe, Néma Support continue de dépanner les agents.</li>
+          </ul>
+        </div>
+        <div class="card card-dark">
+          <h3>🇫🇷 Souveraineté Totale &amp; Passation Propre</h3>
+          <ul class="clean">
+            <li>Choix en 1 clic : <strong>Mistral AI (France/UE)</strong> ou Gemini via relais souverain de la mairie.</li>
+            <li>Connecteur prêt pour base partagée France/UE (OVHcloud / Scaleway / Supabase Paris).</li>
+            <li>Export autonome détaché de tout compte prestataire.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5 -->
+    <section class="slide">
+      <span class="kicker">La vérité sans filtre</span>
+      <h2>Pourquoi les autres boîtes informatiques ne vous le proposeront JAMAIS</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Critère décisif pour la Mairie</th>
+            <th>Éditeurs SaaS / ESN classiques</th>
+            <th>Notre Solution Autonome</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Modèle économique</strong></td>
+            <td class="no">Abonnement à vie + avenants payants</td>
+            <td class="yes">Achat unique · 0 dépendance</td>
+          </tr>
+          <tr>
+            <td><strong>Propriété du code &amp; des données</strong></td>
+            <td class="no">Propriété de l’éditeur (captivité)</td>
+            <td class="yes">100 % propriété de la Commune</td>
+          </tr>
+          <tr>
+            <td><strong>IA citoyenne + recherche officielle</strong></td>
+            <td class="no">Absent ou facturé 150–400 k€</td>
+            <td class="yes">Inclus + Option Mistral France</td>
+          </tr>
+          <tr>
+            <td><strong>Autonomie maintenance agents</strong></td>
+            <td class="no">Ticket support facturé à l’heure</td>
+            <td class="yes">Néma Support Pro + Mode Local hebdo</td>
+          </tr>
+          <tr>
+            <td><strong>Calibration réelle sur factures mairie</strong></td>
+            <td class="no">Inexistant</td>
+            <td class="yes">Coffre confidentiel + Éco-matériaux</td>
+          </tr>
+          <tr>
+            <td><strong>Inclusion sans smartphone (Code Foyer)</strong></td>
+            <td class="no">Oublié (fracture numérique)</td>
+            <td class="yes">Natif (Code Foyer, Allô Vocal, Aa++)</td>
+          </tr>
+          <tr>
+            <td><strong>Délai de mise en ligne</strong></td>
+            <td class="no">9 à 18 mois</td>
+            <td class="yes">Pilote prêt en 15 jours</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SLIDE 6 -->
+    <section class="slide">
+      <span class="kicker">Simulateur Financier Interactif</span>
+      <h2>Calculez les économies réalisées par votre commune sur 3 ans</h2>
+      <p class="lead">Comparez vos dépenses actuelles (abonnements applis, participation, maintenance, standard téléphonique) avec une acquisition autonome unique.</p>
+      <div class="roi-box">
+        <div class="roi-controls">
+          <div>
+            <label for="rSaas">Coût annuel actuel applis / maintenance : <strong id="vSaas">32 000 €</strong>/an</label>
+            <input id="rSaas" type="range" min="10000" max="80000" step="2000" value="32000" oninput="calcRoi()" />
+          </div>
+          <div>
+            <label for="rCalls">Heures d’accueil évitées / mois grâce à Néma : <strong id="vCalls">45 h</strong>/mois</label>
+            <input id="rCalls" type="range" min="10" max="150" step="5" value="45" oninput="calcRoi()" />
+          </div>
+          <div>
+            <label for="rPrice">Investissement acquisition unique HT : <strong id="vPrice">38 000 €</strong></label>
+            <input id="rPrice" type="range" min="15000" max="55000" step="1000" value="38000" oninput="calcRoi()" />
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="card">
+            <div style="font-size:11px;color:var(--muted);font-weight:700;">Coût classique sur 3 ans</div>
+            <div id="outClassic" class="big-stat">96 000 €</div>
+            <p>Abonnements SaaS + maintenance récurrente (sans compter les avenants).</p>
+          </div>
+          <div class="card card-green">
+            <div style="font-size:11px;color:#15803D;font-weight:700;">Gain budgétaire net sur 3 ans</div>
+            <div id="outSave" class="big-stat green">+ 104 400 €</div>
+            <p>Économies abonnements + valeur temps agent redéployé vers l’humain.</p>
+          </div>
+          <div class="card card-dark">
+            <div style="font-size:11px;color:#94A3B8;font-weight:700;">Retour sur investissement</div>
+            <div id="outPayback" class="big-stat light">9 mois</div>
+            <p>Coût technique mensuel ensuite : ~35 €/mois directement chez vos hébergeurs UE.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7 -->
+    <section class="slide">
+      <span class="kicker">Démo Live · Scénario en 4 minutes devant le Maire</span>
+      <h2>Testez-la maintenant sur votre propre téléphone</h2>
+      <p class="lead">Ce n’est pas un PowerPoint vide : l’application tourne déjà en direct et peut être testée pendant la réunion.</p>
+      <div class="grid-2">
+        <div class="card">
+          <h3>🎬 Parcours de démonstration en 5 gestes</h3>
+          <ol style="margin-left:18px; display:flex; flex-direction:column; gap:8px; font-size:13px; color:var(--muted); margin-top:6px;">
+            <li>Ouvrir <strong>Quartiers</strong> : déplier <em>Canicule, Cévenole &amp; Entraide</em>, cliquer <em>Avant/Après</em> sur un projet.</li>
+            <li>Poser une question difficile à <strong>Néma</strong> (ex. <em>« adresse de la CAF »</em>, <em>« comment utiliser le code foyer »</em> ou une question santé/droit).</li>
+            <li>Cliquer <strong>⚡ Signaler</strong> : tester GPS + Photo + routage auto Ville/Agglo.</li>
+            <li>Ouvrir <strong>Ma Ville</strong> : déplier <em>Menus des Cantines</em> + tester <em>🔔 Mes alertes Push</em>.</li>
+            <li>Ouvrir <strong>Accès → Néma Support Pro</strong> (PIN démo <code>30000</code>) : ouvrir <strong>📊 Cockpit</strong>, générer le <strong>Rapport Hebdo PDF</strong> et tester le <strong>Mode Hors-Ligne</strong>.</li>
+          </ol>
+        </div>
+        <div class="card card-dark" style="justify-content:center; align-items:flex-start; gap:14px;">
+          <h3>📱 Lien public instantané</h3>
+          <p>Aucune installation sur App Store nécessaire : fonctionne sur tous les iPhone, Android et PC.</p>
+          <a class="btn btn-emerald" style="font-size:14px; padding:12px 18px;" href="./index.html" target="_blank" rel="noopener">▶ Lancer Nîmes en Commun Live ↗</a>
+          <p style="font-size:11.5px; color:#94A3B8;">PIN Démonstration Admin : <code style="color:#34D399;font-weight:800;">30000</code> (modifiable en 1 clic lors de la passation).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8 -->
+    <section class="slide">
+      <span class="kicker">Proposition Clé en Main · Cadre Marchés Publics 2026</span>
+      <h2>Un déploiement sans risque : Pilote 60 jours → Propriété totale</h2>
+      <div class="grid-3">
+        <div class="card">
+          <span class="kicker" style="margin-bottom:6px;">Phase 1 · 15 jours</span>
+          <h3>Personnalisation &amp; Pilote</h3>
+          <p>Mise aux couleurs de la commune, import de vos cantines/services/quartiers, mise en ligne pilote sur 1 ou 2 quartiers.</p>
+        </div>
+        <div class="card">
+          <span class="kicker" style="margin-bottom:6px;">Phase 2 · 45 jours</span>
+          <h3>Mesure d’impact &amp; Souveraineté</h3>
+          <p>Branchement base souveraine France/UE + IA française Mistral, formation agents (1h), mesure des appels évités et signalements traités.</p>
+        </div>
+        <div class="card card-green">
+          <span class="kicker" style="margin-bottom:6px;">Phase 3 · Passation</span>
+          <h3>Autonomie 100 % Mairie</h3>
+          <p>Transfert intégral du code source et des comptes vers la Mairie, remise du dossier de passation : <strong>vous ne dépendez plus de personne</strong>.</p>
+        </div>
+      </div>
+      <div class="card card-dark" style="margin-top:16px;">
+        <h3>⚖️ Facilité juridique (Décret n° 2025-1386 · Seuil 2026)</h3>
+        <p>Depuis le 1er avril 2026, le seuil de dispense de publicité et de mise en concurrence préalables pour les marchés de services est fixé à <strong>60 000 € HT</strong>. Notre offre clé en main (<strong>sous 40 000 € HT</strong> selon périmètre et taille de commune) permet une contractualisation rapide, transparente et maîtrisée — avec un dossier RGPD &amp; RGAA 4.1 inclus.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bottombar">
+    <button class="btn btn-ghost" onclick="go(-1)">← Précédent</button>
+    <div class="dots" id="dots"></div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span id="counter" style="font-size:12px;color:#94A3B8;font-weight:700;">1 / 8</span>
+      <button class="btn btn-primary" onclick="go(1)">Suivant →</button>
+    </div>
+  </footer>
+
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    let idx = 0;
+    const dotsEl = document.getElementById('dots');
+    const counterEl = document.getElementById('counter');
+
+    function renderSlide() {
+      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+      dotsEl.innerHTML = slides.map((_, i) => `<button class="dot ${i===idx?'active':''}" aria-label="Diapo ${i+1}" onclick="jump(${i})"></button>`).join('');
+      counterEl.textContent = `${idx + 1} / ${slides.length}`;
+    }
+    function go(d) { idx = Math.max(0, Math.min(slides.length - 1, idx + d)); renderSlide(); }
+    function jump(i) { idx = i; renderSlide(); }
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === ' ') go(1);
+      if (e.key === 'ArrowLeft') go(-1);
+    });
+
+    function fmt(n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' €'; }
+    function calcRoi() {
+      const saas = Number(document.getElementById('rSaas').value);
+      const hrs = Number(document.getElementById('rCalls').value);
+      const price = Number(document.getElementById('rPrice').value);
+      document.getElementById('vSaas').textContent = fmt(saas);
+      document.getElementById('vCalls').textContent = hrs + ' h';
+      document.getElementById('vPrice').textContent = fmt(price);
+
+      const classic3y = saas * 3;
+      const agentValue3y = hrs * 30 * 36; // ~30 €/h coût chargé agent
+      const running3y = 35 * 36; // ~35 €/mois frais directs UE
+      const netGain = (classic3y + agentValue3y) - (price + running3y);
+      const monthlyBenefit = (saas / 12) + (hrs * 30) - 35;
+      const paybackMonths = Math.max(2, Math.round(price / Math.max(100, monthlyBenefit)));
+
+      document.getElementById('outClassic').textContent = fmt(classic3y);
+      document.getElementById('outSave').textContent = (netGain >= 0 ? '+ ' : '') + fmt(netGain);
+      document.getElementById('outPayback').textContent = paybackMonths + ' mois';
+    }
+    renderSlide();
+    calcRoi();
+  </script>
+</body>
+</html>

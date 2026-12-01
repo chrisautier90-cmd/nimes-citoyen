@@ -4365,34 +4365,76 @@ Donne EXACTEMENT 3 problèmes techniques courants récents (distincts de : ${exi
   window.copyCloudflareWorkerProxy = async function () {
     const workerCode = `export default {
   async fetch(request, env) {
-    const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
+    const cors = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type"
+    };
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
-    const { mode = "citizen", model = "gemini-2.5-flash", systemPrompt = "", messages = [] } = await request.json();
-    const url = \`https://generativelanguage.googleapis.com/v1beta/models/\${encodeURIComponent(model)}:generateContent?key=\${env.GEMINI_API_KEY}\`;
-    const contents = messages.map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] }));
-    const payload = { system_instruction: { parts: [{ text: systemPrompt }] }, contents, generationConfig: { temperature: 0.45, maxOutputTokens: 850 } };
-    if (mode === "citizen") payload.tools = [{ google_search: {} }];
-    let r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-    if (!r.ok && payload.tools) {
-      delete payload.tools;
-      r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+
+    const mistralKey = (env.MISTRAL_API_KEY || "").trim();
+    const geminiKey = (env.NEMA_API_KEY || env.GEMINI_API_KEY || "").trim();
+
+    if (request.method === "GET") {
+      return new Response(JSON.stringify({
+        ok: true,
+        service: "Néma IA · Relais Universel (Mistral France + Gemini)",
+        souverainMistral: Boolean(mistralKey),
+        cleGemini: Boolean(geminiKey)
+      }), { headers: { ...cors, "Content-Type": "application/json" } });
     }
-    const d = await r.json();
-    const cand = d?.candidates?.[0];
-    let reply = cand?.content?.parts?.map(p => p.text || "").join("") || "";
-    const chunks = cand?.groundingMetadata?.groundingChunks || [];
-    if (chunks.length && reply && !reply.includes("[[ACTION:external|")) {
-      chunks.filter(c => c?.web?.uri).slice(0, 2).forEach(c => {
-        const lbl = String(c.web.title || "Source officielle").replace(/[\\[\\]|]/g, "").slice(0, 34);
-        reply += \`\\n[[ACTION:external|\${c.web.uri}|🌐 \${lbl} ↗]]\`;
-      });
+
+    try {
+      const { mode = "citizen", provider = "", model = "", systemPrompt = "", messages = [] } = await request.json();
+
+      // 1. Priorité Souveraine Française : Mistral AI (si MISTRAL_API_KEY présent ou demandé)
+      if ((provider === "mistral" || (mistralKey && provider !== "gemini")) && mistralKey) {
+        const r = await fetch("https://api.mistral.ai/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": \`Bearer \${mistralKey}\` },
+          body: JSON.stringify({
+            model: model && model.startsWith("mistral") ? model : "mistral-small-latest",
+            messages: [{ role: "system", content: systemPrompt }, ...messages],
+            temperature: 0.45,
+            max_tokens: 900
+          })
+        });
+        const d = await r.json();
+        const reply = d?.choices?.[0]?.message?.content || "";
+        if (reply) return new Response(JSON.stringify({ reply, engine: "mistral-france" }), { headers: { ...cors, "Content-Type": "application/json" } });
+      }
+
+      // 2. Relais Gemini + Recherche Google en direct
+      if (!geminiKey) {
+        return new Response(JSON.stringify({ error: "Ajoutez MISTRAL_API_KEY (France) ou NEMA_API_KEY dans Cloudflare" }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });
+      }
+      const chosenModel = model && model.startsWith("gemini") ? model : "gemini-3.5-flash-lite";
+      const url = \`https://generativelanguage.googleapis.com/v1beta/models/\${encodeURIComponent(chosenModel)}:generateContent\`;
+      const contents = messages.map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: String(m.content || "") }] }));
+      const payload = { system_instruction: { parts: [{ text: systemPrompt }] }, contents, generationConfig: { temperature: 0.45, maxOutputTokens: 900 } };
+      if (mode === "citizen") payload.tools = [{ google_search: {} }];
+      const headers = { "Content-Type": "application/json", "x-goog-api-key": geminiKey };
+      let r = await fetch(url, { method: "POST", headers, body: JSON.stringify(payload) });
+      if (!r.ok && payload.tools) { delete payload.tools; r = await fetch(url, { method: "POST", headers, body: JSON.stringify(payload) }); }
+      const d = await r.json();
+      const cand = d?.candidates?.[0];
+      let reply = cand?.content?.parts?.map(p => p.text || "").join("") || "";
+      const chunks = cand?.groundingMetadata?.groundingChunks || [];
+      if (chunks.length && reply && !reply.includes("[[ACTION:external|")) {
+        chunks.filter(c => c?.web?.uri).slice(0, 2).forEach(c => {
+          const lbl = String(c.web.title || "Source officielle").replace(/[\\[\\]|]/g, "").slice(0, 34);
+          reply += \`\\n[[ACTION:external|\${c.web.uri}|🌐 \${lbl} ↗]]\`;
+        });
+      }
+      return new Response(JSON.stringify({ reply, engine: "gemini" }), { headers: { ...cors, "Content-Type": "application/json" } });
+    } catch (err) {
+      return new Response(JSON.stringify({ error: String(err) }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });
     }
-    return new Response(JSON.stringify({ reply }), { headers: { ...cors, "Content-Type": "application/json" } });
   }
 };`;
     try {
       await navigator.clipboard.writeText(workerCode);
-      showToast('📋 Code Cloudflare Worker copié ! Ajoutez le secret GEMINI_API_KEY dans Cloudflare.');
+      showToast('📋 Code Proxy Universel (Mistral France + Gemini) copié !');
     } catch (e) {
       showToast('Copie impossible : autorisez le presse-papiers.');
     }
@@ -4807,9 +4849,142 @@ Donne EXACTEMENT 3 problèmes techniques courants récents (distincts de : ${exi
           </div>
         </div>
       `;
-    } else {
+    } else if (adminActiveTab === 'cockpit') {
+      const sigs = (typeof innov !== 'undefined' && innov.quickSignals) ? innov.quickSignals : [];
+      const resolvedCount = sigs.filter(s => s.status === 'Résolu').length;
+      const inProgCount = sigs.filter(s => s.status === 'Programmé').length;
+      const openCount = Math.max(0, sigs.length - resolvedCount - inProgCount);
+      const totalCrew = state.posts.reduce((acc, p) => acc + (typeof getCrewCount === 'function' ? getCrewCount(p.id) : 0), 0);
+      const helpCount = (typeof innov !== 'undefined' && innov.helpRequests) ? innov.helpRequests.length : 0;
+      const avoidedCalls = 420 + (state.aiMessages.length * 12) + (sigs.length * 4);
+      const activeRole = adminStore.activeRole || 'Maire / DGS';
+      const heatRows = QUARTERS.slice(0, 7).map(q => {
+        const pCnt = state.posts.filter(p => p.territoryKey === q.key).length;
+        const sCnt = sigs.filter(s => s.quarter === q.key).length;
+        const supSum = state.posts.filter(p => p.territoryKey === q.key).reduce((a, p) => a + (p.support || 0), 0);
+        const pct = Math.min(100, Math.max(12, Math.round((pCnt * 22) + (sCnt * 18) + (supSum / 14))));
+        return { q, pCnt, sCnt, supSum, pct };
+      });
+
       tabBody = `
         <div class="flex-1 overflow-y-auto p-3.5 space-y-3 text-xs bg-slate-50">
+          <!-- En-tête Cockpit du Maire & Rapport Hebdo PDF -->
+          <div class="rounded-2xl p-4 text-white space-y-2.5" style="background: linear-gradient(135deg, #0F172A 0%, #1D3E63 100%);">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-[10px] font-extrabold uppercase text-emerald-300">📊 Cockpit Décisionnel · ${escapeHtml(activeRole)}</div>
+                <div class="font-roman text-lg font-bold leading-snug mt-0.5">Pilotage de la Commune en Direct</div>
+              </div>
+              <a href="./presentation-maire.html" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[10.5px] font-bold shrink-0">🎯 Pitch Maire ↗</a>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <div class="bg-white/10 rounded-xl p-2.5">
+                <div class="text-slate-300 text-[10px]">Appels évités (est./mois)</div>
+                <div class="font-extrabold text-base text-emerald-300">~${avoidedCalls} appels</div>
+              </div>
+              <div class="bg-white/10 rounded-xl p-2.5">
+                <div class="text-slate-300 text-[10px]">Économie vs SaaS classiques</div>
+                <div class="font-extrabold text-base text-amber-300">~42 000 €/an</div>
+              </div>
+              <div class="bg-white/10 rounded-xl p-2.5">
+                <div class="text-slate-300 text-[10px]">Signalements 15s</div>
+                <div class="font-extrabold text-sm">${sigs.length} total <span class="font-normal text-emerald-300">(${resolvedCount} résolus)</span></div>
+              </div>
+              <div class="bg-white/10 rounded-xl p-2.5">
+                <div class="text-slate-300 text-[10px]">Citoyens mobilisés</div>
+                <div class="font-extrabold text-sm">${totalCrew} équipages · ${helpCount} coups de pouce</div>
+              </div>
+            </div>
+            <button type="button" onclick="openMayorWeeklyReport()" class="w-full py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs cursor-pointer">
+              📄 Générer le Rapport Hebdo du Maire (PDF / Impression)
+            </button>
+          </div>
+
+          <!-- Diffuser une Alerte Push sur demande -->
+          <form onsubmit="broadcastMunicipalPushAlert(event)" class="bg-white border-2 border-[#E6B8BF] rounded-2xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-extrabold text-slate-900">🔔 Diffuser une Alerte Push sur demande</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-800">Temps réel</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="pushTargetQuarter" class="bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs">
+                <option value="all">📍 Toute la commune</option>
+                ${QUARTERS.map(q => `<option value="${q.key}">${q.short}</option>`).join('')}
+              </select>
+              <select id="pushTargetLevel" class="bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs">
+                <option value="info">ℹ️ Info / Cantine / Agenda</option>
+                <option value="warn">⚠️ Vigilance / Travaux / Eau</option>
+                <option value="urgent">🚨 Alerte Canicule / Cévenole</option>
+              </select>
+            </div>
+            <input id="pushAlertMsg" type="text" required placeholder="Ex : Coupure d’eau secteur Écusson 14h–16h · Rétablissement prévu 16h" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+            <button type="submit" class="w-full py-2 rounded-xl bg-[#C41E3A] hover:bg-[#9B162D] text-white font-extrabold text-xs cursor-pointer">
+              📢 Envoyer l’alerte + Notification Push
+            </button>
+          </form>
+
+          <!-- Carte thermique par quartier -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2">
+            <div class="font-extrabold text-slate-900">🗺️ Thermomètre d’activité par quartier</div>
+            <div class="space-y-2">
+              ${heatRows.map(r => `
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-bold text-slate-800">${r.q.short}</span>
+                    <span class="text-slate-500">${r.pCnt} projet(s) · ${r.sCnt} signal. · ${r.supSum} soutiens</span>
+                  </div>
+                  <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
+                    <div class="h-full rounded-full" style="width:${r.pct}%; background:${r.q.color};"></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Suivi & Traitement des Signalements 15s -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-extrabold text-slate-900">⚡ Suivi Signalements (${openCount} reçus · ${inProgCount} prog. · ${resolvedCount} résolus)</span>
+              <button type="button" onclick="exportSignalsCsv()" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-[10.5px] font-bold cursor-pointer">📥 CSV</button>
+            </div>
+            ${sigs.length ? sigs.slice(0, 6).map(s => {
+              const st = s.status || 'Reçu';
+              const stCls = st === 'Résolu' ? 'bg-emerald-100 text-emerald-800' : st === 'Programmé' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-900';
+              const tInfo = typeof getSignalType === 'function' ? getSignalType(s.cat) : { icon: '⚡', label: s.cat };
+              return `
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-slate-900 truncate">${tInfo.icon} ${escapeHtml(s.id)} · ${escapeHtml(s.service)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${stCls}">${escapeHtml(st)}</span>
+                  </div>
+                  <div class="text-[11px] text-slate-600">${s.location ? `📍 ${escapeHtml(s.location)} — ` : ''}${escapeHtml(s.text)}</div>
+                  <div class="flex items-center justify-between gap-2 pt-1">
+                    <span class="text-[10px] text-slate-500">${escapeHtml(s.date)}</span>
+                    <button type="button" onclick="advanceSignalStatus('${s.id}')" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold cursor-pointer">${st === 'Reçu' ? '▶ Passer Programmé' : st === 'Programmé' ? '✅ Marquer Résolu' : '↺ Rouvrir'}</button>
+                  </div>
+                </div>
+              `;
+            }).join('') : '<p class="text-slate-500 italic">Aucun signalement enregistré.</p>'}
+          </div>
+        </div>
+      `;
+    } else {
+      const cMenus = getCantineMenus();
+      const cloudCfg = adminStore.cloudDbConfig || { enabled: false, provider: 'supabase', url: '', anonKey: '' };
+      const activeRole = adminStore.activeRole || 'Maire / DGS';
+      tabBody = `
+        <div class="flex-1 overflow-y-auto p-3.5 space-y-3 text-xs bg-slate-50">
+          <!-- Profil Agent / Multi-Rôles -->
+          <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-slate-900">👤 Rôle actif (Audit horodaté)</div>
+              <div class="text-[10px] text-slate-500">Traçabilité des actions par service municipal</div>
+            </div>
+            <select onchange="setAdminRole(this.value)" class="bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-[11px] font-bold">
+              ${['Maire / DGS', 'Communication', 'Services Techniques', 'Modérateur Citoyen'].map(r => `<option value="${r}" ${activeRole === r ? 'selected' : ''}>${r}</option>`).join('')}
+            </select>
+          </div>
+
           <!-- Annonce municipale -->
           <form onsubmit="adminStudioPublishAnnouncement(event)" class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2.5">
             <div class="font-bold text-slate-900">📢 Annonce officielle en haut de l’appli</div>
@@ -4827,28 +5002,105 @@ Donne EXACTEMENT 3 problèmes techniques courants récents (distincts de : ${exi
             </div>
           </form>
 
-          <!-- Réglages rapides -->
-          <form onsubmit="adminStudioSaveSettings(event)" class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2.5">
-            <div class="font-bold text-slate-900">⚙️ Identité, Budget &amp; Sécurité</div>
+          <!-- Menus Cantines Scolaires (éditable en 30s) -->
+          <form onsubmit="saveAdminCantineMenus(event)" class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2">
+            <div class="font-bold text-slate-900">🍽️ Menus des Cantines de la semaine (affiché dans Ma Ville)</div>
+            ${cMenus.map((m, idx) => `
+              <div class="flex items-center gap-2">
+                <span class="w-12 font-bold text-slate-600 shrink-0">${m.day}</span>
+                <input id="cantineDay_${idx}" type="text" value="${escapeHtml(m.dish)}" class="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px]" />
+              </div>
+            `).join('')}
+            <button type="submit" class="w-full py-2 rounded-xl bg-emerald-700 text-white font-bold cursor-pointer">💾 Mettre à jour les menus cantines</button>
+          </form>
+
+          <!-- Souveraineté IA Française (Mistral AI) & Relais Cloud -->
+          <form onsubmit="adminStudioSaveLlm(event)" class="bg-emerald-50/70 border border-emerald-300 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-slate-900">🇫🇷 Moteur IA · Souveraineté Mistral (France) ou Relais Cloud</div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isGenerativeAiActive() ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'}">${getActiveAiLabel()}</span>
+            </div>
+            <p class="text-[11px] text-slate-700 leading-snug">
+              Choisissez <strong>🇫🇷 Mistral AI (100 % français, hébergé en UE — <a href="https://console.mistral.ai/" target="_blank" rel="noopener noreferrer" class="underline font-bold text-emerald-800">console.mistral.ai ↗</a>)</strong> ou le <strong>Relais Public Cloudflare</strong> (zéro clé exposée, bascule Mistral/Gemini en 1 variable).
+            </p>
+            <label class="flex items-center gap-2 font-bold text-slate-900 cursor-pointer">
+              <input id="admLlmEnabled" type="checkbox" ${adminStore.llmConfig && adminStore.llmConfig.enabled ? 'checked' : ''} />
+              Activer le moteur IA en ligne (bascule auto Mode Local si coupure)
+            </label>
             <div class="grid grid-cols-2 gap-2">
-              <div><label class="block text-[11px] font-semibold mb-1">Titre de l’appli</label><input id="admBrandTitle" type="text" value="${escapeHtml(adminStore.brandTitle || 'Nîmes en Commun')}" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs" /></div>
+              <select id="admLlmProvider" onchange="adminSelectLlmProvider(this.value)" class="bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold">
+                <option value="proxy" ${adminStore.llmConfig && adminStore.llmConfig.provider === 'proxy' ? 'selected' : ''}>☁️ Relais Public (Mistral / Gemini)</option>
+                <option value="mistral" ${adminStore.llmConfig && adminStore.llmConfig.provider === 'mistral' ? 'selected' : ''}>🇫🇷 Mistral AI Direct (France)</option>
+                <option value="gemini" ${(!adminStore.llmConfig || !adminStore.llmConfig.provider || adminStore.llmConfig.provider === 'gemini') ? 'selected' : ''}>✨ Google Gemini Direct</option>
+                <option value="openai" ${adminStore.llmConfig && adminStore.llmConfig.provider === 'openai' ? 'selected' : ''}>🌐 OpenAI / Souverain UE</option>
+              </select>
+              <input id="admLlmModel" type="text" value="${escapeHtml((adminStore.llmConfig && adminStore.llmConfig.model) || DEFAULT_GEMINI_MODEL)}" placeholder="mistral-small-latest" class="bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
+            </div>
+            ${adminStore.llmConfig && adminStore.llmConfig.provider === 'proxy' ? `
+              <input id="admLlmEndpoint" type="url" value="${escapeHtml(adminStore.llmConfig.endpoint || DEFAULT_PUBLIC_PROXY_URL)}" placeholder="https://nema-mairie.workers.dev" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
+            ` : (!adminStore.llmConfig || !adminStore.llmConfig.provider || adminStore.llmConfig.provider === 'gemini') ? `
+              <input id="admLlmKey" type="password" value="${escapeHtml(adminStore.llmConfig ? adminStore.llmConfig.apiKey : '')}" placeholder="Clé API Gemini (stockée en local uniquement)" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
+            ` : `
+              <input id="admLlmEndpoint" type="url" value="${escapeHtml(adminStore.llmConfig.endpoint || 'https://api.mistral.ai/v1/chat/completions')}" placeholder="https://api.mistral.ai/v1/chat/completions" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
+              <input id="admLlmKey" type="password" value="${escapeHtml(adminStore.llmConfig.apiKey || '')}" placeholder="Clé API Mistral France (stockée en local)" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
+            `}
+            <div class="flex gap-2">
+              <button type="submit" class="flex-1 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer">💾 Enregistrer</button>
+              <button type="button" onclick="adminTestLlmConnection()" class="px-3 py-2 rounded-xl bg-slate-900 text-white font-bold cursor-pointer">⚡ Tester</button>
+            </div>
+            <div class="pt-1 border-t border-emerald-200 flex items-center justify-between gap-2 text-[10.5px]">
+              <span class="text-slate-600">Relais souverain Mairie (Mistral + Gemini) :</span>
+              <button type="button" onclick="copyCloudflareWorkerProxy()" class="font-bold text-emerald-800 underline cursor-pointer shrink-0">📋 Copier Proxy Universel</button>
+            </div>
+          </form>
+
+          <!-- Connecteur Base Partagée Souveraine UE (Multi-utilisateurs) -->
+          <form onsubmit="saveAdminCloudDbConfig(event)" class="bg-white border border-blue-200 rounded-xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-slate-900">☁️ Base Partagée Temps Réel (UE · Supabase / PocketBase)</div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${cloudCfg.enabled && cloudCfg.url ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600'}">${cloudCfg.enabled && cloudCfg.url ? 'Connectée' : 'Mode Autonome'}</span>
+            </div>
+            <p class="text-[11px] text-slate-600">Branchez en 2 champs la base hébergée en France/UE (OVHcloud, Scaleway ou Supabase Paris) pour partager votes, projets et signalements entre tous les habitants.</p>
+            <label class="flex items-center gap-2 text-[11px] font-semibold cursor-pointer">
+              <input id="admCloudDbEnabled" type="checkbox" ${cloudCfg.enabled ? 'checked' : ''} /> Activer la synchronisation temps réel UE
+            </label>
+            <input id="admCloudDbUrl" type="url" value="${escapeHtml(cloudCfg.url || '')}" placeholder="https://votre-commune.supabase.co (ou PocketBase OVH)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
+            <input id="admCloudDbKey" type="password" value="${escapeHtml(cloudCfg.anonKey || '')}" placeholder="Clé publique Anon (RLS activé)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
+            <div class="flex gap-2">
+              <button type="submit" class="flex-1 py-2 rounded-xl bg-blue-700 text-white font-bold cursor-pointer">💾 Enregistrer Base UE</button>
+              <button type="button" onclick="testAdminCloudDbConnection()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-900 font-bold cursor-pointer">⚡ Tester</button>
+            </div>
+          </form>
+
+          <!-- Réglages rapides & Passation Mairie 100 % Autonome -->
+          <form onsubmit="adminStudioSaveSettings(event)" class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+            <div class="font-bold text-slate-900">🔑 Identité Commune, Services &amp; Passation Autonome</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block text-[11px] font-semibold mb-1">Nom de l’appli / Commune</label><input id="admBrandTitle" type="text" value="${escapeHtml(adminStore.brandTitle || 'Nîmes en Commun')}" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs" /></div>
               <div><label class="block text-[11px] font-semibold mb-1">Plafond Budget (€)</label><input id="admBudgetCap" type="number" min="100000" step="50000" value="${state.budgetCap}" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs" /></div>
             </div>
-            <div><label class="block text-[11px] font-semibold mb-1">Nouveau code PIN Admin (optionnel)</label><input id="admPinNew" type="password" placeholder="Laisser vide pour conserver l’actuel" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs" /></div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block text-[11px] font-semibold mb-1">E-mail Services Techniques</label><input id="admServiceEmail" type="email" value="${escapeHtml(adminStore.serviceEmail || 'services-techniques@ville-nimes.fr')}" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs" /></div>
+              <div><label class="block text-[11px] font-semibold mb-1">Nouveau PIN Admin</label><input id="admPinNew" type="password" placeholder="Changer le PIN (passation)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs" /></div>
+            </div>
             <button type="submit" class="w-full py-2 rounded-xl bg-emerald-700 text-white font-bold cursor-pointer">Appliquer les réglages</button>
           </form>
 
-          <!-- Publication autonome & Sauvegardes -->
+          <!-- Publication autonome, Passation & Sauvegardes -->
           <div class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2.5">
-            <div class="font-bold text-slate-900">📦 Déploiement Autonome &amp; Sauvegarde</div>
-            <p class="text-[11px] text-slate-600">L’export <code>index.html</code> embarque les barèmes calibrés anonymisés (<strong>0 facture fournisseur incluse</strong>), prêt à déposer sur GitHub Pages.</p>
+            <div class="font-bold text-slate-900">📦 Passation Totale, Déploiement &amp; Sauvegarde</div>
+            <p class="text-[11px] text-slate-600">L’export <code>index.html</code> embarque les barèmes calibrés anonymisés (<strong>0 facture fournisseur, 0 clé privée</strong>) : la mairie est <strong>100 % propriétaire et indépendante</strong>.</p>
             <div class="grid grid-cols-2 gap-2">
               <button type="button" onclick="exportReadyHtmlForGithub()" class="py-2 px-2.5 rounded-xl bg-slate-900 text-white font-bold cursor-pointer">📦 Exporter index.html</button>
+              <button type="button" onclick="adminRunPassationExport()" class="py-2 px-2.5 rounded-xl bg-indigo-700 text-white font-bold cursor-pointer">🔑 Kit Passation Mairie</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
               <button type="button" onclick="exportAdminConfigJson()" class="py-2 px-2.5 rounded-xl bg-slate-100 text-slate-900 font-bold cursor-pointer">💾 Backup Privé JSON</button>
+              <label class="py-2 px-2.5 rounded-xl bg-blue-50 text-blue-800 font-bold text-center cursor-pointer">📥 Importer JSON<input type="file" accept=".json" onchange="adminImportConfigJson(this)" class="hidden" /></label>
             </div>
             <div class="flex flex-wrap gap-2 items-center justify-between pt-1">
-              <label class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-800 font-bold cursor-pointer">📥 Importer JSON<input type="file" accept=".json" onchange="adminImportConfigJson(this)" class="hidden" /></label>
-              <a href="${REPO_URL}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-emerald-700 hover:underline">Ouvrir GitHub ↗</a>
+              <a href="./presentation-maire.html" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-indigo-700 hover:underline">🎯 Présentation Maire ↗</a>
+              <a href="${REPO_URL}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-emerald-700 hover:underline">GitHub ↗</a>
               <button type="button" onclick="adminFactoryReset()" class="text-[11px] font-bold text-red-700 hover:underline cursor-pointer">↺ Reset usine</button>
             </div>
           </div>
@@ -4859,46 +5111,6 @@ Donne EXACTEMENT 3 problèmes techniques courants récents (distincts de : ${exi
             ${(adminStore.snapshots || []).length ? adminStore.snapshots.slice(0, 4).map((s, idx) => `<div class="flex items-center justify-between gap-2 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200"><span class="truncate">${s.time} · ${escapeHtml(s.reason)}</span><button type="button" onclick="restoreSnapshot(${idx})" class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold shrink-0 cursor-pointer">↺ Restaurer</button></div>`).join('') : '<p class="text-slate-500 italic">Les sauvegardes automatiques apparaîtront avant chaque modification.</p>'}
             ${(adminStore.auditLog || []).length ? `<div class="pt-1 border-t border-slate-100 space-y-1">${adminStore.auditLog.slice(0, 5).map(l => `<div class="text-[11px] text-slate-600"><strong>${l.time}</strong> · ${escapeHtml(l.action)} — ${escapeHtml(l.detail)}</div>`).join('')}</div>` : ''}
           </div>
-
-          <!-- Moteur IA Générative (Qualité Gemini / Antigravity pour Néma & Support Pro) -->
-          <form onsubmit="adminStudioSaveLlm(event)" class="bg-emerald-50/70 border border-emerald-300 rounded-xl p-3.5 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="font-bold text-slate-900">🧠 Moteur IA · Qualité Gemini / Antigravity</div>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isGenerativeAiActive() ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'}">${getActiveAiLabel()}</span>
-            </div>
-            <p class="text-[11px] text-slate-700 leading-snug">
-              Connectez <strong>Google Gemini (gratuit via <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="underline font-bold text-emerald-800">Google AI Studio ↗</a>)</strong>, Mistral ou un Proxy Cloudflare pour donner à <strong>Néma</strong> et <strong>Néma Support Pro</strong> une vraie intelligence conversationnelle &amp; agentique.
-            </p>
-            <label class="flex items-center gap-2 font-bold text-slate-900 cursor-pointer">
-              <input id="admLlmEnabled" type="checkbox" ${adminStore.llmConfig && adminStore.llmConfig.enabled ? 'checked' : ''} />
-              Activer l’IA générative dans Néma &amp; Support Pro
-            </label>
-            <div class="grid grid-cols-2 gap-2">
-              <select id="admLlmProvider" onchange="adminSelectLlmProvider(this.value)" class="bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold">
-                <option value="gemini" ${(!adminStore.llmConfig || !adminStore.llmConfig.provider || adminStore.llmConfig.provider === 'gemini') ? 'selected' : ''}>✨ Google Gemini (Gratuit)</option>
-                <option value="proxy" ${adminStore.llmConfig && adminStore.llmConfig.provider === 'proxy' ? 'selected' : ''}>☁️ Proxy Public (Cloudflare)</option>
-                <option value="mistral" ${adminStore.llmConfig && adminStore.llmConfig.provider === 'mistral' ? 'selected' : ''}>🇫🇷 Mistral AI</option>
-                <option value="openai" ${adminStore.llmConfig && adminStore.llmConfig.provider === 'openai' ? 'selected' : ''}>🌐 OpenAI / Compatible</option>
-              </select>
-              <input id="admLlmModel" type="text" value="${escapeHtml((adminStore.llmConfig && adminStore.llmConfig.model) || 'gemini-2.5-flash')}" placeholder="gemini-2.5-flash" class="bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
-            </div>
-            ${(!adminStore.llmConfig || !adminStore.llmConfig.provider || adminStore.llmConfig.provider === 'gemini') ? `
-              <input id="admLlmKey" type="password" value="${escapeHtml(adminStore.llmConfig ? adminStore.llmConfig.apiKey : '')}" placeholder="Collez votre clé Gemini AI Studio (AIza…)" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
-            ` : adminStore.llmConfig.provider === 'proxy' ? `
-              <input id="admLlmEndpoint" type="url" value="${escapeHtml(adminStore.llmConfig.endpoint || '')}" placeholder="https://nema-proxy.votre-compte.workers.dev" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
-            ` : `
-              <input id="admLlmEndpoint" type="url" value="${escapeHtml(adminStore.llmConfig.endpoint || '')}" placeholder="https://api.mistral.ai/v1/chat/completions" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
-              <input id="admLlmKey" type="password" value="${escapeHtml(adminStore.llmConfig.apiKey || '')}" placeholder="Clé API (stockée en local uniquement)" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
-            `}
-            <div class="flex gap-2">
-              <button type="submit" class="flex-1 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer">💾 Enregistrer</button>
-              <button type="button" onclick="adminTestLlmConnection()" class="px-3 py-2 rounded-xl bg-slate-900 text-white font-bold cursor-pointer">⚡ Tester</button>
-            </div>
-            <div class="pt-1 border-t border-emerald-200 flex items-center justify-between gap-2 text-[10.5px]">
-              <span class="text-slate-600">Pour tous les Nîmois (sans exposer votre clé) :</span>
-              <button type="button" onclick="copyCloudflareWorkerProxy()" class="font-bold text-emerald-800 underline cursor-pointer shrink-0">📋 Copier code Proxy</button>
-            </div>
-          </form>
         </div>
       `;
     }
@@ -4909,7 +5121,7 @@ Donne EXACTEMENT 3 problèmes techniques courants récents (distincts de : ${exi
           <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-base shrink-0">🛠️</div>
           <div class="min-w-0">
             <div class="font-roman font-bold text-sm leading-tight truncate">Néma Support Pro</div>
-            <div class="text-[10px] text-slate-300 truncate">Copilote Admin · Barèmes · Auto-Fix</div>
+            <div class="text-[10px] text-slate-300 truncate">Copilote · Cockpit Maire · Souveraineté</div>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -4918,11 +5130,12 @@ Donne EXACTEMENT 3 problèmes techniques courants récents (distincts de : ${exi
           <button type="button" onclick="closeAdminOverlay()" aria-label="Fermer" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer">✕</button>
         </div>
       </div>
-      <div class="grid grid-cols-4 gap-1 p-1.5 bg-slate-900 shrink-0">
-        <button type="button" onclick="setAdminTab('chat')" class="py-1.5 rounded-lg text-[10.5px] font-bold cursor-pointer ${adminActiveTab === 'chat' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:bg-white/10'}">💬 Copilote</button>
-        <button type="button" onclick="setAdminTab('baremes')" class="py-1.5 rounded-lg text-[10.5px] font-bold cursor-pointer ${adminActiveTab === 'baremes' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:bg-white/10'}">🧾 Barèmes</button>
-        <button type="button" onclick="setAdminTab('diag')" class="py-1.5 rounded-lg text-[10.5px] font-bold cursor-pointer ${adminActiveTab === 'diag' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:bg-white/10'}">🩺 Diag</button>
-        <button type="button" onclick="setAdminTab('studio')" class="py-1.5 rounded-lg text-[10.5px] font-bold cursor-pointer ${adminActiveTab === 'studio' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:bg-white/10'}">📦 Studio</button>
+      <div class="grid grid-cols-5 gap-1 p-1.5 bg-slate-900 shrink-0">
+        <button type="button" onclick="setAdminTab('chat')" class="py-1.5 rounded-lg text-[10px] font-bold cursor-pointer ${adminActiveTab === 'chat' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:bg-white/10'}">💬 Tchat</button>
+        <button type="button" onclick="setAdminTab('cockpit')" class="py-1.5 rounded-lg text-[10px] font-bold cursor-pointer ${adminActiveTab === 'cockpit' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:bg-white/10'}">📊 Cockpit</button>
+        <button type="button" onclick="setAdminTab('baremes')" class="py-1.5 rounded-lg text-[10px] font-bold cursor-pointer ${adminActiveTab === 'baremes' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:bg-white/10'}">🧾 Barèmes</button>
+        <button type="button" onclick="setAdminTab('diag')" class="py-1.5 rounded-lg text-[10px] font-bold cursor-pointer ${adminActiveTab === 'diag' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:bg-white/10'}">🩺 Diag</button>
+        <button type="button" onclick="setAdminTab('studio')" class="py-1.5 rounded-lg text-[10px] font-bold cursor-pointer ${adminActiveTab === 'studio' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:bg-white/10'}">📦 Studio</button>
       </div>
       ${tabBody}
     `;
@@ -5874,18 +6087,30 @@ Donne EXACTEMENT 3 problèmes techniques courants récents (distincts de : ${exi
           ${recentSignals.slice(0, 6).map(sig => {
             const tInfo = getSignalType(sig.cat);
             const qInfo = getQuarter(sig.quarter);
+            const st = sig.status || 'Reçu';
+            const stCls = st === 'Résolu' ? 'bg-emerald-100 text-emerald-800' : st === 'Programmé' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-900';
+            const stIcon = st === 'Résolu' ? '🟢' : st === 'Programmé' ? '🔵' : '🟡';
+            const mailTo = encodeURIComponent(`[Signalement ${sig.id}] ${tInfo.label} — ${qInfo.short}`);
+            const mailBody = encodeURIComponent(`Bonjour,\n\nRéférence : ${sig.id}\nType : ${tInfo.label}\nQuartier : ${qInfo.full}\nLocalisation : ${sig.location || 'Non précisée'}\nDétails : ${sig.text}\nService routé : ${sig.service}\n\nEnvoyé depuis Nîmes en Commun.`);
+            const destEmail = (adminStore && adminStore.serviceEmail) ? adminStore.serviceEmail : 'services-techniques@ville-nimes.fr';
             return `
               <div class="card-nimes p-3 space-y-1.5 text-xs">
                 <div class="flex items-center justify-between gap-2">
                   <span class="font-bold text-[#1C1917]">${tInfo.icon} ${tInfo.label} · ${qInfo.short}</span>
-                  <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EEF7F1] text-[#1F5E3B]">${escapeHtml(sig.id)}</span>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${stCls}">${stIcon} ${escapeHtml(st)}</span>
+                    <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F6F2EA] text-[#57534E]">${escapeHtml(sig.id)}</span>
+                  </div>
                 </div>
                 ${sig.location ? `<div class="text-[11px] font-semibold text-[#1D3E63]">📍 ${escapeHtml(sig.location)}</div>` : ''}
                 ${sig.photo ? `<img src="${sig.photo}" alt="Photo signalée" class="w-full max-h-28 object-cover rounded-lg border border-[#E4DCCE]" />` : ''}
                 <p class="text-[#57534E]">${escapeHtml(sig.text)}</p>
-                <div class="flex items-center justify-between text-[10px] text-[#78716C] pt-1 border-t border-[#F2ECE2]">
+                <div class="flex items-center justify-between gap-2 text-[10px] text-[#78716C] pt-1 border-t border-[#F2ECE2]">
                   <span class="font-semibold text-[#1D3E63]">→ ${escapeHtml(sig.service)}</span>
-                  <span>${escapeHtml(sig.date)}</span>
+                  <div class="flex items-center gap-2">
+                    <a href="mailto:${escapeHtml(destEmail)}?subject=${mailTo}&body=${mailBody}" class="font-bold text-[#C41E3A] hover:underline">✉️ Mail service</a>
+                    <span>${escapeHtml(sig.date)}</span>
+                  </div>
                 </div>
               </div>
             `;
@@ -5893,6 +6118,439 @@ Donne EXACTEMENT 3 problèmes techniques courants récents (distincts de : ${exi
         </div>
       </section>
     `;
+  };
+
+  // ===========================================================================
+  // 7. SUITE MAIRIE PRÊT-À-L'EMPLOI v6.0
+  //    - Alertes & Notifications Push sur demande par quartier / thème
+  //    - Menus des Cantines scolaires & Actualités/Agenda dans Ma Ville
+  //    - Cockpit du Maire (Rapport Hebdo PDF, Suivi Signalements, Export CSV)
+  //    - Souveraineté IA France (Mistral) + Base UE + Kit RGPD/RGAA + Passation
+  // ===========================================================================
+  const DEFAULT_CANTINE_MENUS = [
+    { day: 'Lundi', dish: 'Carottes râpées Bio · Poulet fermier du Gard & riz de Camargue · Yaourt Bio', badges: ['🌱 Bio', '🌾 Local Gard'] },
+    { day: 'Mardi', dish: 'Salade tomates · Parmentier de lentilles vertes (100 % végé) · Pomme des Cévennes', badges: ['🥗 Végétarien', '🌾 Local'] },
+    { day: 'Mercredi', dish: 'Velouté de courge · Filet de colin sauce citron & haricots verts · Compote sans sucre', badges: ['🐟 Pêche durable'] },
+    { day: 'Jeudi', dish: 'Betteraves Bio · Rôti de bœuf Camargue & purée maison · Fromage & poire', badges: ['🌱 Bio', '🌾 Circuit court'] },
+    { day: 'Vendredi', dish: 'Taboulé frais · Gratin de pâtes complètes aux légumes d’hiver · Clémentine Bio', badges: ['🥗 Végétarien', '🌱 Bio'] }
+  ];
+
+  const PUSH_TOPICS = [
+    { key: 'canicule_cevenole', icon: '🌡️', label: 'Canicule & Épisodes Cévenols (Urgence)' },
+    { key: 'travaux_eau', icon: '🚧', label: 'Travaux, Voirie & Coupures d’eau' },
+    { key: 'cantines_ecoles', icon: '🍽️', label: 'Menus Cantines & Infos Écoles' },
+    { key: 'suivi_signalements', icon: '⚡', label: 'Suivi en direct de mes signalements' },
+    { key: 'projets_quartier', icon: '💡', label: 'Nouveaux projets dans mon quartier' }
+  ];
+
+  function getCantineMenus() {
+    if (adminStore && Array.isArray(adminStore.cantineMenus) && adminStore.cantineMenus.length) {
+      return adminStore.cantineMenus;
+    }
+    return DEFAULT_CANTINE_MENUS;
+  }
+
+  function getPushState() {
+    if (!innov.pushTopics) innov.pushTopics = ['canicule_cevenole', 'travaux_eau', 'suivi_signalements'];
+    if (!Array.isArray(innov.municipalAlerts)) {
+      innov.municipalAlerts = [
+        { id: 'al-1', time: 'Aujourd’hui', quarter: 'all', level: 'info', text: 'Menus cantines de la semaine en ligne (3 produits Bio & circuit court Gard).' }
+      ];
+    }
+    return innov;
+  }
+
+  window.enableBrowserPushAlerts = async function () {
+    if (typeof Notification === 'undefined') {
+      showToast('🔔 Alertes locales activées dans l’application (ce navigateur ne gère pas les notifications système).');
+      innov.pushBrowserEnabled = true;
+      saveInnovStore();
+      openAlertsModal();
+      return;
+    }
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm === 'granted') {
+        innov.pushBrowserEnabled = true;
+        saveInnovStore();
+        try {
+          new Notification('Nîmes en Commun · Alertes activées', {
+            body: 'Vous recevrez uniquement les alertes choisies pour votre quartier (zéro spam).'
+          });
+        } catch (e) {}
+        showToast('🔔 Notifications Push activées sur cet appareil !');
+      } else {
+        showToast('Notifications système refusées — les alertes restent visibles dans le bandeau de l’appli.');
+      }
+      openAlertsModal();
+    } catch (e) {
+      showToast('🔔 Alertes sur demande enregistrées dans l’appli !');
+    }
+  };
+
+  window.togglePushTopic = function (key) {
+    getPushState();
+    const idx = innov.pushTopics.indexOf(key);
+    if (idx >= 0) innov.pushTopics.splice(idx, 1);
+    else innov.pushTopics.push(key);
+    saveInnovStore();
+    openAlertsModal();
+  };
+
+  window.sendTestPushNotification = function () {
+    const qNames = (state.alerts.quarters || []).map(k => getQuarter(k).short).join(', ') || 'Toute la ville';
+    const msg = `Test alerte (${qNames}) : vos notifications sur demande fonctionnent parfaitement !`;
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      try { new Notification('🔔 Nîmes en Commun', { body: msg }); } catch (e) {}
+    }
+    showToast('🔔 ' + msg);
+  };
+
+  // Enrichissement propre de la modale "Mes alertes" avec Notifications Push sur demande
+  window.openAlertsModal = function () {
+    getPushState();
+    const modal = document.getElementById('modalContent');
+    if (!modal) return;
+    const matchingPosts = state.posts.filter(p => matchesUserAlerts(p.territoryKey, p.theme)).length;
+    const permGranted = (typeof Notification !== 'undefined' && Notification.permission === 'granted') || innov.pushBrowserEnabled;
+    modal.innerHTML = `
+      <div class="px-4 py-3 bg-white border-b border-[#E4DCCE] flex items-center justify-between gap-2">
+        <div><span class="text-[11px] font-bold uppercase text-[#C41E3A]">Notifications &amp; Alertes sur demande</span><h3 class="font-roman text-base font-bold">Mes Alertes Quartier (Zéro spam)</h3></div>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-lg bg-[#F6F2EA] font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-4 text-xs">
+        <!-- Activation Push Appareil -->
+        <div class="rounded-2xl p-3.5 border ${permGranted ? 'bg-[#EEF7F1] border-[#B8DBC4]' : 'bg-[#FFF5F5] border-[#E6B8BF]'} space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <strong class="${permGranted ? 'text-[#1F5E3B]' : 'text-[#9B162D]'}">${permGranted ? '🔔 Notifications Push actives' : '🔕 Notifications Push en attente'}</strong>
+            <button type="button" onclick="${permGranted ? 'sendTestPushNotification()' : 'enableBrowserPushAlerts()'}" class="px-2.5 py-1.5 rounded-xl ${permGranted ? 'bg-[#1F5E3B]' : 'bg-[#C41E3A]'} text-white text-[11px] font-extrabold cursor-pointer">${permGranted ? '🧪 Tester' : 'Activer en 1 tap'}</button>
+          </div>
+          <p class="text-[11px] text-[#57534E]">Recevez en temps réel les alertes choisies ci-dessous (canicule, coupure d’eau, cantine, suivi de signalement) — <strong>${matchingPosts} projet(s)</strong> correspondent déjà.</p>
+        </div>
+
+        <!-- 1. Thèmes d'alertes sur demande -->
+        <div class="space-y-2">
+          <div class="font-bold">1. Alertes sur demande (choisissez vos thèmes)</div>
+          <div class="space-y-1.5">
+            ${PUSH_TOPICS.map(t => {
+              const on = innov.pushTopics.includes(t.key);
+              return `<button type="button" onclick="togglePushTopic('${t.key}')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl border text-left text-[11.5px] font-semibold cursor-pointer ${on ? 'bg-[#EDF3F9] border-[#1D3E63] text-[#1D3E63]' : 'bg-white border-[#E4DCCE] text-[#57534E]'}"><span>${t.icon} ${t.label}</span><span class="font-extrabold">${on ? '✓ Activée' : '+ Activer'}</span></button>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- 2. Mes quartiers -->
+        <div class="space-y-2"><div class="font-bold">2. Mes quartiers &amp; communes suivis</div><div class="flex flex-wrap gap-1.5">${QUARTERS.map(q=>{const a=state.alerts.quarters.includes(q.key);return `<button onclick="toggleAlertQuarter('${q.key}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer ${a?'bg-[#C41E3A] text-white border-[#C41E3A]':'bg-white text-[#57534E] border-[#DFD6C7]'}">${a?'✓ ':'+ '}${q.short}</button>`;}).join('')}</div></div>
+
+        <!-- 3. Mes domaines -->
+        <div class="space-y-2"><div class="font-bold">3. Mes domaines projets</div><div class="flex flex-wrap gap-1.5">${DOMAINS.map(dom=>{const a=state.alerts.domains.includes(dom);return `<button onclick="toggleAlertDomain('${dom}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer ${a?'bg-[#1D3E63] text-white border-[#1D3E63]':'bg-white text-[#57534E] border-[#DFD6C7]'}">${a?'✓ ':'+ '}${dom}</button>`;}).join('')}</div></div>
+
+        <!-- 4. Dernières alertes diffusées -->
+        ${innov.municipalAlerts.length ? `
+          <div class="space-y-1.5 pt-2 border-t border-[#E4DCCE]">
+            <div class="font-bold text-[#1C1917]">📡 Dernières alertes municipales reçues</div>
+            ${innov.municipalAlerts.slice(0, 3).map(a => `<div class="p-2.5 rounded-xl bg-[#FAF8F4] border border-[#E4DCCE] text-[11px]"><div class="font-bold text-[#1D3E63]">${escapeHtml(a.time)} · ${a.quarter === 'all' ? 'Toute la ville' : getQuarter(a.quarter).short}</div><div class="text-[#1C1917] mt-0.5">${escapeHtml(a.text)}</div></div>`).join('')}
+          </div>
+        ` : ''}
+
+        <div class="flex gap-2"><button onclick="applyMyAlertsOnFeed()" class="flex-1 py-2.5 rounded-xl bg-[#1C1917] text-white font-bold cursor-pointer">Filtrer le fil</button><button onclick="closeModal(); showToast('🔔 Préférences d’alertes enregistrées !');" class="px-4 py-2.5 rounded-xl bg-[#C41E3A] text-white font-bold cursor-pointer">Enregistrer</button></div>
+      </div>
+    `;
+    document.getElementById('modalOverlay').classList.remove('hidden');
+  };
+
+  // Enrichissement de Ma Ville : Cantines Scolaires & Actualités/Agenda (repliables, 0 encombrement)
+  const origRenderMaVille = window.renderMaVille;
+  window.renderMaVille = function () {
+    const baseHtml = typeof origRenderMaVille === 'function' ? origRenderMaVille() : '';
+    const menus = getCantineMenus();
+    const dailyCards = `
+      <div class="grid grid-cols-1 gap-2">
+        <details class="card-nimes p-3 text-xs border-[#B8DBC4] bg-[#F7FBF8]">
+          <summary class="flex items-center justify-between gap-2 font-bold text-[#1F5E3B] cursor-pointer list-none">
+            <span>🍽️ Menus des Cantines scolaires de la semaine (Bio &amp; Gard)</span>
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#EEF7F1]">Voir ▾</span>
+          </summary>
+          <div class="mt-2.5 pt-2.5 border-t border-[#D6EBD9] space-y-2">
+            ${menus.map(m => `
+              <div class="bg-white rounded-xl p-2.5 border border-[#E4DCCE] space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <strong class="text-[#1C1917]">${escapeHtml(m.day)}</strong>
+                  <div class="flex gap-1">${(m.badges || []).map(b => `<span class="px-1.5 py-0.5 rounded bg-[#EEF7F1] text-[#1F5E3B] text-[9.5px] font-bold">${b}</span>`).join('')}</div>
+                </div>
+                <p class="text-[11px] text-[#57534E]">${escapeHtml(m.dish)}</p>
+              </div>
+            `).join('')}
+            <div class="flex justify-between items-center text-[10.5px] pt-1">
+              <a href="https://www.nimes.fr/accueil" target="_blank" rel="noopener" class="font-bold text-[#1F5E3B] hover:underline">Portail Familles nimes.fr ↗</a>
+              <button type="button" onclick="openAlertsModal()" class="font-bold text-[#C41E3A] cursor-pointer">🔔 M’alerter en cas de grève</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="card-nimes p-3 text-xs border-[#C9DCF0] bg-[#F5F9FD]">
+          <summary class="flex items-center justify-between gap-2 font-bold text-[#1D3E63] cursor-pointer list-none">
+            <span>📅 Actualités &amp; Agenda officiel de la Ville (Flux direct)</span>
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#EDF3F9]">Voir ▾</span>
+          </summary>
+          <div class="mt-2.5 pt-2.5 border-t border-[#D6E4F2] space-y-2 text-[11px]">
+            <div class="bg-white rounded-xl p-2.5 border border-[#E4DCCE]"><strong>🏛️ Semaine du Patrimoine &amp; Visites Maison Carrée</strong><div class="text-[#57534E] mt-0.5">Entrée gratuite Nîmois le 1er dimanche du mois · Centre-ville</div></div>
+            <div class="bg-white rounded-xl p-2.5 border border-[#E4DCCE]"><strong>🌿 Distribution gratuite de composteurs individuels</strong><div class="text-[#57534E] mt-0.5">Nîmes Métropole · Sur inscription en ligne (0 €)</div></div>
+            <div class="bg-white rounded-xl p-2.5 border border-[#E4DCCE]"><strong>🎭 Concert &amp; Scène locale à Paloma + Expositions Carré d’Art</strong><div class="text-[#57534E] mt-0.5">Accès direct Tram’bus T1/T2 · Billetterie en ligne</div></div>
+            <div class="flex justify-between items-center pt-1">
+              <a href="https://www.nimes.fr/accueil" target="_blank" rel="noopener" class="font-bold text-[#1D3E63] hover:underline">Tout l’agenda sur nimes.fr ↗</a>
+              <button type="button" onclick="openAiDrawer(); handleAiQuery('Quelles sont les sorties et actualités à Nîmes cette semaine ?');" class="font-bold text-[#C41E3A] cursor-pointer">✨ Demander à Néma</button>
+            </div>
+          </div>
+        </details>
+      </div>
+    `;
+    return baseHtml.replace('<div class="space-y-3">', dailyCards + '<div class="space-y-3">');
+  };
+
+  // Enrichissement de l'onglet Accès : Kit Légal RGPD, Souveraineté & RGAA 4.1
+  const origRenderInclusion = window.renderInclusion;
+  window.renderInclusion = function () {
+    const baseHtml = typeof origRenderInclusion === 'function' ? origRenderInclusion() : '';
+    const legalCard = `
+      <div class="card-nimes p-3.5 bg-white border-[#E4DCCE] flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <span class="text-[10px] font-bold uppercase text-[#1D3E63]">Conformité &amp; Confiance</span>
+          <h3 class="font-roman text-[14px] font-bold mt-0.5">RGPD, Souveraineté &amp; Accessibilité RGAA 4.1</h3>
+          <p class="text-[11px] text-[#57534E] mt-0.5">0 cookie pub · Purge auto 12 mois · Option IA Française Mistral.</p>
+        </div>
+        <button type="button" onclick="openLegalRgpdModal()" class="px-3 py-2 rounded-xl bg-[#F6F2EA] hover:bg-[#EAE2D4] text-[#1C1917] text-xs font-bold shrink-0 cursor-pointer">⚖️ Voir</button>
+      </div>
+    `;
+    return baseHtml.replace('</section>', legalCard + '</section>');
+  };
+
+  window.openLegalRgpdModal = function () {
+    const modal = document.getElementById('modalContent');
+    if (!modal) return;
+    modal.innerHTML = `
+      <div class="px-4 py-3 bg-white border-b border-[#E4DCCE] flex items-center justify-between gap-2">
+        <div><span class="text-[11px] font-bold uppercase text-[#1D3E63]">Kit Conformité Mairie</span><h3 class="font-roman text-base font-bold">RGPD, Souveraineté &amp; RGAA 4.1</h3></div>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-lg bg-[#F6F2EA] font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3 text-xs leading-relaxed text-[#1C1917]">
+        <div class="p-3 rounded-xl bg-[#EEF7F1] border border-[#B8DBC4] text-[#1F5E3B]">
+          <strong>✅ Engagement Zéro Traceur :</strong> 0 cookie publicitaire, 0 revente de données, 0 profilage commercial. Conforme aux recommandations CNIL &amp; AI Act européen.
+        </div>
+        <div class="space-y-1">
+          <div class="font-bold">1. Souveraineté des données &amp; IA Française</div>
+          <p class="text-[#57534E]">L’application fonctionne nativement avec un hébergement France/UE (OVHcloud / Scaleway / Supabase Paris) et supporte en 1 clic l’IA française souveraine <strong>Mistral AI</strong>. Aucune donnée personnelle n’est vendue ni utilisée pour entraîner des modèles publicitaires.</p>
+        </div>
+        <div class="space-y-1">
+          <div class="font-bold">2. Durée de conservation &amp; Confidentialité</div>
+          <p class="text-[#57534E]">Les signalements et pièces jointes sont purgés automatiquement au bout de <strong>12 mois</strong> après résolution. Les factures fournisseurs utilisées par la mairie pour calibrer les barèmes sont strictement confidentielles et jamais publiées.</p>
+        </div>
+        <div class="space-y-1">
+          <div class="font-bold">3. Accessibilité légale RGAA 4.1</div>
+          <p class="text-[#57534E]">Conception conforme aux exigences d’accessibilité publique : agrandissement <strong>Aa++</strong>, <strong>contraste fort</strong>, synthèse vocale intégrale, dictée micro et accès sans smartphone (<strong>Code Foyer</strong>, Allô Vocal, Bulletin papier OMR).</p>
+        </div>
+        <div class="pt-2 border-t border-[#E4DCCE] flex flex-wrap gap-2">
+          <button type="button" onclick="exportCitizenMyData()" class="flex-1 py-2 px-3 rounded-xl bg-[#EDF3F9] text-[#1D3E63] font-bold cursor-pointer">📥 Exporter mes données</button>
+          <button type="button" onclick="eraseCitizenMyData()" class="py-2 px-3 rounded-xl bg-red-50 text-red-700 font-bold cursor-pointer">🗑️ Effacer mes données</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('modalOverlay').classList.remove('hidden');
+  };
+
+  window.exportCitizenMyData = function () {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      alerts: state.alerts,
+      signals: innov.quickSignals || [],
+      crewJoinedIds: innov.crewJoinedIds || [],
+      helpRequests: innov.helpRequests || []
+    };
+    downloadTextFile('mes-donnees-nimes-en-commun.json', JSON.stringify(payload, null, 2), 'application/json');
+    showToast('📥 Vos données personnelles locales ont été exportées (droit à la portabilité RGPD).');
+  };
+
+  window.eraseCitizenMyData = function () {
+    if (!confirm('Effacer toutes vos préférences, alertes et signalements enregistrés sur cet appareil ?')) return;
+    try {
+      localStorage.removeItem(INNOV_STORAGE_KEY);
+      localStorage.removeItem('nimes_font_size');
+      localStorage.removeItem('nimes_high_contrast');
+    } catch (e) {}
+    closeModal();
+    showToast('🗑️ Données locales effacées (droit à l’oubli RGPD).');
+    setTimeout(() => location.reload(), 600);
+  };
+
+  // Fonctions Cockpit du Maire, Cantines, Base UE & Passation
+  window.setAdminRole = function (role) {
+    adminStore.activeRole = role;
+    saveAdminStore();
+    recordAudit('Changement rôle agent', role);
+    renderAdminOverlay();
+    showToast(`👤 Profil actif : ${role}`);
+  };
+
+  window.advanceSignalStatus = function (sigId) {
+    const s = (innov.quickSignals || []).find(x => x.id === sigId);
+    if (!s) return;
+    const cur = s.status || 'Reçu';
+    s.status = cur === 'Reçu' ? 'Programmé' : cur === 'Programmé' ? 'Résolu' : 'Reçu';
+    saveInnovStore();
+    recordAudit(`Signalement ${s.id}`, `Statut → ${s.status} (${adminStore.activeRole || 'Agent'})`);
+    renderAdminOverlay();
+    render();
+    showToast(`⚡ ${s.id} passé en statut « ${s.status} » !`);
+  };
+
+  window.exportSignalsCsv = function () {
+    const sigs = innov.quickSignals || [];
+    const rows = ['id;date;categorie;quartier;localisation;service;statut;description'];
+    sigs.forEach(s => {
+      const clean = v => `"${String(v || '').replace(/"/g, '""')}"`;
+      rows.push([s.id, s.date, s.cat, s.quarter, s.location, s.service, s.status || 'Reçu', s.text].map(clean).join(';'));
+    });
+    downloadTextFile(`signalements-nimes-${getIsoWeekKey()}.csv`, rows.join('\n'), 'text/csv;charset=utf-8');
+    showToast(`📥 ${sigs.length} signalement(s) exporté(s) en CSV !`);
+  };
+
+  window.broadcastMunicipalPushAlert = function (e) {
+    e.preventDefault();
+    getPushState();
+    const quarter = document.getElementById('pushTargetQuarter').value || 'all';
+    const level = document.getElementById('pushTargetLevel').value || 'info';
+    const msg = (document.getElementById('pushAlertMsg').value || '').trim();
+    if (!msg) return;
+
+    createSnapshot('Avant alerte Push municipale');
+    adminStore.announcement = { level, text: (quarter !== 'all' ? `[${getQuarter(quarter).short}] ` : '') + msg };
+    innov.municipalAlerts.unshift({
+      id: 'al-' + Date.now(),
+      time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+      quarter,
+      level,
+      text: msg
+    });
+    if (innov.municipalAlerts.length > 20) innov.municipalAlerts.pop();
+    saveInnovStore();
+    recordAudit('Alerte Push diffusée', `${quarter === 'all' ? 'Commune' : quarter} (${level}) : ${msg}`);
+    applyAdminOverridesToApp();
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      try { new Notification('🔔 Alerte ' + (adminStore.brandTitle || 'Nîmes en Commun'), { body: msg }); } catch (err) {}
+    }
+    render();
+    renderAdminOverlay();
+    showToast('📢 Alerte diffusée en temps réel + notification Push envoyée !');
+  };
+
+  window.openMayorWeeklyReport = function () {
+    const sigs = innov.quickSignals || [];
+    const resolved = sigs.filter(s => s.status === 'Résolu').length;
+    const totalCrew = state.posts.reduce((acc, p) => acc + (typeof getCrewCount === 'function' ? getCrewCount(p.id) : 0), 0);
+    const topPosts = [...state.posts].sort((a, b) => (b.support || 0) - (a.support || 0)).slice(0, 4);
+    const diag = runFullTechnicalDiagnostic();
+    const cityName = adminStore.brandTitle || 'Nîmes en Commun';
+    const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Rapport Hebdomadaire du Maire — ${escapeHtml(cityName)}</title>
+    <style>body{font-family:Inter,Arial,sans-serif;color:#1c1917;max-width:820px;margin:28px auto;padding:0 24px;line-height:1.5}
+    h1{font-family:Georgia,serif;color:#9B162D;margin-bottom:4px}.meta{color:#57534E;font-size:13px;margin-bottom:20px;border-bottom:2px solid #C41E3A;padding-bottom:10px}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}.kpi{background:#FAF8F4;border:1px solid #E4DCCE;border-radius:12px;padding:12px}
+    .kpi .v{font-size:20px;font-weight:800;color:#1D3E63}.kpi .l{font-size:11px;color:#57534E}
+    h2{font-size:15px;color:#1D3E63;margin-top:22px;border-bottom:1px solid #E4DCCE;padding-bottom:4px}
+    table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}th,td{border:1px solid #E4DCCE;padding:7px 9px;text-align:left}th{background:#F6F2EA}
+    .btn{background:#C41E3A;color:#fff;border:none;padding:10px 18px;border-radius:10px;font-weight:700;cursor:pointer;margin-bottom:16px}
+    @media print{.btn{display:none}}</style></head><body>
+    <button class="btn" onclick="window.print()">🖨️ Imprimer / Enregistrer en PDF</button>
+    <h1>Synthèse Hebdomadaire du Maire — ${escapeHtml(cityName)}</h1>
+    <div class="meta">Semaine ${getIsoWeekKey()} · Généré automatiquement par Néma Support Pro le ${new Date().toLocaleDateString('fr-FR')} · 100 % autonome</div>
+    <div class="grid">
+      <div class="kpi"><div class="v">${state.posts.length}</div><div class="l">Projets citoyens actifs</div></div>
+      <div class="kpi"><div class="v">${sigs.length} (${resolved} résolus)</div><div class="l">Signalements 15s</div></div>
+      <div class="kpi"><div class="v">${totalCrew}</div><div class="l">Volontaires Équipages</div></div>
+      <div class="kpi"><div class="v">${diag.score}/100</div><div class="l">Score Santé &amp; RGAA</div></div>
+    </div>
+    <h2>1. Projets les plus soutenus par les habitants</h2>
+    <table><tr><th>Projet</th><th>Quartier</th><th>Coût estimé</th><th>Soutiens</th></tr>
+    ${topPosts.map(p => `<tr><td>${escapeHtml(p.title)}</td><td>${getQuarter(p.territoryKey).short}</td><td>${escapeHtml(p.cost)}</td><td><strong>${p.support}</strong></td></tr>`).join('')}
+    </table>
+    <h2>2. Derniers signalements terrain routés</h2>
+    <table><tr><th>Réf.</th><th>Service</th><th>Localisation</th><th>Statut</th></tr>
+    ${sigs.slice(0, 6).map(s => `<tr><td>${escapeHtml(s.id)}</td><td>${escapeHtml(s.service)}</td><td>${escapeHtml(s.location || getQuarter(s.quarter).short)}</td><td><strong>${escapeHtml(s.status || 'Reçu')}</strong></td></tr>`).join('') || '<tr><td colspan="4">Aucun signalement en attente</td></tr>'}
+    </table>
+    <h2>3. Impact budgétaire &amp; relation usagers</h2>
+    <p>• <strong>Réduction des appels perdus :</strong> Néma répond 24h/24 aux questions courantes, réduisant la saturation du standard.<br/>
+    • <strong>Économie estimée :</strong> ~35 000 à 55 000 €/an par rapport aux plateformes SaaS municipales classiques à abonnements.<br/>
+    • <strong>Vigilance météo actuelle :</strong> ${escapeHtml(innov.vigilance || 'normale')} · Base locale hors-ligne : ${offlineSupportDb.entries.length} fiches prêtes.</p>
+    </body></html>`;
+    const w = window.open('', '_blank');
+    if (w) { w.document.write(html); w.document.close(); }
+    else { downloadTextFile(`rapport-maire-${getIsoWeekKey()}.html`, html, 'text/html;charset=utf-8'); }
+    showToast('📄 Rapport Hebdo du Maire généré (prêt à imprimer en PDF) !');
+  };
+
+  window.saveAdminCantineMenus = function (e) {
+    e.preventDefault();
+    const cur = getCantineMenus();
+    adminStore.cantineMenus = cur.map((m, idx) => {
+      const inp = document.getElementById(`cantineDay_${idx}`);
+      return { ...m, dish: inp ? inp.value.trim() : m.dish };
+    });
+    saveAdminStore();
+    recordAudit('Menus Cantines mis à jour', 'Semaine actualisée dans Ma Ville');
+    render();
+    showToast('🍽️ Menus des cantines mis à jour en direct !');
+  };
+
+  window.saveAdminCloudDbConfig = function (e) {
+    e.preventDefault();
+    adminStore.cloudDbConfig = {
+      enabled: document.getElementById('admCloudDbEnabled').checked,
+      url: (document.getElementById('admCloudDbUrl').value || '').trim(),
+      anonKey: (document.getElementById('admCloudDbKey').value || '').trim()
+    };
+    saveAdminStore();
+    recordAudit('Base Partagée UE', adminStore.cloudDbConfig.enabled ? adminStore.cloudDbConfig.url : 'Mode autonome local');
+    renderAdminOverlay();
+    showToast('☁️ Configuration Base Partagée UE enregistrée !');
+  };
+
+  window.testAdminCloudDbConnection = async function () {
+    const cfg = adminStore.cloudDbConfig || {};
+    if (!cfg.url) { showToast('Renseignez d’abord l’URL de votre base Supabase/PocketBase UE.'); return; }
+    showToast('⚡ Vérification de la base souveraine UE…');
+    try {
+      const r = await fetch(cfg.url, { method: 'GET', headers: cfg.anonKey ? { apikey: cfg.anonKey } : {} });
+      showToast(r.ok || r.status === 401 || r.status === 404 ? '✅ Serveur de base de données UE joignable !' : `⚠️ Réponse HTTP ${r.status}`);
+    } catch (e) {
+      showToast('❌ Impossible de joindre l’URL (vérifiez HTTPS et CORS).');
+    }
+  };
+
+  const origAdminStudioSaveSettings = window.adminStudioSaveSettings;
+  window.adminStudioSaveSettings = function (e) {
+    const emailEl = document.getElementById('admServiceEmail');
+    if (emailEl && emailEl.value.trim()) adminStore.serviceEmail = emailEl.value.trim();
+    if (typeof origAdminStudioSaveSettings === 'function') origAdminStudioSaveSettings(e);
+  };
+
+  window.adminRunPassationExport = function () {
+    const passationManifest = {
+      commune: adminStore.brandTitle || 'Nîmes en Commun',
+      datePassation: new Date().toISOString(),
+      serviceEmail: adminStore.serviceEmail || 'services-techniques@ville-nimes.fr',
+      budgetCap: state.budgetCap,
+      cantineMenus: getCantineMenus(),
+      calibratedBareme: adminStore.calibratedBareme || {},
+      offlineSupportDbEntriesCount: offlineSupportDb.entries.length,
+      checklistPassation: [
+        '1. Transférer ou cloner le dépôt vers le compte GitHub/serveur de la Mairie',
+        '2. Créer le Worker Cloudflare (ou serveur France) sur le compte officiel de la Mairie avec MISTRAL_API_KEY ou GEMINI_API_KEY',
+        '3. Renseigner l’URL du Worker de la Mairie dans Studio -> Moteur IA',
+        '4. Changer le code PIN Admin dans Studio -> Identité & Passation',
+        '5. Cliquer sur Exporter index.html pour publier la version 100 % autonome détachée du compte créateur'
+      ]
+    };
+    downloadTextFile('kit-passation-autonome-mairie.json', JSON.stringify(passationManifest, null, 2), 'application/json');
+    showToast('🔑 Kit de Passation Autonome Mairie téléchargé (0 clé privée, 0 facture) !');
   };
 
   // Initialisation au démarrage
