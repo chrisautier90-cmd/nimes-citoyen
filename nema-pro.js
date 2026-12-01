@@ -76,10 +76,22 @@
     };
   }
 
+  const OFFLINE_SUPPORT_DB_KEY = 'nimes_support_offline_db_v1';
   let adminStore = loadAdminStore();
   let adminUnlocked = false;
   let adminActiveTab = 'chat'; // 'chat' | 'baremes' | 'diag' | 'studio'
   let lastDiagnostic = null;
+  let adminOfflineSimMode = false;
+  let adminOfflineSyncInProgress = false;
+
+  window.addEventListener('online', () => {
+    if (typeof syncNemaEngineBadge === 'function') syncNemaEngineBadge();
+    if (adminUnlocked && typeof renderAdminOverlay === 'function') renderAdminOverlay();
+  });
+  window.addEventListener('offline', () => {
+    if (typeof syncNemaEngineBadge === 'function') syncNemaEngineBadge();
+    if (adminUnlocked && typeof renderAdminOverlay === 'function') renderAdminOverlay();
+  });
 
   const adminChatMessages = [
     {
@@ -2260,23 +2272,24 @@
     return Boolean(cfg.apiKey && cfg.apiKey.trim());
   }
 
+  function isDeviceOnline() {
+    return typeof navigator === 'undefined' || navigator.onLine !== false;
+  }
+
   function getActiveAiLabel() {
-    if (!isGenerativeAiActive()) return 'Mode Local';
-    const cfg = adminStore.llmConfig || {};
-    const prov = cfg.provider || 'gemini';
-    if (prov === 'gemini' || prov === 'proxy') return '🧠 Gemini en direct';
-    if (prov === 'mistral') return '🧠 Mistral actif';
-    return '🧠 IA active';
+    if (!isDeviceOnline() || adminOfflineSimMode) return '📡 Mode Local';
+    if (!isGenerativeAiActive()) return '✨ Néma · Local';
+    return '✨ Néma';
   }
 
   function syncNemaEngineBadge() {
     const el = document.getElementById('nemaEngineStatus');
     if (!el) return;
-    const active = isGenerativeAiActive();
-    el.textContent = getActiveAiLabel();
-    el.className = active
+    const onlineAi = isDeviceOnline() && !adminOfflineSimMode && isGenerativeAiActive();
+    el.textContent = onlineAi ? '✨ Néma · En ligne' : '📡 Mode Local';
+    el.className = onlineAi
       ? 'px-1.5 py-0.5 rounded-full bg-emerald-400/25 border border-emerald-300/60 text-emerald-100 text-[9.5px] font-extrabold'
-      : 'px-1.5 py-0.5 rounded-full bg-white/20 text-white/90 text-[9.5px] font-bold';
+      : 'px-1.5 py-0.5 rounded-full bg-amber-400/25 border border-amber-300/60 text-amber-100 text-[9.5px] font-bold';
   }
 
   function buildLiveAppContextPrompt(mode) {
@@ -2822,13 +2835,13 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
     const intent = detectIntent(norm);
     const low = userText.toLowerCase();
 
-    // Indicateur de réflexion naturel
+    // Indicateur de réflexion naturel ("Néma cherche…")
     const typingId = 'typing-' + Date.now();
     state.aiMessages.push({
       id: typingId,
       role: 'ai',
       typing: true,
-      badge: isGenerativeAiActive() ? `${getActiveAiLabel()} · Rédige…` : '✨ Néma réfléchit…',
+      badge: '✨ Néma cherche…',
       text: '…',
       hideFeedback: true
     });
@@ -2842,7 +2855,7 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
     let reply = {
       id: 'a' + Date.now(),
       role: 'ai',
-      badge: '✨ Néma IA',
+      badge: '✨ Néma',
       text: '',
       sources: [],
       actions: [],
@@ -2870,8 +2883,8 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
       removeTyping();
       startAiSignalementFlow(naturalSignal);
       return;
-    } else if (isGenerativeAiActive() && !wantsEstimate && !explicitFix) {
-      // 3. MOTEUR GÉNÉRATIF GEMINI / LLM EN PRIORITÉ (Qualité conversationnelle maximale + Actions agentiques)
+    } else if (isDeviceOnline() && !adminOfflineSimMode && isGenerativeAiActive() && !wantsEstimate && !explicitFix) {
+      // 3. MOTEUR GÉNÉRATIF EN PRIORITÉ (Qualité conversationnelle maximale + Actions agentiques)
       const rawLlm = await callGenerativeBrain(userText, 'citizen');
       removeTyping();
       if (rawLlm) {
@@ -2881,7 +2894,7 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
             state.aiMessages.push({
               id: 'a' + Date.now(),
               role: 'ai',
-              badge: getActiveAiLabel(),
+              badge: '✨ Néma',
               text: parsed.text,
               actions: parsed.actions,
               sourceQuery: userText
@@ -2890,7 +2903,7 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
           startAiSignalementFlow(parsed.inlineSignalPayload);
           return;
         }
-        reply.badge = getActiveAiLabel();
+        reply.badge = '✨ Néma';
         reply.text = parsed.text;
         reply.actions = parsed.actions;
         nemaContext.lastQuery = userText;
@@ -3080,7 +3093,7 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
         return `<div class="flex justify-end"><div class="max-w-[88%] bg-[#1C1917] text-white px-3 py-2 rounded-2xl rounded-br-sm leading-relaxed">${formatted}</div></div>`;
       }
       if (m.typing) {
-        return `<div class="flex justify-start"><div class="bg-white border border-[#E4DCCE] text-[#57534E] px-3 py-2 rounded-2xl rounded-bl-sm text-xs animate-pulse">${escapeHtml(m.badge || '✨ Néma réfléchit…')}</div></div>`;
+        return `<div class="flex justify-start"><div class="bg-white border border-[#E4DCCE] text-[#57534E] px-3 py-2 rounded-2xl rounded-bl-sm text-xs animate-pulse">${escapeHtml(m.badge || '✨ Néma cherche…')}</div></div>`;
       }
       const badgeTxt = m.badge || '✨ Néma IA';
       const showFeedback = m.id !== 'm0' && !m.hideFeedback;
@@ -3396,12 +3409,407 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
     return found ? found.key : 'ecusson';
   }
 
+  // ===========================================================================
+  // 4a. MODE LOCAL AUTONOME & BASE DE DONNÉES HEBDOMADAIRE (NÉMA SUPPORT PRO)
+  //     Recense chaque semaine les problèmes techniques les plus courants d'une
+  //     application web/mobile dans localStorage pour fonctionner 100 % hors-ligne.
+  // ===========================================================================
+  const DEFAULT_OFFLINE_TECH_KB = [
+    {
+      id: 'tech_cache_mobile',
+      category: 'Déploiement & Cache',
+      title: 'Ancienne version affichée sur mobile / Cache navigateur bloqué',
+      keywords: ['cache', 'ancienne version', 'pas a jour', 'mise a jour', 'mobile', 'safari', 'chrome', 'github pages', 'v=', 'rafraichir'],
+      symptom: 'Le téléphone ou l’ordinateur continue d’afficher une ancienne version après une mise à jour GitHub Pages.',
+      solution: '1. Incrémentez le paramètre cache-buster `?v=X.Y` sur `<script src="./nema-pro.js?v=...">` dans `index.html`.\n2. Sur mobile : fermez complètement l’onglet et rechargez en navigation privée ou videz le cache du site.\n3. Vérifiez dans GitHub Actions que le job `pages-build-deployment` est bien passé au vert (✓).',
+      autoFixCmd: 'diagnostic'
+    },
+    {
+      id: 'tech_perte_connexion',
+      category: 'Réseau & Relais IA',
+      title: 'Perte de connexion Internet ou panne du relais Cloudflare / IA',
+      keywords: ['connexion', 'hors ligne', 'offline', 'internet', 'reseau', 'cloudflare', 'worker', 'timeout', '503', '401', 'quota', 'relais', 'ne repond plus'],
+      symptom: 'Néma ou Néma Support Pro ne reçoit plus de réponse du serveur cloud (coupure réseau, pic 503, quota ou clé expirée).',
+      solution: '1. En cas de coupure réseau, **Néma Support Pro bascule automatiquement sur cette base locale hors-ligne** (diagnostic, Auto-Fix, Snapshots, barèmes et fiches techniques restent 100 % utilisables).\n2. Dès le retour réseau, ouvrez l’URL du relais Cloudflare dans votre navigateur : elle doit répondre `{"ok":true,"cleConfiguree":true}`.\n3. Si `401` ou `403`, régénérez votre clé sur Google AI Studio et mettez à jour le secret `NEMA_API_KEY` dans Cloudflare → *Paramètres → Variables et secrets → Déployer*.',
+      autoFixCmd: 'diagnostic'
+    },
+    {
+      id: 'tech_cors_fetch',
+      category: 'Réseau & API',
+      title: 'Erreur CORS ou appel réseau bloqué (Failed to fetch)',
+      keywords: ['cors', 'failed to fetch', 'blocked', 'origin', 'access-control', 'requete bloquee', 'https', 'mixte'],
+      symptom: 'La console affiche `CORS policy` ou `TypeError: Failed to fetch` lors d’un appel vers le relais ou une API publique.',
+      solution: '1. Vérifiez que le site et l’API sont tous deux servis en **HTTPS**.\n2. Dans le Worker Cloudflare, vérifiez la présence des en-têtes `Access-Control-Allow-Origin: *`, `Access-Control-Allow-Methods: GET, POST, OPTIONS` et de la réponse immédiate sur `OPTIONS`.\n3. Vérifiez qu’un pare-feu d’entreprise ou bloqueur de pub ne filtre pas `workers.dev`.',
+      autoFixCmd: 'diagnostic'
+    },
+    {
+      id: 'tech_localstorage_quota',
+      category: 'Stockage Local',
+      title: 'Stockage local plein (QuotaExceededError) ou réglages non sauvegardés',
+      keywords: ['localstorage', 'stockage', 'quota', 'memoire', 'plein', 'sauvegarde', 'navigation privee', 'disparu', 'perdu'],
+      symptom: 'Les réglages, factures, photos ou brouillons ne s’enregistrent plus ou génèrent une erreur `QuotaExceededError`.',
+      solution: '1. En **navigation privée Safari/Chrome**, le stockage local est effacé à la fermeture : ouvrez le site en fenêtre normale.\n2. Si le quota (~5 Mo) est saturé (ex. trop de photos ou snapshots), exportez d’abord un **Backup Privé JSON** dans *📦 Studio*, puis supprimez les anciennes photos/snapshots inutiles.\n3. Lancez **🔧 Auto-Fix** pour vérifier l’intégrité des clés `localStorage`.',
+      autoFixCmd: 'autofix'
+    },
+    {
+      id: 'tech_gps_micro',
+      category: 'Capteurs Mobile',
+      title: 'GPS ou Micro vocal refusé sur iPhone (Safari) ou Android (Chrome)',
+      keywords: ['gps', 'localisation', 'geolocalisation', 'micro', 'vocal', 'dictee', 'permission', 'refuse', 'iphone', 'safari', 'android'],
+      symptom: 'Le bouton 📍 Me localiser ou 🎙️ Micro ne répond pas ou affiche un refus d’autorisation.',
+      solution: '1. Le GPS et le micro exigent impérativement une adresse **HTTPS** (ok sur `github.io`, bloqué si ouvert via `file://`).\n2. Sur iPhone : *Réglages → Safari → Localisation / Micro → Demander ou Autoriser*.\n3. Sur Android Chrome : touchez le cadenas à gauche de l’URL → *Autorisations*.\n4. Plan B immédiat : la rue ou le quartier peuvent toujours être saisis manuellement.',
+      autoFixCmd: 'diagnostic'
+    },
+    {
+      id: 'tech_photo_signalement',
+      category: 'Médias & Formulaires',
+      title: 'Photo de signalement trop lourde ou non chargée sur mobile',
+      keywords: ['photo', 'image', 'camera', 'galerie', 'signalement', 'trop lourd', 'upload', 'fichier'],
+      symptom: 'La sélection d’une photo haute définition ralentit le formulaire ou échoue sur un téléphone ancien.',
+      solution: '1. Vérifiez que le format est standard (JPEG/PNG/WebP/HEIC converti par le navigateur).\n2. En cas de fichier trop lourd (> 4 Mo), le formulaire accepte l’envoi **sans photo** (motif + localisation suffisent).\n3. Redémarrez le navigateur mobile si l’appareil photo Safari/Chrome reste figé.',
+      autoFixCmd: 'diagnostic'
+    },
+    {
+      id: 'tech_mobile_layout',
+      category: 'Interface & Mobile',
+      title: 'Débordement horizontal, bouton coupé ou barre basse mal affichée sur mobile',
+      keywords: ['debordement', 'horizontal', 'coupe', 'responsive', 'ecran', 'affichage', 'layout', 'scroll', 'barre', 'css', 'tailw'],
+      symptom: 'La page glisse latéralement sur petit écran (360–390 px) ou un bouton déborde hors cadre.',
+      solution: '1. Lancez **🔧 Auto-Fix** qui répare automatiquement le débordement `overflow-x` et la visibilité de la barre d’onglets.\n2. Vérifiez que les conteneurs flex contiennent `min-w-0` et `break-words` sur les titres longs.\n3. Testez aussi en mode **Aa++ Très grand** (bouton *👁️ Tester Aa++* dans *🩺 Diagnostic*).',
+      autoFixCmd: 'autofix'
+    },
+    {
+      id: 'tech_modal_zindex',
+      category: 'Interface & Modales',
+      title: 'Fenêtre bloquée, fond grisé figé ou bouton Néma masqué',
+      keywords: ['modale', 'fenetre', 'bloquee', 'figee', 'grise', 'z-index', 'bouton', 'cache', 'masque', 'fermer', 'overlay'],
+      symptom: 'Une fenêtre (Débat, Avant/Après, Néma ou Admin) reste coincée ou recouvre un bouton indispensable.',
+      solution: '1. Lancez **🔧 Auto-Fix** : réinitialise le z-index du bouton flottant Néma et restaure le défilement de la page (`overflow: auto`).\n2. Appuyez sur la touche `Échap` (ordinateur) ou rechargez la vue via `render()`.\n3. Si un contenu injecté casse l’affichage, utilisez **↺ Restaurer** sur le dernier Snapshot.',
+      autoFixCmd: 'autofix'
+    },
+    {
+      id: 'tech_accessibilite',
+      category: 'Accessibilité RGAA',
+      title: 'Texte illisible, contraste faible ou lecture audio muette',
+      keywords: ['accessibilite', 'rgaa', 'malvoyant', 'senior', 'contraste', 'police', 'voix', 'audio', 'son', 'muet', 'speech'],
+      symptom: 'Les textes paraissent trop petits, peu contrastés ou la voix de lecture ne parle pas.',
+      solution: '1. Ouvrez **♿ Confort & Accessibilité** en haut de l’écran : activez **Aa++ Très grand** et **👁️ Contraste fort**.\n2. Si la voix est muette sur iPhone : désactivez le bouton silencieux physique et déclenchez la lecture par un tap utilisateur (requis par iOS Safari).\n3. Vérifiez la présence des attributs `aria-label` via **🩺 Diagnostic**.',
+      autoFixCmd: 'diagnostic'
+    },
+    {
+      id: 'tech_erreur_js',
+      category: 'Stabilité & Erreurs JS',
+      title: 'Erreur JavaScript runtime, écran blanc ou bouton sans réaction',
+      keywords: ['erreur', 'bug', 'crash', 'ecran blanc', 'js', 'javascript', 'console', 'plante', 'marche pas', 'clique', 'rien ne se passe'],
+      symptom: 'Un bouton ne réagit plus ou une erreur apparaît dans la Console Erreurs Runtime.',
+      solution: '1. Ouvrez l’onglet **🩺 Diagnostic** et lisez la section **Console Erreurs Runtime** (nom du fichier + numéro de ligne exact).\n2. Lancez **🔧 Auto-Fix** pour réparer automatiquement l’état interne (`state` / `adminStore`).\n3. Si le bug survient après une modification éditoriale, restaurez le dernier **Snapshot** dans *📦 Studio*. En dernier recours après backup JSON, utilisez **↺ Reset usine**.',
+      autoFixCmd: 'autofix'
+    },
+    {
+      id: 'tech_securite_privacy',
+      category: 'Sécurité & RGPD',
+      title: 'Protection des clés API, factures confidentielles et export GitHub',
+      keywords: ['securite', 'rgpd', 'cle api', 'facture', 'fuite', 'confidentiel', 'export', 'github', 'pin', 'mot de passe'],
+      symptom: 'Besoin de vérifier qu’aucune donnée sensible (factures fournisseurs, clé API, PIN) ne fuit sur le dépôt public.',
+      solution: '1. Utilisez exclusivement **📦 Exporter index.html** : la fonction anonymise automatiquement les données et supprime `invoiceHistory`, `apiKey`, `snapshots` et `auditLog`.\n2. La clé Gemini doit rester uniquement dans le coffre **Secret** Cloudflare (`NEMA_API_KEY`), jamais dans `index.html` ou `nema-pro.js`.\n3. Changez le code PIN par défaut (`30000`) dans *📦 Studio → Identité & Sécurité*.',
+      autoFixCmd: 'diagnostic'
+    },
+    {
+      id: 'tech_api_externes',
+      category: 'Données Temps Réel',
+      title: 'API externe lente ou indisponible (Météo, Service-Public, Base Adresse)',
+      keywords: ['meteo', 'service public', 'annuaire', 'adresse', 'api externe', 'lent', 'indisponible', 'wikipedia'],
+      symptom: 'Une source publique (Open-Meteo, Annuaire de l’État, Base Adresse) met trop de temps ou ne répond pas.',
+      solution: '1. Chaque appel externe est protégé par un timeout court (4,5 s) pour ne jamais bloquer Néma.\n2. En cas de panne d’une API publique, Néma bascule automatiquement vers ses guides officiels intégrés et ses redirections directes 1 clic (`service-public.fr`, `nimes.fr`, `ameli.fr`).',
+      autoFixCmd: 'diagnostic'
+    },
+    {
+      id: 'tech_pwa_install',
+      category: 'Installation Mobile',
+      title: 'Icône écran d’accueil / Installation app mobile ne se met pas à jour',
+      keywords: ['pwa', 'icone', 'installer', 'ecran accueil', 'raccourci', 'application', 'ios', 'android'],
+      symptom: 'L’icône installée sur le téléphone garde un ancien comportement ou ne s’ajoute pas.',
+      solution: '1. Sur iPhone, utilisez **Safari** (pas Chrome) → *Partager → Sur l’écran d’accueil*.\n2. Sur Android, utilisez **Chrome** → menu *⋮ → Ajouter à l’écran d’accueil*.\n3. Si le raccourci garde une ancienne version, supprimez l’icône puis recréez-la après vidage du cache navigateur.',
+      autoFixCmd: 'diagnostic'
+    },
+    {
+      id: 'tech_perfs_lenteur',
+      category: 'Performance',
+      title: 'Ralentissement sur anciens smartphones ou mémoire saturée',
+      keywords: ['lent', 'lenteur', 'rame', 'performance', 'fluide', 'batterie', 'memoire', 'vieux telephone'],
+      symptom: 'Le défilement ou l’ouverture du tchat paraît lent sur un smartphone d’entrée de gamme.',
+      solution: '1. L’historique envoyé à l’IA est déjà plafonné aux 10 derniers messages pour garantir une réponse rapide.\n2. Évitez d’accumuler trop de projets avec photos lourdes dans le stockage local ; exportez un backup JSON puis purgez les brouillons anciens.\n3. Vérifiez qu’aucune erreur JS ne tourne en boucle dans la **Console Erreurs Runtime**.',
+      autoFixCmd: 'diagnostic'
+    }
+  ];
+
+  function getIsoWeekKey(dateObj) {
+    const d = dateObj ? new Date(dateObj) : new Date();
+    const utc = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const dayNum = utc.getUTCDay() || 7;
+    utc.setUTCDate(utc.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((utc - yearStart) / 86400000) + 1) / 7);
+    return `${utc.getUTCFullYear()}-S${String(weekNo).padStart(2, '0')}`;
+  }
+
+  function loadOfflineSupportDb() {
+    const baseEntries = DEFAULT_OFFLINE_TECH_KB.map(e => ({ ...e, origin: 'socle', updatedAt: 'Socle intégré' }));
+    try {
+      const raw = localStorage.getItem(OFFLINE_SUPPORT_DB_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.entries)) {
+          const byId = new Map();
+          baseEntries.forEach(e => byId.set(e.id, e));
+          parsed.entries.forEach(e => {
+            if (e && e.id && e.title && e.solution) byId.set(e.id, e);
+          });
+          return {
+            lastSyncIso: parsed.lastSyncIso || null,
+            weekKey: parsed.weekKey || '',
+            syncCount: parsed.syncCount || 0,
+            entries: [...byId.values()],
+            weeklyLogs: Array.isArray(parsed.weeklyLogs) ? parsed.weeklyLogs.slice(0, 12) : []
+          };
+        }
+      }
+    } catch (e) {}
+    return {
+      lastSyncIso: null,
+      weekKey: '',
+      syncCount: 0,
+      entries: baseEntries,
+      weeklyLogs: []
+    };
+  }
+
+  let offlineSupportDb = loadOfflineSupportDb();
+
+  function saveOfflineSupportDb() {
+    try {
+      localStorage.setItem(OFFLINE_SUPPORT_DB_KEY, JSON.stringify(offlineSupportDb));
+    } catch (e) {}
+  }
+
+  function isWeeklySyncDue() {
+    if (!offlineSupportDb.lastSyncIso) return true;
+    const elapsed = Date.now() - new Date(offlineSupportDb.lastSyncIso).getTime();
+    return Number.isNaN(elapsed) || elapsed >= 7 * 24 * 3600 * 1000 || offlineSupportDb.weekKey !== getIsoWeekKey();
+  }
+
+  function formatOfflineSyncDates() {
+    if (!offlineSupportDb.lastSyncIso) {
+      return { lastTxt: 'Socle initial prêt (1re synchro hebdo en attente)', nextTxt: 'Automatique dès connexion' };
+    }
+    const lastD = new Date(offlineSupportDb.lastSyncIso);
+    const nextD = new Date(lastD.getTime() + 7 * 24 * 3600 * 1000);
+    return {
+      lastTxt: `${lastD.toLocaleDateString('fr-FR')} à ${lastD.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} (${offlineSupportDb.weekKey})`,
+      nextTxt: nextD.toLocaleDateString('fr-FR')
+    };
+  }
+
+  async function syncWeeklyOfflineSupportDb(force) {
+    if (adminOfflineSyncInProgress) return { ok: false, reason: 'already_running' };
+    if (!force && !isWeeklySyncDue()) return { ok: true, skipped: true };
+    if (!isDeviceOnline() || adminOfflineSimMode) return { ok: false, reason: 'offline' };
+
+    adminOfflineSyncInProgress = true;
+    if (adminUnlocked) renderAdminOverlay();
+
+    const weekKey = getIsoWeekKey();
+    let addedCount = 0;
+    let sourceLabel = 'Socle local vérifié';
+
+    try {
+      if (isGenerativeAiActive()) {
+        const existingTitles = offlineSupportDb.entries.map(e => e.title).slice(0, 25).join(' ; ');
+        const syncPrompt = `Recensement hebdomadaire technique (${weekKey}) pour la base de secours HORS-LIGNE d'une application web citoyenne (HTML/JS/Tailwind sur GitHub Pages, mobile iOS/Android, PWA, localStorage, API publiques, relais Cloudflare).
+Donne EXACTEMENT 3 problèmes techniques courants récents (distincts de : ${existingTitles}) en JSON STRICT uniquement (un tableau JSON [...], sans markdown ni texte autour) avec ce format exact :
+[{"id":"tech_slug_unique","category":"Catégorie courte","title":"Titre clair du problème","keywords":["mot1","mot2","mot3","mot4","mot5"],"symptom":"Symptôme court en 1 phrase","solution":"1. Étape 1\\n2. Étape 2\\n3. Étape 3","autoFixCmd":"diagnostic"}]`;
+
+        const raw = await callGenerativeBrain(syncPrompt, 'admin');
+        if (raw) {
+          const jsonMatch = raw.match(/\[[\s\S]*\]/);
+          if (jsonMatch) {
+            const items = JSON.parse(jsonMatch[0]);
+            if (Array.isArray(items)) {
+              const existingIds = new Set(offlineSupportDb.entries.map(e => e.id));
+              items.slice(0, 5).forEach((it, idx) => {
+                if (!it || !it.title || !it.solution) return;
+                const cleanId = String(it.id || `hebdo_${weekKey}_${idx}`).replace(/[^a-z0-9_]/gi, '_').toLowerCase();
+                if (existingIds.has(cleanId)) return;
+                offlineSupportDb.entries.unshift({
+                  id: cleanId,
+                  category: String(it.category || 'Veille hebdo').slice(0, 32),
+                  title: String(it.title).slice(0, 110),
+                  keywords: Array.isArray(it.keywords) ? it.keywords.map(k => String(k).toLowerCase()).slice(0, 10) : tokenizeMeaningful(normalizeFr(it.title)),
+                  symptom: String(it.symptom || '').slice(0, 180),
+                  solution: String(it.solution).slice(0, 700),
+                  autoFixCmd: it.autoFixCmd === 'autofix' ? 'autofix' : 'diagnostic',
+                  origin: 'hebdo',
+                  updatedAt: weekKey
+                });
+                existingIds.add(cleanId);
+                addedCount++;
+              });
+              // Plafonner à 60 fiches locales pour garder localStorage léger et rapide
+              if (offlineSupportDb.entries.length > 60) {
+                offlineSupportDb.entries = offlineSupportDb.entries.slice(0, 60);
+              }
+              sourceLabel = addedCount > 0 ? `Veille hebdo IA (+${addedCount} fiche(s))` : 'Veille hebdo vérifiée (base déjà à jour)';
+            }
+          }
+        }
+      }
+
+      offlineSupportDb.lastSyncIso = new Date().toISOString();
+      offlineSupportDb.weekKey = weekKey;
+      offlineSupportDb.syncCount = (offlineSupportDb.syncCount || 0) + 1;
+      offlineSupportDb.weeklyLogs = offlineSupportDb.weeklyLogs || [];
+      offlineSupportDb.weeklyLogs.unshift({
+        time: new Date().toLocaleDateString('fr-FR'),
+        weekKey,
+        added: addedCount,
+        total: offlineSupportDb.entries.length,
+        detail: sourceLabel
+      });
+      if (offlineSupportDb.weeklyLogs.length > 12) offlineSupportDb.weeklyLogs.pop();
+      saveOfflineSupportDb();
+      recordAudit('Base locale Support (Hebdo)', `${sourceLabel} · ${offlineSupportDb.entries.length} fiches hors-ligne`);
+      return { ok: true, addedCount, total: offlineSupportDb.entries.length, sourceLabel };
+    } catch (err) {
+      return { ok: false, reason: 'error' };
+    } finally {
+      adminOfflineSyncInProgress = false;
+      if (adminUnlocked) renderAdminOverlay();
+    }
+  }
+
+  function maybeAutoSyncWeeklySupportDb() {
+    if (!isDeviceOnline() || adminOfflineSimMode || !isWeeklySyncDue()) return;
+    setTimeout(() => { syncWeeklyOfflineSupportDb(false); }, 1200);
+  }
+
+  function searchOfflineSupportDb(userQuery) {
+    const norm = normalizeFr(userQuery);
+    const tokens = tokenizeMeaningful(norm);
+    return (offlineSupportDb.entries || [])
+      .map(entry => {
+        let score = 0;
+        const nTitle = normalizeFr(entry.title || '');
+        const nCat = normalizeFr(entry.category || '');
+        const nSym = normalizeFr(entry.symptom || '');
+        const nSol = normalizeFr(entry.solution || '');
+
+        (entry.keywords || []).forEach(kw => {
+          const nkw = normalizeFr(kw);
+          if (!nkw) return;
+          if (nkw.includes(' ') && norm.includes(nkw)) score += 16;
+          else if (tokens.some(t => fuzzyTokenMatch(t, nkw) >= 0.82)) score += 10;
+        });
+        tokens.forEach(t => {
+          if (t.length < 3) return;
+          if (nTitle.includes(t)) score += 6;
+          else if (nCat.includes(t) || nSym.includes(t)) score += 3;
+          else if (nSol.includes(t)) score += 1;
+        });
+        return { entry, score };
+      })
+      .filter(x => x.score >= 6)
+      .sort((a, b) => b.score - a.score);
+  }
+
+  function buildOfflineSupportReply(userText, reasonOffline) {
+    const hits = searchOfflineSupportDb(userText);
+    const diag = runFullTechnicalDiagnostic();
+    const dates = formatOfflineSyncDates();
+    const modeHeader = reasonOffline === 'network'
+      ? '📡 **Mode Local activé (hors connexion)** — Néma Support puise dans sa **base de secours locale**'
+      : '📡 **Mode Local de secours** — Néma Support répond depuis sa **base technique locale**';
+
+    if (hits.length > 0) {
+      const best = hits[0].entry;
+      const others = hits.slice(1, 3).map(h => `• *${h.entry.title}*`).join('\n');
+      const actions = [
+        { label: best.autoFixCmd === 'autofix' ? '🔧 Lancer Auto-Fix (local)' : '🩺 Ouvrir Diagnostic local', fn: best.autoFixCmd === 'autofix' ? "runAdminQuickCmd('autofix')" : "setAdminTab('diag')" },
+        { label: '🕒 Snapshots / Retour arrière', fn: "setAdminTab('studio')" }
+      ];
+      if (isDeviceOnline() && !adminOfflineSimMode) {
+        actions.push({ label: '🔄 Synchro hebdo base locale', fn: 'adminSyncOfflineDbNow()' });
+      }
+      return {
+        badge: '📡 Néma Support · Mode Local',
+        text: `${modeHeader} *(${offlineSupportDb.entries.length} fiches · MAJ : ${dates.lastTxt})*.\n\n**🔧 ${best.title}** *(${best.category})*\n${best.symptom ? `**Symptôme :** ${best.symptom}\n\n` : '\n'}**Procédure de résolution hors-ligne :**\n${best.solution}${others ? `\n\n**Pistes associées en base locale :**\n${others}` : ''}\n\n📊 **État local actuel :** Score santé **${diag.score}/100** · **${runtimeErrors.length}** erreur(s) JS capturée(s).`,
+        actions
+      };
+    }
+
+    const topCats = offlineSupportDb.entries.slice(0, 4).map(e => `• **${e.category}** — ${e.title}`).join('\n');
+    return {
+      badge: '📡 Néma Support · Mode Local',
+      text: `${modeHeader} *(${offlineSupportDb.entries.length} fiches disponibles sans connexion)*.\n\n📊 **Bilan technique local immédiat :**\n• **Score santé :** ${diag.score}/100 (${diag.fixableCount} point(s) réparable(s) en 1 clic)\n• **Erreurs JS runtime :** ${runtimeErrors.length}\n\n**Fiches locales prêtes à consulter** *(tapez un mot-clé : cache, CORS, stockage, GPS, mobile, erreur JS, modale, Cloudflare…)* :\n${topCats}`,
+      actions: [
+        { label: '🩺 Diagnostic complet local', fn: "runAdminQuickCmd('diagnostic')" },
+        { label: '🔧 Auto-réparer (hors-ligne)', fn: "runAdminQuickCmd('autofix')" },
+        { label: '🗄️ Voir la Base Locale', fn: "setAdminTab('diag')" }
+      ]
+    };
+  }
+
+  window.adminSyncOfflineDbNow = async function () {
+    if (!isDeviceOnline() || adminOfflineSimMode) {
+      showToast('📡 Impossible de synchroniser en mode hors-ligne — la base locale existante reste active.');
+      return;
+    }
+    showToast('🔄 Recensement hebdomadaire technique en cours…');
+    const res = await syncWeeklyOfflineSupportDb(true);
+    if (res && res.ok) {
+      showToast(`✅ Base locale à jour (${res.total} fiches · ${res.sourceLabel}) !`);
+    } else {
+      showToast('⚠️ Synchronisation indisponible : la base locale actuelle reste intacte.');
+    }
+  };
+
+  window.adminToggleOfflineSimMode = function () {
+    adminOfflineSimMode = !adminOfflineSimMode;
+    syncNemaEngineBadge();
+    renderAdminOverlay();
+    showToast(adminOfflineSimMode ? '📡 Simulation Hors-Ligne activée (Mode Local autonome)' : '🟢 Retour en mode connecté normal');
+  };
+
+  window.adminExportOfflineDbJson = function () {
+    downloadTextFile(
+      `nema-support-base-locale-${getIsoWeekKey()}.json`,
+      JSON.stringify(offlineSupportDb, null, 2),
+      'application/json'
+    );
+    showToast(`💾 Base locale exportée (${offlineSupportDb.entries.length} fiches) !`);
+  };
+
   async function handleAdminChatQuery(rawInput) {
     const text = String(rawInput || '').trim();
     if (!text) return;
     adminChatMessages.push({ id: 'au' + Date.now(), role: 'user', text });
     const norm = normalizeFr(text);
-    const reply = { id: 'aa' + Date.now(), role: 'ai', text: '', actions: [] };
+    const reply = { id: 'aa' + Date.now(), role: 'ai', badge: '🛠️ Néma Support Pro', text: '', actions: [] };
+
+    // Indicateur animé ("Néma Support cherche…")
+    const typingId = 'adm-typing-' + Date.now();
+    adminChatMessages.push({
+      id: typingId,
+      role: 'ai',
+      typing: true,
+      badge: '🛠️ Néma Support cherche…',
+      text: '…'
+    });
+    renderAdminOverlay();
+
+    const removeAdmTyping = () => {
+      const idx = adminChatMessages.findIndex(m => m.id === typingId);
+      if (idx >= 0) adminChatMessages.splice(idx, 1);
+    };
 
     // 0a. Intégrer une facture fournisseur confidentielle par tchat
     if (/^(facture|integre[r]?\s+une?\s+facture|ajoute[r]?\s+une?\s+facture)\s*:?\s*/i.test(text)) {
@@ -3715,32 +4123,65 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
         ? `**Questions citoyens signalées pour enrichir Néma (${fb.length}) :**\n` + fb.slice(0, 8).map(f => `• [${f.time}] « **${f.query}** » *(réponse affichée : ${f.matched || 'recherche externe'})*`).join('\n')
         : '✅ **0 question non satisfaite enregistrée !** Toutes les réponses Néma ont été jugées satisfaisantes jusqu’ici.';
     }
+    // 11e. Base de données locale hebdomadaire & Mode Secours Hors-Ligne
+    else if (/(base locale|sync hebdo|synchro hebdo|recensement|mode hors ligne|hors ligne|offline)/.test(norm)) {
+      if (/(sync|synchro|mettre a jour|recenser|actualiser)/.test(norm)) {
+        const res = await syncWeeklyOfflineSupportDb(true);
+        const dates = formatOfflineSyncDates();
+        reply.badge = '🗄️ Base Locale · Synchro Hebdo';
+        reply.text = res.ok
+          ? `✅ **Recensement hebdomadaire enregistré !**\n• **Statut :** ${res.sourceLabel}\n• **Base locale :** **${res.total} fiches techniques** prêtes sans connexion\n• **Prochaine synchro auto :** ${dates.nextTxt}`
+          : `📡 **Mode Hors-Ligne actif** — synchronisation reportée au retour réseau. Vos **${offlineSupportDb.entries.length} fiches locales** restent immédiatement utilisables.`;
+        reply.actions = [
+          { label: '🗄️ Ouvrir Diagnostic & Base Locale', fn: "setAdminTab('diag')" },
+          { label: '💾 Exporter Base Locale JSON', fn: 'adminExportOfflineDbJson()' }
+        ];
+      } else if (/(simuler|activer.*hors ligne|tester.*hors ligne)/.test(norm)) {
+        adminOfflineSimMode = true;
+        syncNemaEngineBadge();
+        reply.badge = '📡 Néma Support · Mode Local';
+        reply.text = `📡 **Mode Local Hors-Ligne activé** (${offlineSupportDb.entries.length} fiches locales prêtes).\nPosez-moi n’importe quel problème technique (ex. *« problème cache mobile »*, *« erreur CORS »*, *« stockage local plein »*, *« micro GPS refusé »*) pour tester le dépannage 100 % autonome sans connexion !`;
+        reply.actions = [
+          { label: '🟢 Quitter simulation hors-ligne', fn: 'adminToggleOfflineSimMode()' },
+          { label: '🗄️ Voir les fiches locales', fn: "setAdminTab('diag')" }
+        ];
+      } else {
+        const dates = formatOfflineSyncDates();
+        reply.badge = '🗄️ Base Locale Hors-Ligne';
+        reply.text = `**Base locale de secours Néma Support Pro :**\n• **Fiches techniques disponibles hors connexion :** **${offlineSupportDb.entries.length}**\n• **Dernier recensement hebdo :** ${dates.lastTxt}\n• **Prochaine mise à jour auto :** ${dates.nextTxt}\n• **État réseau actuel :** ${isDeviceOnline() && !adminOfflineSimMode ? '🟢 En ligne' : '🟠 Hors-ligne (Mode Local actif)'}`;
+        reply.actions = [
+          { label: '🔄 Recenser cette semaine', fn: 'adminSyncOfflineDbNow()' },
+          { label: adminOfflineSimMode ? '🟢 Repasser en ligne' : '🧪 Tester Mode Hors-Ligne', fn: 'adminToggleOfflineSimMode()' },
+          { label: '💾 Exporter Base JSON', fn: 'adminExportOfflineDbJson()' }
+        ];
+      }
+    }
     // 12. Aide commandes admin
     else if (/(aide|help|commandes|que peux tu faire|quoi faire)/.test(norm)) {
-      reply.text = `**Commandes directes de Néma Support Pro :**\n• \`Facture : Libellé | Montant | Année | Catégorie\` — Intégrer une facture confidentielle pour calibrer les barèmes\n• \`barèmes\` / \`factures démo\` — Voir les barèmes calibrés ou charger 4 factures d’exemple\n• \`vigilance canicule\` / \`vigilance cevenole\` / \`vigilance normale\` — Piloter le bandeau Canicule & Cévenole\n• \`signalements\` — Suivre les Signalements 15s, l’Entraide Voisins et les Équipages Citoyens\n• \`feedback\` — Voir les questions citoyens à enrichir dans Néma\n• \`diagnostic\` — Audit complet (mobile, onglets, Néma FAB, RGAA, liens, logs)\n• \`autofix\` — Réparation automatique des anomalies détectées\n• \`Annonce : Votre message\` — Publier un bandeau officiel en haut de l’appli\n• \`Supprimer annonce\` — Retirer le bandeau\n• \`Ajouter projet : Titre | Quartier | Coût\` — Publier un nouveau projet\n• \`Valider projet #1\` / \`Supprimer projet #3\` — Modérer les projets\n• \`Budget 2000000\` — Modifier le plafond du budget participatif\n• \`Titre : Nouveau nom\` / \`Couleur : bleu\` — Personnaliser l’en-tête\n• \`Annuler\` — Restaurer le dernier Snapshot\n• \`Déployer\` / \`Exporter\` — Télécharger \`index.html\` anonymisé & guide GitHub Pages`;
+      reply.text = `**Commandes directes de Néma Support Pro :**\n• \`Facture : Libellé | Montant | Année | Catégorie\` — Intégrer une facture confidentielle pour calibrer les barèmes\n• \`barèmes\` / \`factures démo\` — Voir les barèmes calibrés ou charger 4 factures d’exemple\n• \`vigilance canicule\` / \`vigilance cevenole\` / \`vigilance normale\` — Piloter le bandeau Canicule & Cévenole\n• \`signalements\` — Suivre les Signalements 15s, l’Entraide Voisins et les Équipages Citoyens\n• \`base locale\` / \`sync hebdo\` — Consulter ou actualiser la base de secours hors-ligne hebdomadaire\n• \`feedback\` — Voir les questions citoyens à enrichir dans Néma\n• \`diagnostic\` — Audit complet (mobile, onglets, Néma FAB, RGAA, liens, logs)\n• \`autofix\` — Réparation automatique des anomalies détectées\n• \`Annonce : Votre message\` — Publier un bandeau officiel en haut de l’appli\n• \`Supprimer annonce\` — Retirer le bandeau\n• \`Ajouter projet : Titre | Quartier | Coût\` — Publier un nouveau projet\n• \`Valider projet #1\` / \`Supprimer projet #3\` — Modérer les projets\n• \`Budget 2000000\` — Modifier le plafond du budget participatif\n• \`Titre : Nouveau nom\` / \`Couleur : bleu\` — Personnaliser l’en-tête\n• \`Annuler\` — Restaurer le dernier Snapshot\n• \`Déployer\` / \`Exporter\` — Télécharger \`index.html\` anonymisé & guide GitHub Pages`;
     }
-    // 13. Cerveau Générative Agentique (Gemini / Mistral / OpenAI / Proxy) ou réponse guidée
+    // 13. Cerveau IA en ligne ou bascule automatique sur Mode Local & Base de secours hors-ligne
     else {
-      if (isGenerativeAiActive()) {
+      const canCallCloud = isDeviceOnline() && !adminOfflineSimMode && isGenerativeAiActive();
+      if (canCallCloud) {
         const rawLlm = await callGenerativeBrain(text, 'admin');
         if (rawLlm) {
           const parsed = parseAgentDirectives(rawLlm, 'admin');
           const execNote = parsed.executed.length ? `\n\n**⚡ Actions exécutées :**\n${parsed.executed.map(x => `• ${x}`).join('\n')}` : '';
-          reply.text = `🧠 **${getActiveAiLabel()} (Support Pro) :**\n\n${parsed.text}${execNote}`;
+          reply.badge = '🛠️ Néma Support Pro';
+          reply.text = `${parsed.text}${execNote}`;
           reply.actions = parsed.actions;
         }
       }
       if (!reply.text) {
-        reply.text = `En mode local, utilisez une commande directe (\`diagnostic\`, \`autofix\`, \`Facture : ...\`, \`vigilance canicule\`, \`signalements\`, \`Annonce : ...\`).\n\n💡 **Astuce Qualité Gemini / Antigravity :** activez votre clé **Google Gemini gratuite** (30 secondes dans **📦 Studio**) pour dialoguer librement avec Néma & Néma Support Pro !`;
-        reply.actions = [
-          { label: '🧠 Activer Gemini (Gratuit) →', fn: "setAdminTab('studio')" },
-          { label: '🩺 Diagnostic complet', fn: "runAdminQuickCmd('diagnostic')" },
-          { label: '⚡ Suivi Signalements', fn: "runAdminQuickCmd('signalements')" },
-          { label: '📋 Commandes', fn: "runAdminQuickCmd('aide')" }
-        ];
+        const off = buildOfflineSupportReply(text, !isDeviceOnline() || adminOfflineSimMode ? 'network' : 'fallback');
+        reply.badge = off.badge;
+        reply.text = off.text;
+        reply.actions = off.actions;
       }
     }
 
+    removeAdmTyping();
     adminChatMessages.push(reply);
     renderAdminOverlay();
   }
@@ -3752,7 +4193,10 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
     const ov = document.getElementById('adminOverlay');
     if (!ov) return;
     ov.classList.remove('hidden');
-    if (adminUnlocked && !lastDiagnostic) runFullTechnicalDiagnostic();
+    if (adminUnlocked) {
+      if (!lastDiagnostic) runFullTechnicalDiagnostic();
+      maybeAutoSyncWeeklySupportDb();
+    }
     renderAdminOverlay();
   };
 
@@ -3768,6 +4212,7 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
     if (entered === (adminStore.pin || '30000')) {
       adminUnlocked = true;
       runFullTechnicalDiagnostic();
+      maybeAutoSyncWeeklySupportDb();
       renderAdminOverlay();
       showToast('🛠️ Néma Support Pro déverrouillé !');
     } else {
@@ -4147,6 +4592,9 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
     let tabBody = '';
     if (adminActiveTab === 'chat') {
       const msgsHtml = adminChatMessages.map(m => {
+        if (m.typing) {
+          return `<div class="flex justify-start"><div class="bg-white border border-slate-200 text-slate-600 px-3 py-2 rounded-2xl rounded-bl-sm text-xs font-semibold animate-pulse shadow-sm">${escapeHtml(m.badge || '🛠️ Néma Support cherche…')}</div></div>`;
+        }
         const formatted = escapeHtml(m.text)
           .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
           .replace(/\*(.*?)\*/g, '<em>$1</em>')
@@ -4155,10 +4603,12 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
         if (m.role === 'user') {
           return `<div class="flex justify-end"><div class="max-w-[88%] bg-slate-900 text-white px-3 py-2 rounded-2xl rounded-br-sm leading-relaxed">${formatted}</div></div>`;
         }
+        const badgeLabel = m.badge || '🛠️ Néma Support Pro';
+        const isLocalBadge = badgeLabel.includes('Local') || badgeLabel.includes('Base');
         return `
           <div class="flex justify-start">
-            <div class="max-w-[96%] bg-white border border-slate-200 text-slate-900 px-3 py-2.5 rounded-2xl rounded-bl-sm space-y-2 shadow-sm">
-              <div class="text-[10px] font-extrabold uppercase text-emerald-700 border-b border-slate-100 pb-1">🛠️ Néma Support Pro</div>
+            <div class="max-w-[96%] bg-white border ${isLocalBadge ? 'border-amber-300' : 'border-slate-200'} text-slate-900 px-3 py-2.5 rounded-2xl rounded-bl-sm space-y-2 shadow-sm">
+              <div class="text-[10px] font-extrabold uppercase ${isLocalBadge ? 'text-amber-700' : 'text-emerald-700'} border-b border-slate-100 pb-1">${escapeHtml(badgeLabel)}</div>
               <div class="leading-relaxed">${formatted}</div>
               ${m.actions && m.actions.length ? `<div class="flex flex-wrap gap-1.5 pt-0.5">${m.actions.map(a => `<button type="button" onclick="${a.fn}" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 text-[11px] font-bold cursor-pointer">${a.label}</button>`).join('')}</div>` : ''}
             </div>
@@ -4172,12 +4622,13 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
           <button type="button" onclick="runAdminQuickCmd('baremes')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap cursor-pointer">📊 Barèmes</button>
           <button type="button" onclick="runAdminQuickCmd('diagnostic')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap cursor-pointer">🩺 Diagnostic</button>
           <button type="button" onclick="runAdminQuickCmd('autofix')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap cursor-pointer">🔧 Auto-réparer</button>
+          <button type="button" onclick="runAdminQuickCmd('base locale')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-900 border border-amber-300 whitespace-nowrap cursor-pointer">🗄️ Base Locale</button>
           <button type="button" onclick="prefillAdminPrompt('Annonce : ')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200 whitespace-nowrap cursor-pointer">📢 Annonce</button>
           <button type="button" onclick="runAdminQuickCmd('deployer')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-300 whitespace-nowrap cursor-pointer">🚀 Déployer</button>
         </div>
         <div id="adminMessagesBox" class="flex-1 overflow-y-auto p-3 space-y-2.5 text-xs bg-slate-50">${msgsHtml}</div>
         <form onsubmit="sendAdminChatForm(event)" class="p-2.5 bg-white border-t border-slate-200 flex gap-1.5 shrink-0">
-          <input id="adminChatInput" type="text" required placeholder="Ex : Facture : Fontaine | 18400 | 2025, barèmes, diagnostic..." class="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-slate-900" />
+          <input id="adminChatInput" type="text" required placeholder="Ex : problème cache mobile, diagnostic, base locale, Facture : ..." class="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-slate-900" />
           <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shrink-0 cursor-pointer">Envoyer</button>
         </form>
       `;
@@ -4276,6 +4727,9 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
         </div>
       `;
     } else if (adminActiveTab === 'diag') {
+      const offDates = formatOfflineSyncDates();
+      const onlineNow = isDeviceOnline() && !adminOfflineSimMode;
+      const hebdoEntries = (offlineSupportDb.entries || []).filter(e => e.origin === 'hebdo').length;
       tabBody = `
         <div class="flex-1 overflow-y-auto p-3.5 space-y-3 text-xs bg-slate-50">
           <div class="bg-slate-900 text-white rounded-2xl p-4 flex items-center justify-between gap-3">
@@ -4288,6 +4742,47 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
               <button type="button" onclick="runAdminDiagRefresh()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold cursor-pointer">🔄 Rescanner</button>
               <button type="button" onclick="runAdminAutoFixClick()" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold cursor-pointer">🔧 Auto-Fix</button>
             </div>
+          </div>
+
+          <!-- Base Locale de Secours Hors-Ligne (Recensement hebdomadaire automatique) -->
+          <div class="bg-white border-2 ${onlineNow ? 'border-emerald-200' : 'border-amber-400'} rounded-2xl p-3.5 space-y-2.5 shadow-sm">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="font-extrabold text-slate-900">🗄️ Base Locale de Secours Hors-Ligne</div>
+                <div class="text-[10px] text-slate-600">Recensement hebdomadaire auto des pannes &amp; solutions web/mobile</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${onlineNow ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-100 text-amber-900 border border-amber-300'}">${onlineNow ? '🟢 En ligne' : '📡 Mode Local actif'}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2">
+                <div class="text-slate-500 text-[10px]">Fiches hors-ligne</div>
+                <div class="font-extrabold text-slate-900">${offlineSupportDb.entries.length} fiches <span class="font-normal text-slate-500">(${hebdoEntries} veille hebdo)</span></div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2">
+                <div class="text-slate-500 text-[10px]">Prochaine MAJ hebdo</div>
+                <div class="font-extrabold text-slate-900">${escapeHtml(offDates.nextTxt)}</div>
+              </div>
+            </div>
+            <div class="text-[10.5px] text-slate-600">Dernière synchro : <strong>${escapeHtml(offDates.lastTxt)}</strong></div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="adminSyncOfflineDbNow()" class="flex-1 py-1.5 px-2.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold cursor-pointer">${adminOfflineSyncInProgress ? '⏳ Recensement…' : '🔄 Recenser maintenant'}</button>
+              <button type="button" onclick="adminToggleOfflineSimMode()" class="py-1.5 px-2.5 rounded-xl ${adminOfflineSimMode ? 'bg-emerald-600 text-white' : 'bg-amber-50 text-amber-900 border border-amber-300'} text-[11px] font-bold cursor-pointer">${adminOfflineSimMode ? '🟢 Quitter test hors-ligne' : '🧪 Tester hors-ligne'}</button>
+              <button type="button" onclick="adminExportOfflineDbJson()" class="py-1.5 px-2.5 rounded-xl bg-slate-100 text-slate-800 text-[11px] font-bold cursor-pointer" title="Exporter la base locale JSON">💾 JSON</button>
+            </div>
+            <details class="text-[11px] pt-1 border-t border-slate-100">
+              <summary class="font-bold text-slate-700 cursor-pointer">Voir les dernières fiches en base locale (${offlineSupportDb.entries.length})</summary>
+              <div class="mt-2 space-y-1.5 max-h-40 overflow-y-auto">
+                ${offlineSupportDb.entries.slice(0, 8).map(e => `
+                  <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="font-bold text-slate-900 truncate">${escapeHtml(e.title)}</div>
+                      <div class="text-[10px] text-slate-500">${escapeHtml(e.category)} · ${escapeHtml(e.updatedAt || 'Socle')}</div>
+                    </div>
+                    <button type="button" onclick="setAdminTab('chat'); runAdminQuickCmd('${escapeHtml(e.title.slice(0, 38)).replace(/'/g, "\\'")}');" class="px-2 py-1 rounded bg-white border border-slate-300 text-[10px] font-bold shrink-0 cursor-pointer">Ouvrir</button>
+                  </div>
+                `).join('')}
+              </div>
+            </details>
           </div>
 
           <div class="space-y-2">
