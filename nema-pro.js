@@ -1529,6 +1529,45 @@
         { label: '🎓 Portail CROUS / Bourses ↗', fn: "nemaOpenExternal('https://www.messervices.etudiant.gouv.fr/')" },
         { label: '🏛️ Site Université de Nîmes ↗', fn: "nemaOpenExternal('https://www.unimes.fr/')" }
       ]
+    },
+    {
+      id: 'ivg_grossesse_planning',
+      badge: '✓ Santé · Info officielle & confidentielle',
+      priorityBoost: 22,
+      exactPhrases: ['comment avorter', 'interruption volontaire de grossesse', 'planning familial', 'pilule du lendemain', 'je suis enceinte', 'test de grossesse'],
+      keywords: ['ivg', 'avorter', 'avortement', 'enceinte', 'grossesse', 'contraception', 'planning familial', 'pilule lendemain', 'sage femme', 'gynecologue', 'maternite'],
+      title: 'IVG, Grossesse, Contraception & Planning Familial (Anonyme & Gratuit)',
+      answer: 'En France, l’**IVG (avortement)** est un droit légal (jusqu’à 14 semaines de grossesse), **100 % prise en charge et sans avance de frais** par l’Assurance Maladie (y compris de façon **anonyme** pour les mineures).\n\n• **Numéro vert national (anonyme & gratuit)** : **0 800 08 11 11** *(Sexualités · Contraception · IVG)*.\n• **À Nîmes / Gard** : le **Planning Familial du Gard**, votre médecin, une sage-femme ou le **CHU Carémeau** accompagnent sans jugement.\n• **Si poursuite de grossesse** : déclaration et suivi sur **Ameli.fr** et aides familiales sur **CAF.fr**.',
+      sources: [
+        { label: 'ivg.gouv.fr (Ministère de la Santé)', url: 'https://ivg.gouv.fr/' },
+        { label: 'Le Planning Familial', url: 'https://www.planning-familial.org/fr' },
+        { label: 'Ameli — IVG & Maternité', url: 'https://www.ameli.fr/assure/sante/themes/ivg' },
+        { label: 'CAF — Aides famille & naissance', url: 'https://www.caf.fr/' }
+      ],
+      actions: [
+        { label: '🩺 Site officiel ivg.gouv.fr ↗', fn: "nemaOpenExternal('https://ivg.gouv.fr/')" },
+        { label: '🤝 Le Planning Familial ↗', fn: "nemaOpenExternal('https://www.planning-familial.org/fr')" },
+        { label: '💙 Infos prise en charge Ameli ↗', fn: "nemaOpenExternal('https://www.ameli.fr/assure/sante/themes/ivg')" },
+        { label: '👨‍👩‍👧 Aides CAF ↗', fn: "nemaOpenExternal('https://www.caf.fr/')" }
+      ]
+    },
+    {
+      id: 'sante_ecoute_aide',
+      badge: '✓ Écoute & Soutien · Gratuit 24h/24',
+      priorityBoost: 20,
+      exactPhrases: ['idees noires', 'envie de mourir', 'violences conjugales', 'enfant en danger', 'besoin de parler', 'soutien psychologique'],
+      keywords: ['depression', 'deprime', 'anxiete', 'suicide', 'psychologue', 'mon soutien psy', 'violence', 'harcelement', 'addiction', 'alcool', 'drogue', 'solitude'],
+      title: 'Écoute, Soutien psychologique & Numéros d’aide gratuits',
+      answer: 'Vous n’êtes pas seul(e) — des professionnels répondent gratuitement et anonymement :\n• **3114** : prévention suicide et détresse psychologique (**24h/24, 7j/7**).\n• **3919** : Violences Femmes Info (anonyme, 24h/24).\n• **119** : Allô Enfance en Danger (24h/24).\n• **Mon Soutien Psy (Ameli)** : jusqu’à **12 séances par an remboursées** chez un psychologue partenaire.',
+      sources: [
+        { label: '3114.fr (Numéro national)', url: 'https://3114.fr/' },
+        { label: 'Ameli — Mon Soutien Psy', url: 'https://www.ameli.fr/assure/remboursements/rembourse/remboursement-seance-psychologue-mon-soutien-psy' },
+        { label: 'Arrêtons les violences (gouv.fr)', url: 'https://arretonslesviolences.gouv.fr/' }
+      ],
+      actions: [
+        { label: '📞 Infos 3114 (24h/24) ↗', fn: "nemaOpenExternal('https://3114.fr/')" },
+        { label: '💙 Mon Soutien Psy (Ameli) ↗', fn: "nemaOpenExternal('https://www.ameli.fr/assure/remboursements/rembourse/remboursement-seance-psychologue-mon-soutien-psy')" }
+      ]
     }
   ];
 
@@ -1995,13 +2034,19 @@
   }
 
   async function fetchWikipediaFr(userText, norm) {
+    // SÉCURITÉ ANTI-HORS-SUJET : ne JAMAIS lancer Wikipédia sur une question personnelle, médicale, pratique ("j'ai...", "comment faire...")
+    if (/(^|\b)(j ai |je suis |je veux |je voudrais |mon |ma |mes |notre |amie? |copain|copine|enfant|enceinte|avorter|ivg|malade|douleur|symptome|medecin|medicament|comment faire|comment obtenir|comment demander|ou faire|puis je |peut on |ai je droit|a qui parler|m aider)\b/.test(norm)) {
+      return null;
+    }
+
     // Nettoyer la question pour extraire le sujet encyclopédique exact
     const cleaned = String(userText || '')
       .replace(/^(c['’ ]est quoi|qu['’ ]est[- ]ce que|qu['’ ]est[- ]ce qu['’ ]|qui a (construit|b[âa]ti|cr[ée][ée]|invent[ée]|fond[ée]|[ée]crit|peint|d[ée]couvert)|quand a [ée]t[ée] (construit[e]?|cr[ée][ée][e]?|fond[ée][e]?)|qui est|qui [ée]tait|qui a|quelle est la (date|hauteur|population|surface|d[ée]finition|capitale) de|quelle est|quel est|quels sont|quelles sont|comment fonctionne|comment marche|explique[- ]moi|parle[- ]moi de|dis[- ]moi|histoire de|origine de|d[ée]finition de|definition de)\s+/i, '')
       .replace(/^(le |la |les |l['’ ]|un |une |des |du |de la |d['’ ])/i, '')
       .replace(/[?!.]+$/g, '')
       .trim();
-    if (cleaned.length < 3) return null;
+    const cleanedTokens = tokenizeMeaningful(normalizeFr(cleaned)).filter(t => t.length >= 4);
+    if (cleaned.length < 3 || cleanedTokens.length === 0 || cleanedTokens.length > 5) return null;
 
     const nimesBias = /(maison carr|arenes|tour magne|jardins? de la fontaine|castellum|porte d auguste|pont du gard|crocodil|cevenol|garrigue|nimes)/.test(norm);
     const searchQuery = nimesBias && !/n[îi]mes/i.test(cleaned) ? `${cleaned} Nîmes` : cleaned;
@@ -2016,6 +2061,11 @@
       || (nimesBias && hits.find(h => /n[îi]mes|gard/i.test((h.title || '') + ' ' + (h.snippet || ''))))
       || hits[0];
     if (!top || !top.title) return null;
+
+    // CONTRÔLE DE PERTINENCE STRICT : au moins 1 mot-clé significatif de la question doit figurer dans le TITRE de l'article
+    const titleTokens = tokenizeMeaningful(normalizeFr(top.title));
+    const titleMatches = cleanedTokens.filter(qt => titleTokens.some(tt => fuzzyTokenMatch(qt, tt) >= 0.80));
+    if (titleMatches.length === 0) return null;
 
     const sumUrl = `https://fr.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(top.title.replace(/ /g, '_'))}`;
     const summary = await fetchJsonWithTimeout(sumUrl, 4200);
@@ -2056,8 +2106,8 @@
     const addr = await fetchNimesAddress(userText, norm);
     if (addr) return addr;
 
-    // 4. Recherche encyclopédique en direct (Wikipédia FR) pour toute question générale, culturelle, historique, technique ou citoyenne
-    if (meaningfulTokens.length >= 1) {
+    // 4. Recherche encyclopédique en direct (Wikipédia FR) UNIQUEMENT pour les questions factuelles/culturelles courtes (sécurisée par contrôle strict du titre)
+    if (meaningfulTokens.length >= 1 && meaningfulTokens.length <= 5) {
       const wiki = await fetchWikipediaFr(userText, norm);
       if (wiki) return wiki;
     }
@@ -2072,54 +2122,59 @@
     const encAgglo = encodeURIComponent(`site:nimes-metropole.fr ${qClean}`);
     const encServPub = encodeURIComponent(`site:service-public.fr ${qClean}`);
     const encLegi = encodeURIComponent(`site:legifrance.gouv.fr ${qClean}`);
-    const encWiki = encodeURIComponent(qClean);
-    const encWeb = encodeURIComponent(`${qClean} source officielle France`);
+    const encAmeli = encodeURIComponent(`site:ameli.fr ${qClean}`);
+    const encSante = encodeURIComponent(`site:sante.fr ${qClean}`);
+    const encWeb = encodeURIComponent(`${qClean} site officiel france`);
 
+    const isHealthTopic = /(sante|medecin|hopital|clinique|dentiste|pharmacie|mal |maladie|douleur|symptome|vaccin|enceinte|grossesse|ivg|avort|contracept|ordonnance|ameli|mutuelle|secu|soins|psy|depress)/.test(normQuery);
     const isAggloTopic = /(tango|bus|eau|dechet|decheterie|compost|inondation|alabri|cadereau|nemausa|paloma|agglo|metropole|commune)/.test(normQuery);
-    const isLegalTopic = /(loi|code |article |recours|amende|tribunal|avocat|justice|contrat|droit|bail|loyer)/.test(normQuery);
-    const isStateTopic = /(impot|caf|apl|rsa|passeport|cni|sejour|carte grise|permis|ameli|cpam|retraite|logement|allocation|bourse|urssaf)/.test(normQuery);
+    const isLegalTopic = /(loi|code |article |recours|amende|tribunal|avocat|justice|contrat|droit|bail|loyer|caution|adopter|adoption|succession|heritage|mariage|divorce|garde enfant|pension)/.test(normQuery);
+    const isStateTopic = /(impot|caf|apl|rsa|passeport|cni|sejour|carte grise|permis|ameli|cpam|retraite|logement|allocation|bourse|urssaf|demarche|papier|attestation|aide|subvention)/.test(normQuery);
+    const isLocalNimesTopic = /(nimes|nimois|gard|ecusson|pissevin|costieres|garrigue|vauban|arenes|mairie|quartier|stationnement|marche)/.test(normQuery);
 
     const actions = [];
     const sources = [];
 
-    partialScored.filter(x => x.score >= 8).slice(0, 1).forEach(x => {
-      const safeTitle = x.entry.title.replace(/'/g, "\\'");
-      actions.push({ label: `🎯 ${x.entry.title.slice(0, 32)}${x.entry.title.length > 32 ? '…' : ''}`, fn: `handleAiQuery('${safeTitle}')` });
-    });
-
-    if (liveResults.length) {
+    if (liveResults.length && liveResults[0].score >= 10) {
       actions.push(...(liveResults[0].actions || []).slice(0, 1));
     }
 
+    if (isHealthTopic) {
+      actions.push({ label: '💙 Chercher sur Ameli.fr ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encAmeli}')` });
+      actions.push({ label: '🩺 Chercher sur Santé.fr ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encSante}')` });
+      sources.push({ label: 'Ameli.fr (Assurance Maladie)', url: `https://www.google.com/search?q=${encAmeli}` });
+      sources.push({ label: 'Santé.fr (Service Public)', url: `https://www.google.com/search?q=${encSante}` });
+    }
     if (isLegalTopic) {
       actions.push({ label: '⚖️ Chercher sur Légifrance ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encLegi}')` });
       sources.push({ label: 'Légifrance.gouv.fr', url: `https://www.google.com/search?q=${encLegi}` });
     }
-    if (isStateTopic || isLegalTopic) {
-      actions.push({ label: '🇫🇷 Chercher sur Service-Public ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encServPub}')` });
+    if (isStateTopic || isLegalTopic || !isLocalNimesTopic) {
+      actions.push({ label: '🇫🇷 Chercher sur Service-Public.fr ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encServPub}')` });
       sources.push({ label: 'Service-Public.fr', url: `https://www.google.com/search?q=${encServPub}` });
     }
     if (isAggloTopic) {
       actions.push({ label: '🚌 Chercher sur Nîmes Métropole ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encAgglo}')` });
       sources.push({ label: 'Nîmes Métropole', url: `https://www.google.com/search?q=${encAgglo}` });
-    } else {
+    } else if (isLocalNimesTopic) {
       actions.push({ label: '🏛️ Chercher sur nimes.fr ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encNimes}')` });
       sources.push({ label: 'Ville de Nîmes', url: `https://www.google.com/search?q=${encNimes}` });
     }
-    actions.push({ label: '📚 Chercher sur Wikipédia ↗', fn: `nemaOpenExternal('https://fr.wikipedia.org/w/index.php?search=${encWiki}')` });
-    actions.push({ label: '🔎 Recherche web fiable ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encWeb}')` });
+    actions.push({ label: '🔎 Recherche officielle ciblée ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encWeb}')` });
 
-    const domainHint = isLegalTopic
-      ? 'Pour une réponse juridique exacte et à jour sur ce sujet, appuyez-vous sur **Service-Public.fr** et **Légifrance**.'
-      : isStateTopic
-        ? 'Cette démarche dépend des services officiels de l’État (**Service-Public.fr**).'
-        : isAggloTopic
-          ? 'Ce sujet relève directement de **Nîmes Métropole**.'
-          : 'Pour vous orienter vers une **source fiable et à jour** sur cette question précise, j’ai préparé des accès directs pré-remplis :';
+    const domainHint = isHealthTopic
+      ? 'Pour une information médicale fiable et officielle, je vous redirige directement vers **Ameli.fr** et **Santé.fr** (en cas d’urgence : **15**).'
+      : isLegalTopic
+        ? 'Pour une réponse juridique exacte et à jour, appuyez-vous sur **Service-Public.fr** et **Légifrance**.'
+        : isStateTopic
+          ? 'Cette démarche dépend des services officiels de l’État (**Service-Public.fr**).'
+          : isAggloTopic
+            ? 'Ce sujet relève directement de **Nîmes Métropole**.'
+            : 'Je n’ai pas encore de réponse pré-rédigée sur ce sujet précis en mode hors-IA générative — voici les **sources officielles pré-remplies** les plus fiables :';
 
     return {
-      badge: '🌐 Sources fiables ciblées',
-      text: `${domainHint}\n\nCliquez en **1 clic** ci-dessous pour ouvrir la réponse officielle concernant **« ${qClean.slice(0, 65)} »** :`,
+      badge: '🌐 Redirection sources officielles',
+      text: `${domainHint}\n\nTouchez un bouton ci-dessous pour ouvrir directement la réponse officielle sur **« ${qClean.slice(0, 65)} »** :`,
       actions: actions.slice(0, 4),
       sources
     };
@@ -2377,19 +2432,37 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
           role: m.role === 'user' ? 'user' : 'model',
           parts: [{ text: m.content }]
         }));
-        const res = await fetch(url, {
+        const basePayload = {
+          system_instruction: { parts: [{ text: sysPrompt }] },
+          contents,
+          generationConfig: { temperature: 0.45, maxOutputTokens: 850 }
+        };
+        // Activer Google Search natif de Gemini pour les questions citoyennes (réponses vérifiées en temps réel sur tout le web)
+        let res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            system_instruction: { parts: [{ text: sysPrompt }] },
-            contents,
-            generationConfig: { temperature: 0.45, maxOutputTokens: 750 }
-          })
+          body: JSON.stringify(mode === 'citizen' ? { ...basePayload, tools: [{ google_search: {} }] } : basePayload)
         });
+        if (!res.ok && mode === 'citizen') {
+          res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(basePayload)
+          });
+        }
         if (!res.ok) return null;
         const data = await res.json();
-        const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
-        const txt = Array.isArray(parts) ? parts.map(p => p.text || '').join('') : '';
+        const cand = data && data.candidates && data.candidates[0];
+        const parts = cand && cand.content && cand.content.parts;
+        let txt = Array.isArray(parts) ? parts.map(p => p.text || '').join('') : '';
+        // Extraire automatiquement les sources officielles vérifiées par Google Search Grounding
+        const chunks = cand && cand.groundingMetadata && cand.groundingMetadata.groundingChunks;
+        if (Array.isArray(chunks) && chunks.length && txt && !txt.includes('[[ACTION:external|')) {
+          chunks.filter(c => c && c.web && /^https?:\/\//i.test(c.web.uri || '')).slice(0, 2).forEach(c => {
+            const label = String(c.web.title || 'Source officielle').replace(/[\[\]|]/g, '').slice(0, 34);
+            txt += `\n[[ACTION:external|${c.web.uri}|🌐 ${label} ↗]]`;
+          });
+        }
         return txt ? txt.trim() : null;
       }
 
@@ -3812,16 +3885,26 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
   async fetch(request, env) {
     const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
-    const { model = "gemini-2.5-flash", systemPrompt = "", messages = [] } = await request.json();
+    const { mode = "citizen", model = "gemini-2.5-flash", systemPrompt = "", messages = [] } = await request.json();
     const url = \`https://generativelanguage.googleapis.com/v1beta/models/\${encodeURIComponent(model)}:generateContent?key=\${env.GEMINI_API_KEY}\`;
     const contents = messages.map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] }));
-    const r = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ system_instruction: { parts: [{ text: systemPrompt }] }, contents, generationConfig: { temperature: 0.45, maxOutputTokens: 750 } })
-    });
+    const payload = { system_instruction: { parts: [{ text: systemPrompt }] }, contents, generationConfig: { temperature: 0.45, maxOutputTokens: 850 } };
+    if (mode === "citizen") payload.tools = [{ google_search: {} }];
+    let r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    if (!r.ok && payload.tools) {
+      delete payload.tools;
+      r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    }
     const d = await r.json();
-    const reply = d?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
+    const cand = d?.candidates?.[0];
+    let reply = cand?.content?.parts?.map(p => p.text || "").join("") || "";
+    const chunks = cand?.groundingMetadata?.groundingChunks || [];
+    if (chunks.length && reply && !reply.includes("[[ACTION:external|")) {
+      chunks.filter(c => c?.web?.uri).slice(0, 2).forEach(c => {
+        const lbl = String(c.web.title || "Source officielle").replace(/[\\[\\]|]/g, "").slice(0, 34);
+        reply += \`\\n[[ACTION:external|\${c.web.uri}|🌐 \${lbl} ↗]]\`;
+      });
+    }
     return new Response(JSON.stringify({ reply }), { headers: { ...cors, "Content-Type": "application/json" } });
   }
 };`;
