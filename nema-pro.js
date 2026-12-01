@@ -1351,7 +1351,183 @@
       ],
       actions: [
         { label: '🚌 Voir Tango dans Ma Ville →', fn: "nemaDeepNavigate({ tab: 'maville', subTab: 'agglo', search: 'Tango' })" },
-        { label: '🌐 Horaires & Tarifs Tango ↗', fn: "nemaOpenExternal('https://www.tangobus.fr/')" }
+        { label: '🌐 Horaires & Tarifs Tango ↗', fn: "nemaOpenExternal('https://www.tangobus.fr/')" },
+        { label: '🚆 Horaires Trains SNCF / liO ↗', fn: "nemaOpenExternal('https://www.sncf-connect.com/')" }
+      ]
+    },
+    {
+      id: 'carte_grise_permis',
+      badge: '✓ Service Public · ANTS',
+      exactPhrases: ['carte grise', 'permis de conduire', 'certificat immatriculation', 'points permis', 'vendre voiture'],
+      keywords: ['carte grise', 'immatriculation', 'permis conduire', 'permis', 'points permis', 'voiture', 'vehicule', 'ants'],
+      title: 'Carte grise & Permis de conduire (ANTS officiel)',
+      answer: 'Toutes les démarches **carte grise** (achat, vente, changement d’adresse) et **permis de conduire** (perte, renouvellement, solde de points) se font **uniquement en ligne sur le site officiel de l’État (ANTS)** — évitez les sites privés payants.',
+      sources: [
+        { label: 'ANTS — Carte grise', url: 'https://immatriculation.ants.gouv.fr/' },
+        { label: 'ANTS — Permis de conduire', url: 'https://permisdeconduire.ants.gouv.fr/' }
+      ],
+      actions: [
+        { label: '🚗 Carte grise officielle (ANTS) ↗', fn: "nemaOpenExternal('https://immatriculation.ants.gouv.fr/')" },
+        { label: '🪪 Permis de conduire (ANTS) ↗', fn: "nemaOpenExternal('https://permisdeconduire.ants.gouv.fr/')" }
+      ]
+    },
+    {
+      id: 'renovation_energie',
+      badge: '✓ Service Public · France Rénov’',
+      exactPhrases: ['renovation energetique', 'maprimerenov', 'aide isolation', 'pompe a chaleur', 'cheque energie'],
+      keywords: ['renovation', 'isolation', 'maprimerenov', 'france renov', 'chauffage', 'pompe chaleur', 'dpe', 'energie', 'cheque energie', 'panneaux solaires'],
+      title: 'Aides rénovation énergétique, isolation & Chèque énergie',
+      answer: 'Pour isoler votre logement, changer de chauffage ou vérifier vos aides (**MaPrimeRénov’**, CEE, aides locales), contactez gratuitement un conseiller public **France Rénov’** (aucun démarchage commercial).',
+      sources: [
+        { label: 'France Rénov’ (Officiel)', url: 'https://france-renov.gouv.fr/' },
+        { label: 'Chèque énergie', url: 'https://chequeenergie.gouv.fr/' }
+      ],
+      actions: [
+        { label: '🏡 Simuler mes aides France Rénov’ ↗', fn: "nemaOpenExternal('https://france-renov.gouv.fr/')" },
+        { label: '⚡ Vérifier mon Chèque énergie ↗', fn: "nemaOpenExternal('https://chequeenergie.gouv.fr/')" }
+      ]
+    },
+    {
+      id: 'conso_arnaque',
+      badge: '✓ État · SignalConso & 17Cyber',
+      priorityBoost: 18,
+      exactPhrases: ['signaler une arnaque', 'arnaque en ligne', 'signaler arnaque', 'litige commercant', 'probleme livraison', 'fraude internet', 'escroquerie en ligne', '17cyber', 'signalconso'],
+      keywords: ['arnaque', 'arnaques', 'litige', 'commercant', 'remboursement', 'livraison', 'signalconso', '17cyber', 'cyber', 'phishing', 'hameconnage', 'dgccrf', 'fraude', 'escroquerie', 'consommateur', 'demarchage'],
+      title: 'Litige commerçant, arnaque ou problème conso (SignalConso / 17Cyber)',
+      answer: 'En cas de problème avec une entreprise (achat, travaux, démarchage, livraison), signalez-le gratuitement sur **SignalConso** (Répression des Fraudes) ou sur **17Cyber** (assistance officielle Police/Gendarmerie pour les arnaques en ligne).',
+      sources: [
+        { label: 'SignalConso (DGCCRF)', url: 'https://signal.conso.gouv.fr/' },
+        { label: '17Cyber — Arnaques en ligne', url: 'https://17cyber.gouv.fr/' }
+      ],
+      actions: [
+        { label: '🛡️ Signaler sur SignalConso ↗', fn: "nemaOpenExternal('https://signal.conso.gouv.fr/')" },
+        { label: '💻 Assistance 17Cyber ↗', fn: "nemaOpenExternal('https://17cyber.gouv.fr/')" }
+      ]
+    },
+    {
+      id: 'droit_travail',
+      badge: '✓ État · Droit du travail',
+      exactPhrases: ['droit du travail', 'rupture conventionnelle', 'conseil prud hommes', 'arret maladie salaire'],
+      keywords: ['travail', 'salaire', 'licenciement', 'demission', 'rupture conventionnelle', 'prud hommes', 'conges payes', 'contrat travail', 'employeur', 'chomage'],
+      title: 'Droit du travail, contrat, salaire & prud’hommes',
+      answer: 'Le **Code du travail numérique** (Ministère du Travail) répond gratuitement à vos questions selon votre convention collective (préavis, indemnités, congés, licenciement) avec des simulateurs officiels.',
+      sources: [
+        { label: 'Code du travail numérique', url: 'https://code.travail.gouv.fr/' },
+        { label: 'France Travail', url: 'https://www.francetravail.fr/' }
+      ],
+      actions: [
+        { label: '💼 Ouvrir Code du travail numérique ↗', fn: "nemaOpenExternal('https://code.travail.gouv.fr/')" },
+        { label: '🔎 Ouvrir France Travail ↗', fn: "nemaOpenExternal('https://www.francetravail.fr/')" }
+      ]
+    },
+    {
+      id: 'justice_plainte',
+      badge: '✓ Ministère de la Justice',
+      exactPhrases: ['porter plainte', 'aide juridictionnelle', 'avocat gratuit', 'pre plainte'],
+      keywords: ['plainte', 'justice', 'avocat', 'tribunal', 'juridictionnelle', 'vol', 'agression', 'huissier', 'notaire', 'divorce', 'pension alimentaire'],
+      title: 'Porter plainte, Justice & Aide juridictionnelle',
+      answer: '• **Vol ou dégradation sans auteur connu** : gagnez du temps avec la **Pré-plainte en ligne** officielle avant votre rendez-vous au commissariat de Nîmes.\n• **Conseil juridique gratuit & aide juridictionnelle** : consultez **Justice.fr** (Maisons de la Justice et du Droit).',
+      sources: [
+        { label: 'Justice.fr (Officiel)', url: 'https://www.justice.fr/' },
+        { label: 'Pré-plainte en ligne', url: 'https://www.pre-plainte-en-ligne.gouv.fr/' }
+      ],
+      actions: [
+        { label: '⚖️ Portail Justice.fr ↗', fn: "nemaOpenExternal('https://www.justice.fr/')" },
+        { label: '📝 Faire une Pré-plainte en ligne ↗', fn: "nemaOpenExternal('https://www.pre-plainte-en-ligne.gouv.fr/')" }
+      ]
+    },
+    {
+      id: 'logement_locataire',
+      badge: '✓ Conseil Logement · ADIL',
+      exactPhrases: ['depot de garantie', 'caution loyer', 'logement insalubre', 'expulsion locataire', 'preavis appartement'],
+      keywords: ['locataire', 'proprietaire', 'loyer', 'caution', 'bail', 'preavis', 'insalubre', 'expulsion', 'adil', 'anil', 'copropriete', 'syndic'],
+      title: 'Logement, Loyer, Caution & Droits Locataire / Propriétaire',
+      answer: 'Pour tout litige de bail, caution non rendue, hausse de loyer ou logement dégradé, l’**ADIL du Gard** (réseau officiel ANIL) offre des **conseils juridiques gratuits et neutres**.',
+      sources: [
+        { label: 'ANIL — Droits logement', url: 'https://www.anil.org/' },
+        { label: 'Service-Public — Logement', url: 'https://www.service-public.fr/particuliers/vosdroits/N350' }
+      ],
+      actions: [
+        { label: '🏠 Conseils gratuits ANIL / ADIL ↗', fn: "nemaOpenExternal('https://www.anil.org/')" },
+        { label: '🇫🇷 Fiches Logement Service-Public ↗', fn: "nemaOpenExternal('https://www.service-public.fr/particuliers/vosdroits/N350')" }
+      ]
+    },
+    {
+      id: 'retraite_info',
+      badge: '✓ Service Public · Retraite',
+      exactPhrases: ['calculer ma retraite', 'age de depart', 'trimestres retraite', 'pension retraite'],
+      keywords: ['retraite', 'trimestres', 'pension', 'carsat', 'agirc', 'arrco', 'minimum vieillesse', 'aspa'],
+      title: 'Retraite : trimestres, estimation & demande unique',
+      answer: 'Le portail officiel **Info-Retraite** regroupe **tous vos régimes** en 1 seul compte (CARSAT, Agirc-Arrco, fonction publique) pour vérifier vos trimestres, simuler votre montant et demander votre retraite en une fois.',
+      sources: [
+        { label: 'Info-Retraite.fr (Officiel)', url: 'https://www.info-retraite.fr/' }
+      ],
+      actions: [
+        { label: '🧾 Ouvrir Info-Retraite.fr ↗', fn: "nemaOpenExternal('https://www.info-retraite.fr/')" }
+      ]
+    },
+    {
+      id: 'voisinage_bruit',
+      badge: '✓ Médiation & Recours',
+      exactPhrases: ['tapage nocturne', 'bruit voisin', 'conflit voisinage', 'conciliateur de justice'],
+      keywords: ['tapage', 'bruit', 'nuisance sonore', 'voisinage', 'conflit', 'mediation', 'conciliateur', 'haie', 'cloture', 'mitoyennete'],
+      title: 'Bruit, tapage ou conflit de voisinage : les solutions',
+      answer: '• **Tapage en cours (nuit ou jour intense)** : appelez le **17** ou la Police Municipale.\n• **Conflit durable** (haie, bruit répété, limite de terrain) : saisissez gratuitement un **Conciliateur de Justice** (permanences à Nîmes) avant toute procédure judiciaire.',
+      sources: [
+        { label: 'Conciliateurs de Justice', url: 'https://www.conciliateurs.fr/' },
+        { label: 'Service-Public — Bruit & voisinage', url: 'https://www.service-public.fr/particuliers/vosdroits/F612' }
+      ],
+      actions: [
+        { label: '🤝 Trouver un Conciliateur gratuit ↗', fn: "nemaOpenExternal('https://www.conciliateurs.fr/')" },
+        { label: '🇫🇷 Règles bruit Service-Public ↗', fn: "nemaOpenExternal('https://www.service-public.fr/particuliers/vosdroits/F612')" }
+      ]
+    },
+    {
+      id: 'animaux_spa',
+      badge: '✓ Animaux · I-CAD & SPA',
+      exactPhrases: ['chien perdu', 'chat perdu', 'animal blesse', 'spa nimes'],
+      keywords: ['chien', 'chat', 'animal', 'animaux', 'perdu', 'trouve', 'spa', 'fourriere', 'puce', 'icad', 'maltraitance'],
+      title: 'Animal perdu, trouvé ou en détresse à Nîmes',
+      answer: '• **Animal perdu / trouvé** : déclarez-le immédiatement sur **I-CAD** (fichier national officiel) et faites lire sa puce gratuitement chez n’importe quel vétérinaire.\n• **Adoption / refuge local** : contactez la **SPA de Nîmes / Gard**.',
+      sources: [
+        { label: 'I-CAD — Fichier national', url: 'https://www.i-cad.fr/' },
+        { label: 'La SPA — Refuges', url: 'https://www.la-spa.fr/' }
+      ],
+      actions: [
+        { label: '🐾 Déclarer sur I-CAD ↗', fn: "nemaOpenExternal('https://www.i-cad.fr/')" },
+        { label: '🐶 Site officiel de la SPA ↗', fn: "nemaOpenExternal('https://www.la-spa.fr/')" }
+      ]
+    },
+    {
+      id: 'entreprise_urssaf',
+      badge: '✓ État · Entreprises',
+      exactPhrases: ['creer entreprise', 'auto entrepreneur', 'micro entreprise', 'guichet unique inpi'],
+      keywords: ['entreprise', 'auto entrepreneur', 'micro entreprise', 'urssaf', 'siret', 'inpi', 'kbis', 'commercant', 'artisan', 'freelance'],
+      title: 'Créer son entreprise / Micro-entreprise (URSSAF & INPI)',
+      answer: 'La création d’entreprise ou de micro-entreprise est **gratuite** sur les portails officiels de l’État : **Autoentrepreneur.urssaf.fr** et le **Guichet Unique INPI** (évitez les intermédiaires payants).',
+      sources: [
+        { label: 'Autoentrepreneur URSSAF', url: 'https://www.autoentrepreneur.urssaf.fr/' },
+        { label: 'Guichet Unique INPI', url: 'https://procedures.inpi.fr/' }
+      ],
+      actions: [
+        { label: '🚀 Portail Auto-Entrepreneur URSSAF ↗', fn: "nemaOpenExternal('https://www.autoentrepreneur.urssaf.fr/')" },
+        { label: '🏢 Guichet Unique INPI ↗', fn: "nemaOpenExternal('https://procedures.inpi.fr/')" }
+      ]
+    },
+    {
+      id: 'etudiants_crous',
+      badge: '✓ Étudiants · CROUS',
+      exactPhrases: ['bourse etudiante', 'logement crous', 'universite nimes', 'parcoursup'],
+      keywords: ['etudiant', 'etudiants', 'bourse', 'crous', 'universite', 'unimes', 'vauban', 'parcoursup', 'dse', 'logement etudiant'],
+      title: 'Étudiants à Nîmes (Unîmes), Bourses & Logement CROUS',
+      answer: '• **Bourses sur critères sociaux & logements CROUS** : demande unique sur **MesServices.etudiant.gouv.fr**.\n• **Université de Nîmes (sites Vauban, Hoche, Carmes)** : inscriptions et vie étudiante sur **unimes.fr**.',
+      sources: [
+        { label: 'MesServices Étudiant (CROUS)', url: 'https://www.messervices.etudiant.gouv.fr/' },
+        { label: 'Université de Nîmes', url: 'https://www.unimes.fr/' }
+      ],
+      actions: [
+        { label: '🎓 Portail CROUS / Bourses ↗', fn: "nemaOpenExternal('https://www.messervices.etudiant.gouv.fr/')" },
+        { label: '🏛️ Site Université de Nîmes ↗', fn: "nemaOpenExternal('https://www.unimes.fr/')" }
       ]
     }
   ];
@@ -1645,52 +1821,305 @@
     return null;
   }
 
-  // Constructeur de solutions externes vérifiées (quand la question sort de l'appli locale)
+  // ===========================================================================
+  // 1a. MOTEUR DE SOURCES EXTERNES FIABLES EN DIRECT (SANS CLÉ API · TEMPS RÉEL)
+  //     1. Météo Nîmes en direct (Open-Meteo + Météo-France Gard)
+  //     2. Annuaire officiel de l'État à Nîmes (api-lannuaire.service-public.fr)
+  //     3. Géocodage officiel adresses Nîmes (api-adresse.data.gouv.fr)
+  //     4. Encyclopédie Wikipédia FR en direct (fr.wikipedia.org)
+  // ===========================================================================
+  async function fetchJsonWithTimeout(url, timeoutMs) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs || 4500) : null;
+    try {
+      const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+      if (timer) clearTimeout(timer);
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (e) {
+      if (timer) clearTimeout(timer);
+      return null;
+    }
+  }
+
+  function safeJsonParse(raw, fallback) {
+    if (typeof raw !== 'string') return raw || fallback;
+    try { return JSON.parse(raw); } catch (e) { return fallback; }
+  }
+
+  function decodeWmoWeather(code) {
+    const c = Number(code);
+    if (c === 0) return '☀️ Ciel dégagé';
+    if (c <= 3) return '⛅ Partiellement nuageux';
+    if (c <= 48) return '🌫️ Brouillard';
+    if (c <= 57) return '🌦️ Bruine';
+    if (c <= 67) return '🌧️ Pluie';
+    if (c <= 77) return '❄️ Neige';
+    if (c <= 82) return '🌧️ Averses';
+    if (c >= 95) return '⛈️ Orage';
+    return '🌤️ Temps variable';
+  }
+
+  async function fetchLiveNimesWeather() {
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=43.8367&longitude=4.3601&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FParis&forecast_days=2';
+    const d = await fetchJsonWithTimeout(url, 4200);
+    if (!d || !d.current) return null;
+    const curTemp = Math.round(d.current.temperature_2m);
+    const curCond = decodeWmoWeather(d.current.weather_code);
+    const wind = Math.round(d.current.wind_speed_10m || 0);
+    let tomorrowTxt = '';
+    if (d.daily && d.daily.temperature_2m_max && d.daily.temperature_2m_max.length >= 2) {
+      const tMin = Math.round(d.daily.temperature_2m_min[1]);
+      const tMax = Math.round(d.daily.temperature_2m_max[1]);
+      const tRain = d.daily.precipitation_probability_max ? d.daily.precipitation_probability_max[1] : 0;
+      const tCond = decodeWmoWeather(d.daily.weather_code[1]);
+      tomorrowTxt = `\n• **Demain :** ${tCond} (${tMin} °C → ${tMax} °C · risque pluie ${tRain} %)`;
+    }
+    return {
+      badge: '🌤️ Météo Nîmes en direct',
+      title: 'Météo actuelle à Nîmes',
+      text: `Voici la météo en direct à **Nîmes** :\n• **Maintenant :** ${curCond} · **${curTemp} °C** (vent ${wind} km/h)${tomorrowTxt}\n\nPour les alertes officielles (canicule ou épisode cévenol), consultez **Météo-France Gard** ci-dessous.`,
+      sources: [
+        { label: 'Météo-France Gard (Officiel)', url: 'https://vigilance.meteofrance.fr/fr/gard' },
+        { label: 'Open-Meteo (Données temps réel)', url: 'https://open-meteo.com/' }
+      ],
+      actions: [
+        { label: '🌡️ Vigilance Météo-France Gard ↗', fn: "nemaOpenExternal('https://vigilance.meteofrance.fr/fr/gard')" },
+        { label: '🌿 Ouvrir Canicule & Îlots frais →', fn: "nemaDeepNavigate({ tab: 'feed', openCanicule: true })" }
+      ]
+    };
+  }
+
+  async function fetchServicePublicNimes(userText, norm) {
+    const adminKeywords = [
+      { test: /\b(prefecture|sous prefecture)\b/, term: 'préfecture' },
+      { test: /\b(caf|allocations familiales)\b/, term: 'caf' },
+      { test: /\b(cpam|assurance maladie|secu|securite sociale)\b/, term: 'cpam' },
+      { test: /\b(impots|tresor public|finances publiques|sip|dgfip)\b/, term: 'finances publiques' },
+      { test: /\b(france travail|pole emploi)\b/, term: 'france travail' },
+      { test: /\b(commissariat|police nationale)\b/, term: 'commissariat' },
+      { test: /\b(gendarmerie)\b/, term: 'gendarmerie' },
+      { test: /\b(tribunal|palais de justice|cour d appel)\b/, term: 'tribunal' },
+      { test: /\b(ccas)\b/, term: 'ccas' },
+      { test: /\b(mdph|handicap)\b/, term: 'mdph' },
+      { test: /\b(mission locale)\b/, term: 'mission locale' },
+      { test: /\b(hotel de ville|mairie de nimes|mairie annexe|mairie)\b/, term: 'mairie' },
+      { test: /\b(crous)\b/, term: 'crous' },
+      { test: /\b(urssaf)\b/, term: 'urssaf' },
+      { test: /\b(pmi|protection maternelle)\b/, term: 'pmi' },
+      { test: /\b(maison france services|france services)\b/, term: 'france services' }
+    ];
+
+    const hit = adminKeywords.find(k => k.test.test(norm));
+    if (!hit) return null;
+
+    const where = encodeURIComponent(`search(nom,"${hit.term}") AND code_insee_commune="30189"`);
+    let data = await fetchJsonWithTimeout(`https://api-lannuaire.service-public.fr/api/explore/v2.1/catalog/datasets/api-lannuaire-administration/records?where=${where}&limit=2`, 4500);
+    if (!data || !data.results || !data.results.length) {
+      const whereDept = encodeURIComponent(`search(nom,"${hit.term}") AND startswith(code_insee_commune,"30")`);
+      data = await fetchJsonWithTimeout(`https://api-lannuaire.service-public.fr/api/explore/v2.1/catalog/datasets/api-lannuaire-administration/records?where=${whereDept}&limit=2`, 4500);
+    }
+    if (!data || !data.results || !data.results.length) return null;
+
+    const r = data.results[0];
+    const adrs = safeJsonParse(r.adresse, []);
+    const tels = safeJsonParse(r.telephone, []);
+    const sites = safeJsonParse(r.site_internet, []);
+    const hours = safeJsonParse(r.plage_ouverture, []);
+
+    const adrObj = Array.isArray(adrs) && adrs[0] ? adrs[0] : null;
+    const adrStr = adrObj ? `${adrObj.numero_voie || ''} ${adrObj.code_postal || ''} ${adrObj.nom_commune || ''}`.trim() : '';
+    const telStr = Array.isArray(tels) && tels[0] && tels[0].valeur ? tels[0].valeur : '';
+    const siteUrl = Array.isArray(sites) && sites[0] && sites[0].valeur ? sites[0].valeur : '';
+    const spUrl = r.url_service_public || 'https://lannuaire.service-public.fr/';
+
+    let horaireStr = '';
+    if (Array.isArray(hours) && hours[0]) {
+      const h = hours[0];
+      const d1 = h.valeur_heure_debut_1 ? h.valeur_heure_debut_1.slice(0, 5) : '';
+      const f1 = h.valeur_heure_fin_1 ? h.valeur_heure_fin_1.slice(0, 5) : '';
+      const d2 = h.valeur_heure_debut_2 ? h.valeur_heure_debut_2.slice(0, 5) : '';
+      const f2 = h.valeur_heure_fin_2 ? h.valeur_heure_fin_2.slice(0, 5) : '';
+      horaireStr = `${h.nom_jour_debut || ''}${h.nom_jour_fin && h.nom_jour_fin !== h.nom_jour_debut ? '–' + h.nom_jour_fin : ''} : ${d1}–${f1}${d2 && f2 ? ` et ${d2}–${f2}` : ''}`.trim();
+    }
+
+    const lines = [];
+    if (adrStr) lines.push(`• **Adresse :** ${adrStr}`);
+    if (telStr) lines.push(`• **Téléphone :** ${telStr}`);
+    if (horaireStr) lines.push(`• **Horaires :** ${horaireStr}`);
+
+    const actions = [
+      { label: '🇫🇷 Fiche officielle Service-Public ↗', fn: `nemaOpenExternal('${spUrl.replace(/'/g, "\\'")}')` }
+    ];
+    if (siteUrl && /^https?:\/\//i.test(siteUrl)) {
+      actions.push({ label: '🌐 Site officiel ↗', fn: `nemaOpenExternal('${siteUrl.replace(/'/g, "\\'")}')` });
+    }
+    if (adrStr) {
+      const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(adrStr)}`;
+      actions.push({ label: '📍 Voir sur la carte ↗', fn: `nemaOpenExternal('${mapUrl}')` });
+    }
+
+    return {
+      badge: '🏛️ Annuaire officiel de l’État (Direct)',
+      title: r.nom,
+      text: `**${r.nom}**\n\n${lines.join('\n') || 'Fiche officielle trouvée dans l’annuaire Service-Public.'}`,
+      sources: [{ label: 'Annuaire Service-Public.gouv.fr', url: spUrl }],
+      actions
+    };
+  }
+
+  async function fetchNimesAddress(userText, norm) {
+    if (!/(ou se trouve|ou est|plan |carte |itineraire|adresse).*(rue|avenue|boulevard|place|impasse|chemin|allee|route)\b/.test(norm)) return null;
+    const m = userText.match(/(rue|avenue|boulevard|place|impasse|chemin|allée|allee|route)\s+[^?!.]{3,50}/i);
+    if (!m) return null;
+    const street = m[0].trim();
+    const url = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(street + ' Nîmes')}&limit=1`;
+    const data = await fetchJsonWithTimeout(url, 4000);
+    if (!data || !data.features || !data.features.length) return null;
+    const feat = data.features[0];
+    const label = feat.properties && feat.properties.label ? feat.properties.label : street;
+    const coords = feat.geometry && feat.geometry.coordinates;
+    const mapUrl = coords
+      ? `https://www.openstreetmap.org/?mlat=${coords[1]}&mlon=${coords[0]}#map=17/${coords[1]}/${coords[0]}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(label)}`;
+    return {
+      badge: '📍 Base Adresse Nationale (État)',
+      title: label,
+      text: `Adresse localisée dans la Base Adresse Nationale :\n**${label}**`,
+      sources: [{ label: 'Base Adresse Nationale (data.gouv.fr)', url: 'https://adresse.data.gouv.fr/' }],
+      actions: [
+        { label: '🗺️ Ouvrir sur la carte ↗', fn: `nemaOpenExternal('${mapUrl}')` },
+        { label: '⚡ Signaler un problème ici', fn: `startAiSignalementFlow({ location: '${label.replace(/'/g, "\\'")}' })` }
+      ]
+    };
+  }
+
+  async function fetchWikipediaFr(userText, norm) {
+    // Nettoyer la question pour extraire le sujet encyclopédique exact
+    const cleaned = String(userText || '')
+      .replace(/^(c['’ ]est quoi|qu['’ ]est[- ]ce que|qu['’ ]est[- ]ce qu['’ ]|qui a (construit|b[âa]ti|cr[ée][ée]|invent[ée]|fond[ée]|[ée]crit|peint|d[ée]couvert)|quand a [ée]t[ée] (construit[e]?|cr[ée][ée][e]?|fond[ée][e]?)|qui est|qui [ée]tait|qui a|quelle est la (date|hauteur|population|surface|d[ée]finition|capitale) de|quelle est|quel est|quels sont|quelles sont|comment fonctionne|comment marche|explique[- ]moi|parle[- ]moi de|dis[- ]moi|histoire de|origine de|d[ée]finition de|definition de)\s+/i, '')
+      .replace(/^(le |la |les |l['’ ]|un |une |des |du |de la |d['’ ])/i, '')
+      .replace(/[?!.]+$/g, '')
+      .trim();
+    if (cleaned.length < 3) return null;
+
+    const nimesBias = /(maison carr|arenes|tour magne|jardins? de la fontaine|castellum|porte d auguste|pont du gard|crocodil|cevenol|garrigue|nimes)/.test(norm);
+    const searchQuery = nimesBias && !/n[îi]mes/i.test(cleaned) ? `${cleaned} Nîmes` : cleaned;
+
+    const searchUrl = `https://fr.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(searchQuery)}&format=json&origin=*&srlimit=3`;
+    const sData = await fetchJsonWithTimeout(searchUrl, 4200);
+    const hits = (sData && sData.query && sData.query.search) || [];
+    if (!hits.length) return null;
+
+    const normClean = normalizeFr(cleaned);
+    const top = hits.find(h => normalizeFr(h.title) === normClean)
+      || (nimesBias && hits.find(h => /n[îi]mes|gard/i.test((h.title || '') + ' ' + (h.snippet || ''))))
+      || hits[0];
+    if (!top || !top.title) return null;
+
+    const sumUrl = `https://fr.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(top.title.replace(/ /g, '_'))}`;
+    const summary = await fetchJsonWithTimeout(sumUrl, 4200);
+    if (!summary || !summary.extract || summary.type === 'disambiguation') return null;
+
+    // Garder 2-3 phrases courtes et lisibles (pas un mur de texte)
+    const sentences = summary.extract.split(/(?<=[.!?])\s+/).slice(0, 3).join(' ');
+    const pageUrl = (summary.content_urls && summary.content_urls.desktop && summary.content_urls.desktop.page) || `https://fr.wikipedia.org/wiki/${encodeURIComponent(top.title.replace(/ /g, '_'))}`;
+
+    const encSp = encodeURIComponent(`site:service-public.fr ${cleaned}`);
+    return {
+      badge: '📚 Source fiable · Wikipédia FR (Direct)',
+      title: summary.title || top.title,
+      text: `**${summary.title || top.title}**\n\n${sentences}`,
+      sources: [{ label: 'Wikipédia FR', url: pageUrl }],
+      actions: [
+        { label: '📚 Lire l’article complet ↗', fn: `nemaOpenExternal('${pageUrl.replace(/'/g, "\\'")}')` },
+        { label: '🇫🇷 Chercher sur service-public.fr ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encSp}')` }
+      ]
+    };
+  }
+
+  async function resolveLiveExternalSources(userText, norm, meaningfulTokens) {
+    // 1. Météo en direct à Nîmes
+    if (/(meteo|quel temps|fait il chaud|fait il froid|va t il pleuvoir|temperature|previsions? meteo)/.test(norm) && !/(alabri|inondation|cevenol)/.test(norm)) {
+      const w = await fetchLiveNimesWeather();
+      if (w) return w;
+    }
+
+    // 2. Adresse / coordonnées / horaires d'une administration officielle à Nîmes
+    const asksContactOrPlace = /(adresse|horaire|horaires|telephone|numero|contact|ou est|ou se trouve|siege|agence|bureau|prefecture|commissariat|tribunal|cpam|caf|france travail|impots|mairie|ccas|mdph|urssaf|crous|gendarmerie)/.test(norm);
+    if (asksContactOrPlace) {
+      const sp = await fetchServicePublicNimes(userText, norm);
+      if (sp) return sp;
+    }
+
+    // 3. Localisation d'une rue / avenue / place à Nîmes
+    const addr = await fetchNimesAddress(userText, norm);
+    if (addr) return addr;
+
+    // 4. Recherche encyclopédique en direct (Wikipédia FR) pour toute question générale, culturelle, historique, technique ou citoyenne
+    if (meaningfulTokens.length >= 1) {
+      const wiki = await fetchWikipediaFr(userText, norm);
+      if (wiki) return wiki;
+    }
+
+    return null;
+  }
+
+  // Constructeur universel de solutions externes fiables (garantit ZÉRO impasse, même hors ligne ou sujet ultra-spécifique)
   function buildSmartSolutionFallback(userText, normQuery, partialScored, liveResults) {
     const qClean = String(userText || '').trim();
     const encNimes = encodeURIComponent(`site:nimes.fr ${qClean}`);
     const encAgglo = encodeURIComponent(`site:nimes-metropole.fr ${qClean}`);
     const encServPub = encodeURIComponent(`site:service-public.fr ${qClean}`);
-    const encWeb = encodeURIComponent(`${qClean} Nîmes officiel`);
+    const encLegi = encodeURIComponent(`site:legifrance.gouv.fr ${qClean}`);
+    const encWiki = encodeURIComponent(qClean);
+    const encWeb = encodeURIComponent(`${qClean} source officielle France`);
 
     const isAggloTopic = /(tango|bus|eau|dechet|decheterie|compost|inondation|alabri|cadereau|nemausa|paloma|agglo|metropole|commune)/.test(normQuery);
-    const isStateTopic = /(impot|caf|apl|rsa|passeport|cni|sejour|carte grise|permis|ameli|cpam|retraite|logement|tribunal|justice|loi|droit)/.test(normQuery);
+    const isLegalTopic = /(loi|code |article |recours|amende|tribunal|avocat|justice|contrat|droit|bail|loyer)/.test(normQuery);
+    const isStateTopic = /(impot|caf|apl|rsa|passeport|cni|sejour|carte grise|permis|ameli|cpam|retraite|logement|allocation|bourse|urssaf)/.test(normQuery);
 
     const actions = [];
     const sources = [];
 
-    // Proposer d'abord les pistes proches trouvées dans l'appli
-    partialScored.slice(0, 2).forEach(x => {
+    partialScored.filter(x => x.score >= 8).slice(0, 1).forEach(x => {
       const safeTitle = x.entry.title.replace(/'/g, "\\'");
-      actions.push({ label: `🎯 ${x.entry.title.slice(0, 34)}${x.entry.title.length > 34 ? '…' : ''}`, fn: `handleAiQuery('${safeTitle}')` });
+      actions.push({ label: `🎯 ${x.entry.title.slice(0, 32)}${x.entry.title.length > 32 ? '…' : ''}`, fn: `handleAiQuery('${safeTitle}')` });
     });
 
     if (liveResults.length) {
       actions.push(...(liveResults[0].actions || []).slice(0, 1));
     }
 
-    // Boutons de redirection 1 clic vers les sites officiels pertinents
-    if (isStateTopic) {
-      actions.push({ label: '🇫🇷 Chercher sur service-public.fr ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encServPub}')` });
+    if (isLegalTopic) {
+      actions.push({ label: '⚖️ Chercher sur Légifrance ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encLegi}')` });
+      sources.push({ label: 'Légifrance.gouv.fr', url: `https://www.google.com/search?q=${encLegi}` });
+    }
+    if (isStateTopic || isLegalTopic) {
+      actions.push({ label: '🇫🇷 Chercher sur Service-Public ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encServPub}')` });
       sources.push({ label: 'Service-Public.fr', url: `https://www.google.com/search?q=${encServPub}` });
     }
     if (isAggloTopic) {
-      actions.push({ label: '🚌 Chercher sur nimes-metropole.fr ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encAgglo}')` });
+      actions.push({ label: '🚌 Chercher sur Nîmes Métropole ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encAgglo}')` });
       sources.push({ label: 'Nîmes Métropole', url: `https://www.google.com/search?q=${encAgglo}` });
+    } else {
+      actions.push({ label: '🏛️ Chercher sur nimes.fr ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encNimes}')` });
+      sources.push({ label: 'Ville de Nîmes', url: `https://www.google.com/search?q=${encNimes}` });
     }
-    actions.push({ label: '🏛️ Chercher sur nimes.fr ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encNimes}')` });
-    actions.push({ label: '🔎 Recherche officielle ciblée ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encWeb}')` });
-    sources.push({ label: 'Ville de Nîmes', url: `https://www.google.com/search?q=${encNimes}` });
+    actions.push({ label: '📚 Chercher sur Wikipédia ↗', fn: `nemaOpenExternal('https://fr.wikipedia.org/w/index.php?search=${encWiki}')` });
+    actions.push({ label: '🔎 Recherche web fiable ↗', fn: `nemaOpenExternal('https://www.google.com/search?q=${encWeb}')` });
 
-    const domainHint = isStateTopic
-      ? 'Cette demande semble relever d’une **démarche nationale (Service-Public / État)**.'
-      : isAggloTopic
-        ? 'Cette demande semble relever de **Nîmes Métropole (Agglo)**.'
-        : 'Je n’ai pas de fiche dédiée exacte dans l’application sur cette formulation précise — par **fiabilité**, je n’invente aucune information.';
+    const domainHint = isLegalTopic
+      ? 'Pour une réponse juridique exacte et à jour sur ce sujet, appuyez-vous sur **Service-Public.fr** et **Légifrance**.'
+      : isStateTopic
+        ? 'Cette démarche dépend des services officiels de l’État (**Service-Public.fr**).'
+        : isAggloTopic
+          ? 'Ce sujet relève directement de **Nîmes Métropole**.'
+          : 'Pour vous orienter vers une **source fiable et à jour** sur cette question précise, j’ai préparé des accès directs pré-remplis :';
 
     return {
-      badge: '🔎 Recherche de solutions Néma',
-      text: `${domainHint}\n\nPour vous apporter la réponse la plus juste sans vous faire perdre de temps, cliquez en **1 clic** sur la source officielle ciblée ci-dessous (recherche déjà pré-remplie pour **« ${qClean.slice(0, 60)} »**) :`,
+      badge: '🌐 Sources fiables ciblées',
+      text: `${domainHint}\n\nCliquez en **1 clic** ci-dessous pour ouvrir la réponse officielle concernant **« ${qClean.slice(0, 65)} »** :`,
       actions: actions.slice(0, 4),
       sources
     };
@@ -1809,12 +2238,12 @@ ACTIONS AGENTIQUES QUE TU PEUX EXÉCUTER (écris la balise sur une ligne dédié
     return `Tu es Néma, l’assistante IA citoyenne de "Nîmes en Commun" (Ville de Nîmes & Nîmes Métropole).
 EXIGENCE DE QUALITÉ ABSOLUE (niveau Gemini) :
 - Parle en français naturel, chaleureux, ultra-clair et facile à prendre en main (2 à 5 phrases courtes max, pas de mur de texte ni de jargon administratif).
-- Réponds toujours au plus juste à la question exacte. Si un point est ambigu, pose une courte question de clarification.
+- RÈGLE D’OR : Trouve TOUJOURS une solution concrète ou une source d’information fiable pour N’IMPORTE QUELLE question (même hors de l’application) — quitte à rediriger en 1 clic vers le site officiel ou encyclopédique exact (service-public.fr, nimes.fr, nimes-metropole.fr, legifrance.gouv.fr, ameli.fr, caf.fr, impots.gouv.fr, france-renov.gouv.fr, signal.conso.gouv.fr, code.travail.gouv.fr, justice.fr, info-retraite.fr, sante.fr, fr.wikipedia.org…). Ne laisse jamais l’utilisateur dans une impasse.
 - Pour toute estimation de prix sans barème municipal : vise le meilleur rapport qualité-prix durable (ni low-cost fragile, ni luxe) et privilégie les matériaux écologiques locaux. Ne mentionne JAMAIS de factures fournisseurs.
-- Propose toujours un raccourci d’action concret en 1 clic quand c’est utile.
+- Ajoute toujours 1 ou 2 balises [[ACTION:...]] pertinentes en fin de réponse pour proposer une redirection en 1 clic.
 
 FONCTIONS DE L’APPLI EN DIRECT (onglet actuel : ${tabNames[state.activeTab] || state.activeTab}) :
-- Signalement rapide : guidé directement ici dans le tchat (6 motifs : fontaine, voirie, dechets, tango, cadereau, eclairage — avec photo facultative, localisation GPS et routage auto Ville de Nîmes / Nîmes Métropole).
+- Signalement rapide : dans l’onglet Proposer → ⚡ Signalement 15s (ou bouton ⚡ Signaler sur Quartiers) avec 6 motifs, photo facultative, localisation GPS et routage auto Ville de Nîmes / Nîmes Métropole.
 - Accès sans smartphone : Code Foyer (format NIM-30000-XXXX, onglet Accès → Procuration, ${state.procurationsUsed}/${state.maxProcurations} utilisées, appel vocal gratuit sur fixe), Allô Nîmes 0 800 30 30 30, Bulletin papier OMR.
 - Canicule, Cévenole & Entraide (dépliant 1 ligne en haut de Quartiers, vigilance actuelle : ${vig}) : îlots frais, cadereaux/ALABRI 80 %, Entraide Voisins (aider un senior) + Besoin d’un coup de pouce (${helpCount} demandes de service de quartier).
 - Projets en cours : ${postsTxt} (chacun a un bouton rouge "🏛️ Avant/Après" et "🤝 Équipage" en 1 clic).
@@ -1822,8 +2251,8 @@ FONCTIONS DE L’APPLI EN DIRECT (onglet actuel : ${tabNames[state.activeTab] ||
 - Rencontres Maire : ${eventsTxt}.
 - Accessibilité : dépliant "♿ Confort" en haut de chaque page (Aa / Aa+ / Aa++, Contraste fort, Voix).
 
-BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse pour afficher un vrai bouton interactif ou agir) :
-- [[ACTION:signal_card|voirie|ecusson|]] : ouvrir la carte interactive de signalement (motifs : fontaine, voirie, dechets, tango, cadereau, eclairage)
+BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse) :
+- [[ACTION:nav|studio|signal|btnDetectGps|⚡ Ouvrir Signalement 15s →]]
 - [[ACTION:nav|inclusion|procuration|procCode|🔑 Ouvrir le formulaire Code Foyer →]]
 - [[ACTION:nav|budget|100euros||💶 Ouvrir Mes 100 € d’impôts →]]
 - [[ACTION:nav|budget|vote||🗳️ Ouvrir le panier Budget 1,5 M€ →]]
@@ -1833,7 +2262,7 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse 
 - [[ACTION:modal|entraide||🤝 Entraide Voisins →]]
 - [[ACTION:modal|alerts||🔔 Régler mes alertes →]]
 - [[ACTION:modal|a11y||♿ Ouvrir Confort & Gros texte →]]
-- [[ACTION:external|https://www.nimes.fr/accueil|🌐 Ouvrir nimes.fr ↗]] (ou nimes-metropole.fr, service-public.fr, tangobus.fr, eaudenimesmetropole.fr, caf.fr, impots.gouv.fr, passeport.ants.gouv.fr)`;
+- [[ACTION:external|https://www.service-public.fr/|🇫🇷 Ouvrir le site officiel ↗]] (remplace par l’URL officielle exacte pertinente)`;
   }
 
   function parseAgentDirectives(rawText, mode) {
@@ -2317,7 +2746,7 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse 
     // 1. Commandes directes exécutables (ex. "Agrandis le texte", "Ouvre code foyer", "Signaler un problème")
     const cmdHit = tryDirectCitizenCommand(norm);
     const naturalSignal = !cmdHit ? detectNaturalSignalIntent(userText, norm) : null;
-    const wantsEstimate = /(estime|estimation|combien coute|combien pour|faisabilit|bareme|cout d |prix d |tarif d |chiffrer|chiffrage)/.test(norm) && !/(code foyer|procuration|impot)/.test(norm);
+    const wantsEstimate = /(estime|estimation|combien coute|combien pour|faisabilit|bareme|cout d |prix d |tarif d |chiffrer|chiffrage)/.test(norm) && !/(code foyer|procuration|impot|carte grise|passeport|cni|identite|permis|timbre|tango|bus|train|sncf|cantine|stationnement|parking|piscine|musee|arenes|billet|abonnement|eau|loyer)/.test(norm);
     const explicitFix = /^(corrige|corriges|corriger|orthographe|reformule)\s*:?\s*/i.test(userText);
 
     if (cmdHit) {
@@ -2330,7 +2759,7 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse 
       reply.text = cmdHit.text;
       reply.actions = cmdHit.actions || [];
     } else if (naturalSignal) {
-      // 2. Signalement naturel détecté -> carte interactive directement dans le tchat Néma !
+      // 2. Signalement naturel détecté -> redirection pré-remplie vers Signalement 15s
       removeTyping();
       startAiSignalementFlow(naturalSignal);
       return;
@@ -2361,9 +2790,8 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse 
       }
     }
 
-    // 4. Si pas de réponse générative (mode local rapide, ou estimation barème, ou correction orthographe)
+    // 4. Si pas de réponse générative (mode local rapide, estimation barème, correction orthographe, ou sources externes en direct)
     if (!reply.text) {
-      removeTyping();
       const followHit = tryFollowUpQuestion(norm, meaningfulTokens);
       if (followHit) {
         reply.badge = followHit.badge;
@@ -2412,70 +2840,120 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse 
           reply.text = `Voici une version bien propre de votre message :\n\n« **${check.corrected}** »`;
           reply.actions = [{ label: '✨ Copier dans le Studio d’Idées →', fn: `aiCopyToStudio('${safeArg}')` }];
         } else {
-          const allKb = [
-            ...APP_GUIDE_KB,
-            ...EXTENDED_LOCAL_KB,
-            ...CIVIC_KB.map(e => ({ ...e, badge: '✓ Source officielle' }))
-          ];
-          const scored = allKb
-            .map(entry => ({ entry, score: scoreKnowledgeEntry(norm, meaningfulTokens, expandedTokens, entry) }))
-            .filter(x => x.score >= 4)
-            .sort((a, b) => b.score - a.score);
+          // 4a. Demandes temps réel prioritaires (météo Nîmes, coordonnées exactes d'une administration, adresse de rue, question encyclopédique/historique)
+          let liveExtPriority = null;
+          const asksLiveWeather = /(meteo|quel temps|fait il chaud|fait il froid|va t il pleuvoir|temperature|previsions? meteo)/.test(norm) && !/(alabri|inondation|cevenol)/.test(norm);
+          const asksLiveAdminContact = /(adresse|horaire|horaires|telephone|numero|contact|ou est|ou se trouve).*(prefecture|caf|cpam|impots|tresor|finances publiques|france travail|commissariat|gendarmerie|tribunal|ccas|mdph|mission locale|hotel de ville|mairie|crous|urssaf|france services)/.test(norm);
+          const asksStreetAddress = /(ou se trouve|ou est|plan |carte |itineraire|adresse).*(rue|avenue|boulevard|place|impasse|chemin|allee|route)\b/.test(norm);
+          const asksEncyclopedicFact = /^(qui a |qui est |qui etait |quand a |quand est |en quelle annee |quelle est la date |quelle est la hauteur |pourquoi |c est quoi |qu est ce qu|histoire de |origine de |definition de )/.test(norm)
+            && !/(code foyer|budget|signalement|coup de pouce|equipage|avant apres|nema|appli|application|plateforme|tango|alabri|cadereau|carte grise|passeport|impot|caf|cpam|retraite)/.test(norm);
 
-          const liveResults = searchLiveAppData(norm, meaningfulTokens);
-          const dirHit = findDirectoryMatches(low);
-          const bestKb = scored[0] || null;
-          const bestLive = liveResults[0] || null;
+          if (asksLiveWeather) {
+            liveExtPriority = await fetchLiveNimesWeather();
+          } else if (asksLiveAdminContact) {
+            liveExtPriority = await fetchServicePublicNimes(userText, norm);
+          } else if (asksStreetAddress) {
+            liveExtPriority = await fetchNimesAddress(userText, norm);
+          } else if (asksEncyclopedicFact) {
+            liveExtPriority = await fetchWikipediaFr(userText, norm);
+          }
 
-          if (bestLive && (!bestKb || bestLive.score > bestKb.score + 2) && bestLive.score >= 10) {
-            reply.badge = bestLive.badge;
-            reply.matchedTitle = bestLive.title;
-            reply.text = `**${bestLive.title}**\n\n${bestLive.text}`;
-            reply.sources = bestLive.sources || [];
-            reply.actions = [...(bestLive.actions || [])];
-            nemaContext.lastEntryId = 'live_' + bestLive.title;
-            nemaContext.lastTitle = bestLive.title;
+          if (liveExtPriority) {
+            reply.badge = liveExtPriority.badge;
+            reply.matchedTitle = liveExtPriority.title || '';
+            reply.text = liveExtPriority.text;
+            reply.sources = liveExtPriority.sources || [];
+            reply.actions = liveExtPriority.actions || [];
+            nemaContext.lastEntryId = 'ext_live_' + (liveExtPriority.title || 'direct');
+            nemaContext.lastTitle = liveExtPriority.title || '';
             nemaContext.lastQuery = userText;
             nemaContext.lastActions = reply.actions;
             nemaContext.lastSources = reply.sources;
             nemaContext.lastFollowUps = {};
-          } else if (bestKb && bestKb.score >= 10) {
-            const best = bestKb.entry;
-            const answerBody = typeof best.answerFn === 'function' ? best.answerFn() : best.answer;
-            reply.badge = best.badge || '✨ Néma';
-            reply.matchedTitle = best.title;
-            reply.text = answerBody;
-            reply.sources = best.sources || [];
-            reply.actions = [...(best.actions || [])];
-            if (scored.length > 1 && scored[1].score >= 11 && !scored[1].entry.isOverview) {
-              const secondTitle = scored[1].entry.title.replace(/'/g, "\\'");
-              reply.actions.push({ label: `Voir aussi : ${scored[1].entry.title.slice(0, 24)}…`, fn: `handleAiQuery('${secondTitle}')` });
-            }
-            nemaContext.lastEntryId = best.id;
-            nemaContext.lastTitle = best.title;
-            nemaContext.lastQuery = userText;
-            nemaContext.lastActions = best.actions || [];
-            nemaContext.lastSources = best.sources || [];
-            nemaContext.lastFollowUps = best.followUps || {};
-          } else if (dirHit.cat) {
-            const catObj = CITY_CATEGORIES.find(c => c.key === dirHit.cat);
-            reply.badge = `✓ Ma Ville · ${catObj.label}`;
-            reply.matchedTitle = catObj.label;
-            reply.text = `Voici ce que j’ai trouvé dans **${catObj.label}** :\n` + dirHit.items.slice(0, 2).map(i => `• **${i.title}** — ${i.desc}`).join('\n');
-            reply.sources = dirHit.items.slice(0, 2).map(i => ({ label: i.sourceLabel, url: i.url }));
-            reply.actions = [{ label: `${catObj.icon} Ouvrir « ${catObj.label} » →`, fn: `nemaDeepNavigate({ tab: 'maville', subTab: '${dirHit.cat}' })` }];
           } else {
-            const smartFb = buildSmartSolutionFallback(userText, norm, scored, liveResults);
-            reply.badge = smartFb.badge;
-            reply.text = smartFb.text;
-            reply.actions = smartFb.actions;
-            reply.sources = smartFb.sources;
-            nemaContext.lastQuery = userText;
+            const allKb = [
+              ...APP_GUIDE_KB,
+              ...EXTENDED_LOCAL_KB,
+              ...CIVIC_KB.map(e => ({ ...e, badge: '✓ Source officielle' }))
+            ];
+            const scored = allKb
+              .map(entry => ({ entry, score: scoreKnowledgeEntry(norm, meaningfulTokens, expandedTokens, entry) }))
+              .filter(x => x.score >= 4)
+              .sort((a, b) => b.score - a.score);
+
+            const liveResults = searchLiveAppData(norm, meaningfulTokens);
+            const dirHit = findDirectoryMatches(low);
+            const bestKb = scored[0] || null;
+            const bestLive = liveResults[0] || null;
+
+            if (bestLive && (!bestKb || bestLive.score > bestKb.score + 2) && bestLive.score >= 10) {
+              reply.badge = bestLive.badge;
+              reply.matchedTitle = bestLive.title;
+              reply.text = `**${bestLive.title}**\n\n${bestLive.text}`;
+              reply.sources = bestLive.sources || [];
+              reply.actions = [...(bestLive.actions || [])];
+              nemaContext.lastEntryId = 'live_' + bestLive.title;
+              nemaContext.lastTitle = bestLive.title;
+              nemaContext.lastQuery = userText;
+              nemaContext.lastActions = reply.actions;
+              nemaContext.lastSources = reply.sources;
+              nemaContext.lastFollowUps = {};
+            } else if (bestKb && bestKb.score >= 10) {
+              const best = bestKb.entry;
+              const answerBody = typeof best.answerFn === 'function' ? best.answerFn() : best.answer;
+              reply.badge = best.badge || '✨ Néma';
+              reply.matchedTitle = best.title;
+              reply.text = answerBody;
+              reply.sources = best.sources || [];
+              reply.actions = [...(best.actions || [])];
+              if (scored.length > 1 && scored[1].score >= 11 && !scored[1].entry.isOverview) {
+                const secondTitle = scored[1].entry.title.replace(/'/g, "\\'");
+                reply.actions.push({ label: `Voir aussi : ${scored[1].entry.title.slice(0, 24)}…`, fn: `handleAiQuery('${secondTitle}')` });
+              }
+              nemaContext.lastEntryId = best.id;
+              nemaContext.lastTitle = best.title;
+              nemaContext.lastQuery = userText;
+              nemaContext.lastActions = best.actions || [];
+              nemaContext.lastSources = best.sources || [];
+              nemaContext.lastFollowUps = best.followUps || {};
+            } else if (dirHit.cat) {
+              const catObj = CITY_CATEGORIES.find(c => c.key === dirHit.cat);
+              reply.badge = `✓ Ma Ville · ${catObj.label}`;
+              reply.matchedTitle = catObj.label;
+              reply.text = `Voici ce que j’ai trouvé dans **${catObj.label}** :\n` + dirHit.items.slice(0, 2).map(i => `• **${i.title}** — ${i.desc}`).join('\n');
+              reply.sources = dirHit.items.slice(0, 2).map(i => ({ label: i.sourceLabel, url: i.url }));
+              reply.actions = [{ label: `${catObj.icon} Ouvrir « ${catObj.label} » →`, fn: `nemaDeepNavigate({ tab: 'maville', subTab: '${dirHit.cat}' })` }];
+            } else {
+              // 4b. Recherche universelle sur sources externes fiables en direct (Annuaire État, Adresse, Météo, Wikipédia FR)
+              const extHit = await resolveLiveExternalSources(userText, norm, meaningfulTokens);
+              if (extHit) {
+                reply.badge = extHit.badge;
+                reply.matchedTitle = extHit.title || '';
+                reply.text = extHit.text;
+                reply.sources = extHit.sources || [];
+                reply.actions = extHit.actions || [];
+                nemaContext.lastEntryId = 'ext_' + (extHit.title || 'direct');
+                nemaContext.lastTitle = extHit.title || '';
+                nemaContext.lastQuery = userText;
+                nemaContext.lastActions = reply.actions;
+                nemaContext.lastSources = reply.sources;
+                nemaContext.lastFollowUps = {};
+              } else {
+                // 4c. Filet de sécurité ZÉRO impasse : redirections officielles ciblées en 1 clic
+                const smartFb = buildSmartSolutionFallback(userText, norm, scored, liveResults);
+                reply.badge = smartFb.badge;
+                reply.text = smartFb.text;
+                reply.actions = smartFb.actions;
+                reply.sources = smartFb.sources;
+                nemaContext.lastQuery = userText;
+              }
+            }
           }
         }
       }
     }
 
+    removeTyping();
     state.aiMessages.push(reply);
     renderAiMessages();
     if (state.autoVoice) speakText(reply.text);
