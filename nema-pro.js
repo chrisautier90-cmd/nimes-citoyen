@@ -7,6 +7,9 @@
   const ADMIN_STORAGE_KEY = 'nimes_admin_pro_v1';
   const REPO_URL = 'https://github.com/chrisautier90-cmd/nimes-citoyen';
   const PUBLIC_URL = 'https://chrisautier90-cmd.github.io/nimes-citoyen/';
+  const DEFAULT_PUBLIC_PROXY_URL = 'https://nema-ia.chrisautier90.workers.dev';
+  const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+  const GEMINI_MODEL_CASCADE = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.5-flash'];
 
   const runtimeErrors = [];
   window.addEventListener('error', (event) => {
@@ -28,11 +31,30 @@
     if (runtimeErrors.length > 25) runtimeErrors.pop();
   });
 
+  function getDefaultPublicLlmConfig() {
+    return {
+      enabled: true,
+      provider: 'proxy',
+      endpoint: DEFAULT_PUBLIC_PROXY_URL,
+      model: DEFAULT_GEMINI_MODEL,
+      apiKey: ''
+    };
+  }
+
   function loadAdminStore() {
     const embedded = window.__NIMES_EMBEDDED_CONFIG__ || null;
     try {
       const raw = localStorage.getItem(ADMIN_STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        // Migration automatique vers le relais public Gemini pour tous les visiteurs déjà venus
+        if (!parsed.llmConfig || (!parsed.llmConfig.enabled && !parsed.llmConfig.apiKey && !parsed.llmConfig.endpoint && !parsed.llmConfig.userDisabled)) {
+          parsed.llmConfig = getDefaultPublicLlmConfig();
+        } else if (parsed.llmConfig.provider === 'proxy' && parsed.llmConfig.model === 'gemini-2.5-flash') {
+          parsed.llmConfig.model = DEFAULT_GEMINI_MODEL;
+        }
+        return parsed;
+      }
     } catch (e) {}
     return embedded ? structuredClone(embedded) : {
       pin: '30000',
@@ -50,7 +72,7 @@
       calibratedBareme: {}, // Barèmes agrégés & anonymisés uniquement
       auditLog: [],
       snapshots: [],
-      llmConfig: { enabled: false, endpoint: '', model: '', apiKey: '' }
+      llmConfig: getDefaultPublicLlmConfig()
     };
   }
 
@@ -2242,8 +2264,7 @@
     if (!isGenerativeAiActive()) return 'Mode Local';
     const cfg = adminStore.llmConfig || {};
     const prov = cfg.provider || 'gemini';
-    if (prov === 'gemini') return '🧠 Gemini actif';
-    if (prov === 'proxy') return '🧠 IA Cloud active';
+    if (prov === 'gemini' || prov === 'proxy') return '🧠 Gemini en direct';
     if (prov === 'mistral') return '🧠 Mistral actif';
     return '🧠 IA active';
   }
@@ -2426,8 +2447,8 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
 
     try {
       if (provider === 'gemini') {
-        const model = (cfg.model || 'gemini-2.5-flash').trim();
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey.trim())}`;
+        const primary = (cfg.model || DEFAULT_GEMINI_MODEL).trim();
+        const modelsToTry = [primary, ...GEMINI_MODEL_CASCADE.filter(m => m !== primary)];
         const contents = recentHistory.map(m => ({
           role: m.role === 'user' ? 'user' : 'model',
           parts: [{ text: m.content }]
@@ -2435,52 +2456,65 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
         const basePayload = {
           system_instruction: { parts: [{ text: sysPrompt }] },
           contents,
-          generationConfig: { temperature: 0.45, maxOutputTokens: 850 }
+          generationConfig: { temperature: 0.45, maxOutputTokens: 900 }
         };
-        // Activer Google Search natif de Gemini pour les questions citoyennes (réponses vérifiées en temps réel sur tout le web)
-        let res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(mode === 'citizen' ? { ...basePayload, tools: [{ google_search: {} }] } : basePayload)
-        });
-        if (!res.ok && mode === 'citizen') {
-          res = await fetch(url, {
+        const headers = { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.apiKey.trim() };
+
+        for (const model of modelsToTry) {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+          let res = await fetch(url, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(basePayload)
+            headers,
+            body: JSON.stringify(mode === 'citizen' ? { ...basePayload, tools: [{ google_search: {} }] } : basePayload)
           });
+          if (!res.ok && mode === 'citizen') {
+            res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(basePayload) });
+          }
+          if (!res.ok) continue;
+          const data = await res.json();
+          const cand = data && data.candidates && data.candidates[0];
+          const parts = cand && cand.content && cand.content.parts;
+          let txt = Array.isArray(parts) ? parts.map(p => p.text || '').join('') : '';
+          const chunks = cand && cand.groundingMetadata && cand.groundingMetadata.groundingChunks;
+          if (Array.isArray(chunks) && chunks.length && txt && !txt.includes('[[ACTION:external|')) {
+            chunks.filter(c => c && c.web && /^https?:\/\//i.test(c.web.uri || '')).slice(0, 2).forEach(c => {
+              const label = String(c.web.title || 'Source officielle').replace(/[\[\]|]/g, '').slice(0, 34);
+              txt += `\n[[ACTION:external|${c.web.uri}|🌐 ${label} ↗]]`;
+            });
+          }
+          if (txt && txt.trim()) return txt.trim();
         }
-        if (!res.ok) return null;
-        const data = await res.json();
-        const cand = data && data.candidates && data.candidates[0];
-        const parts = cand && cand.content && cand.content.parts;
-        let txt = Array.isArray(parts) ? parts.map(p => p.text || '').join('') : '';
-        // Extraire automatiquement les sources officielles vérifiées par Google Search Grounding
-        const chunks = cand && cand.groundingMetadata && cand.groundingMetadata.groundingChunks;
-        if (Array.isArray(chunks) && chunks.length && txt && !txt.includes('[[ACTION:external|')) {
-          chunks.filter(c => c && c.web && /^https?:\/\//i.test(c.web.uri || '')).slice(0, 2).forEach(c => {
-            const label = String(c.web.title || 'Source officielle').replace(/[\[\]|]/g, '').slice(0, 34);
-            txt += `\n[[ACTION:external|${c.web.uri}|🌐 ${label} ↗]]`;
-          });
-        }
-        return txt ? txt.trim() : null;
+        return null;
       }
 
       if (provider === 'proxy') {
-        const res = await fetch(cfg.endpoint.trim(), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            mode,
-            model: cfg.model || 'gemini-2.5-flash',
-            systemPrompt: sysPrompt,
-            messages: recentHistory
-          })
-        });
-        if (!res.ok) return null;
-        const data = await res.json();
-        const txt = data.reply || data.text || (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
-        return txt ? String(txt).trim() : null;
+        const primary = (cfg.model || DEFAULT_GEMINI_MODEL).trim();
+        const modelsToTry = [primary, ...GEMINI_MODEL_CASCADE.filter(m => m !== primary)];
+        for (const model of modelsToTry) {
+          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(() => ctrl.abort(), 14000) : null;
+          try {
+            const res = await fetch(cfg.endpoint.trim(), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: ctrl ? ctrl.signal : undefined,
+              body: JSON.stringify({
+                mode,
+                model,
+                systemPrompt: sysPrompt,
+                messages: recentHistory
+              })
+            });
+            if (timer) clearTimeout(timer);
+            if (!res.ok) continue;
+            const data = await res.json();
+            const txt = data.reply || data.text || (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
+            if (txt && String(txt).trim()) return String(txt).trim();
+          } catch (err) {
+            if (timer) clearTimeout(timer);
+          }
+        }
+        return null;
       }
 
       // OpenAI / Mistral / Groq / OpenRouter / Ollama compatible
@@ -3823,7 +3857,7 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
     adminStore.llmConfig = adminStore.llmConfig || {};
     adminStore.llmConfig.provider = prov;
     if (prov === 'gemini') {
-      adminStore.llmConfig.model = 'gemini-2.5-flash';
+      adminStore.llmConfig.model = DEFAULT_GEMINI_MODEL;
       adminStore.llmConfig.endpoint = '';
     } else if (prov === 'mistral') {
       adminStore.llmConfig.model = 'mistral-small-latest';
@@ -3832,7 +3866,8 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
       adminStore.llmConfig.model = 'gpt-4o-mini';
       adminStore.llmConfig.endpoint = 'https://api.openai.com/v1/chat/completions';
     } else if (prov === 'proxy') {
-      adminStore.llmConfig.model = 'gemini-2.5-flash';
+      adminStore.llmConfig.model = DEFAULT_GEMINI_MODEL;
+      if (!adminStore.llmConfig.endpoint) adminStore.llmConfig.endpoint = DEFAULT_PUBLIC_PROXY_URL;
     }
     saveAdminStore();
     renderAdminOverlay();
@@ -3840,15 +3875,17 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
 
   window.adminStudioSaveLlm = function (e) {
     e.preventDefault();
-    const prov = document.getElementById('admLlmProvider').value || 'gemini';
+    const prov = document.getElementById('admLlmProvider').value || 'proxy';
     const epEl = document.getElementById('admLlmEndpoint');
     const keyEl = document.getElementById('admLlmKey');
     const modEl = document.getElementById('admLlmModel');
+    const isEnabled = document.getElementById('admLlmEnabled').checked;
     adminStore.llmConfig = {
-      enabled: document.getElementById('admLlmEnabled').checked,
+      enabled: isEnabled,
+      userDisabled: !isEnabled,
       provider: prov,
-      endpoint: epEl ? epEl.value.trim() : '',
-      model: modEl ? modEl.value.trim() : 'gemini-2.5-flash',
+      endpoint: epEl ? epEl.value.trim() : (prov === 'proxy' ? DEFAULT_PUBLIC_PROXY_URL : ''),
+      model: modEl ? modEl.value.trim() : DEFAULT_GEMINI_MODEL,
       apiKey: keyEl ? keyEl.value.trim() : ''
     };
     saveAdminStore();
