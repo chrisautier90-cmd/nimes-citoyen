@@ -471,135 +471,365 @@
     ];
   }
 
-  // Surcharge de l'estimateur citoyen (Hiérarchie : 1. Barème calibré factures -> 2. Barème standard -> 3. Dernier recours Qualité-Prix & Éco-matériaux)
+  // Référentiel grands travaux & équipements lourds (évite toute sous-estimation absurde même en mode hors-ligne)
+  const HEAVY_INFRA_BENCHMARKS = [
+    {
+      keywords: ['telepherique', 'téléphérique', 'cable urbain', 'tramway', 'ligne de tram', 'metro', 'métro'],
+      label: 'Infrastructure de transport lourd (études, génie civil, stations, matériel roulant)',
+      optimisticCost: 14000000,
+      optimalCost: 22000000,
+      maintenanceRate: 0.04,
+      comp: 'Nîmes Métropole (+ Région / État)',
+      timeframe: 'Pluriannuel (4 à 7 ans)',
+      ecoMaterials: 'Énergie électrique décarbonée, pylônes acier recyclé, stations bois-béton bas-carbone, désimperméabilisation des parvis.',
+      breakdownRatios: [
+        { label: 'Études préalables, concertation, DUP & maîtrise d’œuvre (12%)', ratio: 0.12 },
+        { label: 'Génie civil, foncier, dévoiement réseaux & VRD lourds (34%)', ratio: 0.34 },
+        { label: 'Stations, ouvrages d’art & équipements électromécaniques (28%)', ratio: 0.28 },
+        { label: 'Matériel roulant / cabines & systèmes de sécurité (16%)', ratio: 0.16 },
+        { label: 'Aléas travaux & révision des prix (10%)', ratio: 0.10 }
+      ],
+      checks: [
+        'Déclaration d’Utilité Publique (DUP), enquête publique et études environnementales obligatoires.',
+        'Dépasse largement le budget participatif : nécessite un plan de financement État / Région Occitanie / FEDER / Agglo.'
+      ]
+    },
+    {
+      keywords: ['parking souterrain', 'parc de stationnement souterrain', 'tunnel', 'tremie', 'trémie'],
+      label: 'Ouvrage souterrain / génie civil lourd (excavation, étanchéité, ventilation, sécurité incendie)',
+      optimisticCost: 4800000,
+      optimalCost: 7500000,
+      maintenanceRate: 0.025,
+      comp: 'Ville de Nîmes / Nîmes Métropole',
+      timeframe: 'Pluriannuel (3 à 5 ans)',
+      ecoMaterials: 'Béton bas-carbone (CEM III), récupération eaux d’infiltration, bornes IRVE solaires, réutilisation des déblais.',
+      breakdownRatios: [
+        { label: 'Études géotechniques, archéologie préventive (INRAP) & MOE (14%)', ratio: 0.14 },
+        { label: 'Terrassement profond, parois moulées & gestion nappe/ruissellement (36%)', ratio: 0.36 },
+        { label: 'Gros œuvre béton bas-carbone & étanchéité (26%)', ratio: 0.26 },
+        { label: 'Ventilation, désenfumage, ascenseurs PMR & bornes électriques (14%)', ratio: 0.14 },
+        { label: 'Provision aléas sol/archéologie (10%)', ratio: 0.10 }
+      ],
+      checks: [
+        'À Nîmes, sous-sol archéologique très sensible : fouilles préventives INRAP à anticiper (coût & délai majeurs).',
+        'Risque inondation / ruissellement cévenol : cuvelage étanche et avis Loi sur l’Eau indispensables.'
+      ]
+    },
+    {
+      keywords: ['piscine', 'centre aquatique', 'parc aquatique', 'bassin olympique', 'patinoire'],
+      label: 'Construction / restructuration lourde d’équipement aquatique ou patinoire',
+      optimisticCost: 4500000,
+      optimalCost: 7800000,
+      maintenanceRate: 0.055,
+      comp: 'Ville de Nîmes / Nîmes Métropole',
+      timeframe: 'Pluriannuel (3 à 4 ans)',
+      ecoMaterials: 'Bassins inox durables, récupération chaleur eaux grises, solaire thermique/photovoltaïque en toiture, ossature bois.',
+      breakdownRatios: [
+        { label: 'Programmation, concours architecture & maîtrise d’œuvre (13%)', ratio: 0.13 },
+        { label: 'VRD, terrassement, raccordements réseaux & fondations (17%)', ratio: 0.17 },
+        { label: 'Gros œuvre bâtiment, charpente & bassins inox (38%)', ratio: 0.38 },
+        { label: 'Traitement eau/air performant, thermique & accessibilité PMR (22%)', ratio: 0.22 },
+        { label: 'Aléas chantier & mise en service (10%)', ratio: 0.10 }
+      ],
+      checks: [
+        'Coût d’exploitation élevé (eau, énergie, maîtres-nageurs) : la performance thermique est décisive sur 20 ans.',
+        'Éligible aux subventions Agence Nationale du Sport (ANS), Fonds Vert, Région Occitanie et Département.'
+      ]
+    },
+    {
+      keywords: ['stade', 'arena', 'arène couverte', 'couvrir les arenes', 'couvrir le stade', 'salle de spectacle', 'zenith', 'zénith', 'conservatoire'],
+      label: 'Grand équipement sportif ou culturel (structure lourde, acoustique, sécurité ERP)',
+      optimisticCost: 3500000,
+      optimalCost: 6500000,
+      maintenanceRate: 0.035,
+      comp: 'Ville de Nîmes (+ Agglo / Région)',
+      timeframe: 'Pluriannuel (2 à 4 ans)',
+      ecoMaterials: 'Charpente bois lamellé-collé français, isolation biosourcée (laine de bois/chanvre), éclairage LED scénique.',
+      breakdownRatios: [
+        { label: 'Études structure, acoustique, sécurité ERP & maîtrise d’œuvre (13%)', ratio: 0.13 },
+        { label: 'Fondations, VRD & accès transports / PMR (18%)', ratio: 0.18 },
+        { label: 'Structure principale, couverture & clos-couvert (40%)', ratio: 0.40 },
+        { label: 'Équipements techniques, gradins, confort d’été & sécurité incendie (19%)', ratio: 0.19 },
+        { label: 'Imprévus & révision de prix (10%)', ratio: 0.10 }
+      ],
+      checks: [
+        'Normes ERP (Établissement Recevant du Public) catégorie 1 à 3 : commission de sécurité et accessibilité strictes.',
+        'Projet structurant hors budget participatif seul : montage pluri-partenarial requis.'
+      ]
+    },
+    {
+      keywords: ['ecole', 'école', 'groupe scolaire', 'creche', 'crèche', 'gymnase', 'mediatheque', 'médiathèque', 'maison de quartier', 'centre social', 'halles', 'marche couvert', 'marché couvert'],
+      label: 'Construction ou réhabilitation énergétique complète d’équipement public de quartier',
+      optimisticCost: 1400000,
+      optimalCost: 2400000,
+      maintenanceRate: 0.025,
+      comp: 'Ville de Nîmes',
+      timeframe: 'Moyen terme (24 à 36 mois)',
+      ecoMaterials: 'Structure bois/pierre locale du Gard, isolation biosourcée (paille/fibre de bois), ventilation naturelle nocturne & ombrières solaires.',
+      breakdownRatios: [
+        { label: 'Études architecturales, diagnostics amiante/plomb & MOE (13%)', ratio: 0.13 },
+        { label: 'Terrassement, VRD & désimperméabilisation cour/abords (15%)', ratio: 0.15 },
+        { label: 'Gros œuvre / rénovation thermique globale RE2020 (44%)', ratio: 0.44 },
+        { label: 'Second œuvre, mobilier durable, numérique & PMR (18%)', ratio: 0.18 },
+        { label: 'Aléas travaux (10%)', ratio: 0.10 }
+      ],
+      checks: [
+        'Conformité RE2020 (confort d’été indispensable à Nîmes) et accessibilité PMR intégrale.',
+        'Financements mobilisables : Fonds Vert (rénovation écoles/bâtiments), DSIL État, CAF (si crèche).'
+      ]
+    },
+    {
+      keywords: ['pont', 'passerelle', 'viaduc', 'franchissement'],
+      label: 'Ouvrage d’art (pont ou passerelle piétons/cycles franchissant voirie, rail ou cadereau)',
+      optimisticCost: 950000,
+      optimalCost: 1850000,
+      maintenanceRate: 0.015,
+      comp: 'Ville de Nîmes / Nîmes Métropole',
+      timeframe: 'Moyen terme (24 à 36 mois)',
+      ecoMaterials: 'Tablier bois-acier recyclé durable, rampes PMR en pierre locale, éclairage solaire rasant respectueux de la biodiversité.',
+      breakdownRatios: [
+        { label: 'Études géotechniques, hydrauliques (cadereau) & MOE ouvrage d’art (15%)', ratio: 0.15 },
+        { label: 'Culées, fondations profondes & dévoiement réseaux (27%)', ratio: 0.27 },
+        { label: 'Fabrication & levage tablier / garde-corps (38%)', ratio: 0.38 },
+        { label: 'Rampes PMR, raccordements voirie & éclairage (10%)', ratio: 0.10 },
+        { label: 'Aléas génie civil (10%)', ratio: 0.10 }
+      ],
+      checks: [
+        'Si franchissement SNCF ou cadereau : conventions SNCF Réseau / dossier Loi sur l’Eau (délai +12 mois).'
+      ]
+    },
+    {
+      keywords: ['renover toute', 'rénover toute', 'requalifier', 'requalification', 'boulevard', 'avenue', 'grande place', 'grand parc', 'parc urbain', 'coulee verte', 'coulée verte', 'pietonnisation', 'piétonnisation'],
+      label: 'Requalification lourde d’espace public (voirie, réseaux, pierre, végétalisation & éclairage)',
+      optimisticCost: 750000,
+      optimalCost: 1450000,
+      maintenanceRate: 0.02,
+      comp: 'Ville de Nîmes + Nîmes Métropole',
+      timeframe: 'Moyen terme (18 à 30 mois)',
+      ecoMaterials: 'Revêtements clairs/perméables anti-îlot de chaleur, pierre du Gard, fosses d’arbres de grande capacité (Stockholmoise), LED gradables.',
+      breakdownRatios: [
+        { label: 'Études urbaines, topographie, concertation & MOE (12%)', ratio: 0.12 },
+        { label: 'Dépose, dévoiement réseaux souterrains & eaux pluviales (28%)', ratio: 0.28 },
+        { label: 'Revêtements de sols perméables / pierre & voirie apaisée (32%)', ratio: 0.32 },
+        { label: 'Plantations d’arbres matures, mobilier & éclairage LED (18%)', ratio: 0.18 },
+        { label: 'Aléas réseaux souterrains (10%)', ratio: 0.10 }
+      ],
+      checks: [
+        'Maintien des accès riverains, commerçants et secours pendant toute la durée du chantier (phasage par tronçons).',
+        'Fonds Vert (renaturation / lutte contre les îlots de chaleur) mobilisable jusqu’à 30–50 %.'
+      ]
+    },
+    {
+      keywords: ['reseau de chaleur', 'réseau de chaleur', 'centrale solaire', 'ferme solaire', 'ombriere photovoltaique', 'ombrière photovoltaïque', 'geothermie', 'géothermie'],
+      label: 'Infrastructure énergétique renouvelable locale (production & raccordement réseau)',
+      optimisticCost: 480000,
+      optimalCost: 850000,
+      maintenanceRate: 0.02,
+      comp: 'Nîmes Métropole / Ville de Nîmes',
+      timeframe: 'Moyen terme (18 à 24 mois)',
+      ecoMaterials: 'Panneaux photovoltaïques bas-carbone européens, structures acier/bois recyclables, autoconsommation collective municipale.',
+      breakdownRatios: [
+        { label: 'Études énergétiques, Enedis & ingénierie (12%)', ratio: 0.12 },
+        { label: 'Génie civil, tranchées & raccordement réseau (24%)', ratio: 0.24 },
+        { label: 'Équipements de production renouvelable & onduleurs (46%)', ratio: 0.46 },
+        { label: 'Supervision, sécurité & mise en service (8%)', ratio: 0.08 },
+        { label: 'Aléas techniques (10%)', ratio: 0.10 }
+      ],
+      checks: [
+        'Subventions ADEME (Fonds Chaleur) et Région Occitanie + retour sur investissement via baisse des factures d’énergie.'
+      ]
+    }
+  ];
+
+  function buildBudgetImpactNote(optimalTotal) {
+    const cap = (typeof state !== 'undefined' && state.budgetCap) ? state.budgetCap : 1500000;
+    const pct = Math.round((optimalTotal / cap) * 100);
+    if (optimalTotal > cap) {
+      return `⚠️ **Projet d’ampleur supérieure au Budget Participatif (${formatEuro(cap)}) :** ce projet relève d’un **Plan Pluriannuel d’Investissement (PPI)** municipal ou métropolitain. Pistes concrètes : **phaser une Tranche 1** (études ou prototype à 150–300 k€) et solliciter des **cofinancements** (Fonds Vert, DSIL État, Région Occitanie, Département du Gard, FEDER).`;
+    }
+    if (pct >= 35) {
+      return `ℹ️ **Impact fort (${pct} % de l’enveloppe participative de ${formatEuro(cap)}) :** réalisable en **projet phare**, ou en **2 tranches annuelles** avec cofinancement (Fonds Vert / Région Occitanie / Département).`;
+    }
+    return `✅ **Compatible avec le Budget Participatif (${pct} % de l’enveloppe de ${formatEuro(cap)}) :** dimensionnement adapté à une réalisation directe sur le mandat.`;
+  }
+
+  // Surcharge de l'estimateur citoyen (Hiérarchie : 1. Grands travaux lourds -> 2. Barème calibré factures -> 3. Barème standard -> 4. Marché éco-durable)
   window.estimateBudgetAndFeasibility = function (title, desc, theme, territoryKey) {
     applyCalibratedBaremeToRuntime();
     const rawCombined = `${title || ''} ${desc || ''} ${theme || ''}`;
     const text = rawCombined.toLowerCase();
     const normText = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const matched = BUDGET_BAREME.filter(b => b.keywords.some(k => text.includes(k)));
+
+    // 0. Détection prioritaire des grands travaux / infrastructures coûteuses
+    const heavyHit = HEAVY_INFRA_BENCHMARKS.find(h =>
+      h.keywords.some(k => normText.includes(k.normalize('NFD').replace(/[\u0300-\u036f]/g, '')))
+    );
 
     const breakdown = [];
     let total = 0;
+    let optimisticTotal = 0;
+    let optimisticSummary = '';
+    let optimalSummary = '';
+    let annualMaintenance = 0;
+    let timeframe = 'Court terme (6 à 12 mois)';
+    let scaleLabel = 'Aménagement de proximité';
+    let scopeAnalysis = '';
     const comps = new Set();
     const checks = [];
     let calibratedMatches = 0;
     let bestMargin = 0.15;
-    let sourceTier = 'bareme'; // 'calibrated' | 'bareme' | 'eco_search' | 'eco_generic'
+    let sourceTier = 'bareme'; // 'calibrated' | 'bareme' | 'eco_search' | 'eco_generic' | 'heavy_infra'
     let ecoMaterials = [];
     let pricePositioning = '';
     let searchLinks = [];
 
-    if (matched.length > 0) {
-      matched.slice(0, 3).forEach(m => {
-        breakdown.push({ label: m.label, cost: m.unitCost });
-        total += m.unitCost;
-        comps.add(m.comp);
-        checks.push(m.check);
-        if (m._calibrated) {
-          calibratedMatches++;
-          bestMargin = Math.min(bestMargin, m._marginPct || 0.11);
-        }
+    if (heavyHit) {
+      sourceTier = 'heavy_infra';
+      bestMargin = 0.20;
+      total = heavyHit.optimalCost;
+      optimisticTotal = heavyHit.optimisticCost;
+      annualMaintenance = Math.round((total * heavyHit.maintenanceRate) / 1000) * 1000;
+      timeframe = heavyHit.timeframe;
+      scaleLabel = total >= 3000000 ? 'Infrastructure majeure (PPI)' : 'Équipement structurant';
+      scopeAnalysis = `Ce projet implique des travaux lourds (${heavyHit.label.toLowerCase()}) dépassant un simple aménagement de quartier : il faut intégrer études préalables, génie civil/VRD, conformité réglementaire et aléas chantier.`;
+      optimisticSummary = 'Périmètre recentré sur l’essentiel, phasage par tranches, réutilisation d’existant et maîtrise stricte des finitions.';
+      optimalSummary = 'Dimensionnement pérenne sur 20–30 ans avec matériaux bas-carbone et performance énergétique réduisant le coût d’entretien annuel.';
+      heavyHit.breakdownRatios.forEach(r => {
+        breakdown.push({ label: r.label, cost: Math.round((total * r.ratio) / 1000) * 1000 });
       });
-      sourceTier = calibratedMatches > 0 ? 'calibrated' : 'bareme';
+      comps.add(heavyHit.comp);
+      checks.push(...heavyHit.checks);
+      ecoMaterials.push(heavyHit.ecoMaterials);
+      pricePositioning = 'Positionnement Qualité-Prix Optimal sur le cycle de vie complet (investissement + entretien sur 20 ans).';
+      searchLinks = buildEcoPriceSearchLinks(title || desc || heavyHit.label);
     } else {
-      // DERNIER RECOURS : Recherche dans le référentiel marché durable (Meilleur rapport Qualité-Prix + Matériaux écologiques)
-      const ecoMatches = ECO_MARKET_BENCHMARKS.filter(item =>
-        item.keywords.some(k => normText.includes(k.normalize('NFD').replace(/[\u0300-\u036f]/g, '')))
-      );
-      const qty = extractIdeaQuantity(rawCombined);
-
-      if (ecoMatches.length > 0) {
-        sourceTier = 'eco_search';
-        bestMargin = 0.16;
-        ecoMatches.slice(0, 2).forEach(em => {
-          const itemQty = ecoMatches.length === 1 ? qty : 1;
-          // Remise légère de volume si quantité > 1 tout en restant en milieu de gamme durable
-          const unit = itemQty > 1 ? Math.round(em.qualityPriceCost * 0.92) : em.qualityPriceCost;
-          const lineCost = Math.round((unit * itemQty) / 100) * 100;
-          breakdown.push({
-            label: `${itemQty > 1 ? `${itemQty} × ` : ''}${em.label}`,
-            cost: lineCost
-          });
-          total += lineCost;
-          comps.add(em.comp);
-          checks.push(em.check);
-          ecoMaterials.push(em.ecoMaterials);
-          pricePositioning = `Gamme retenue : **Meilleur rapport qualité-prix durable** (${formatEuro(em.qualityPriceCost)} — évite le low-cost fragile ~${formatEuro(em.lowCost)} et le surcoût haut de gamme ~${formatEuro(em.premiumCost)}).`;
+      const matched = BUDGET_BAREME.filter(b => b.keywords.some(k => text.includes(k)));
+      if (matched.length > 0) {
+        matched.slice(0, 3).forEach(m => {
+          breakdown.push({ label: m.label, cost: m.unitCost });
+          total += m.unitCost;
+          comps.add(m.comp);
+          checks.push(m.check);
+          if (m._calibrated) {
+            calibratedMatches++;
+            bestMargin = Math.min(bestMargin, m._marginPct || 0.11);
+          }
         });
-        searchLinks = buildEcoPriceSearchLinks(title || desc || 'aménagement écologique');
+        sourceTier = calibratedMatches > 0 ? 'calibrated' : 'bareme';
       } else {
-        // Dernier recours ultime : aucun poste connu -> estimation prudente Qualité-Prix Durable + recherche de prix éco-matériaux
-        sourceTier = 'eco_generic';
-        bestMargin = 0.2;
-        const fallbackMap = {
-          'Eau & Fraîcheur': { label: 'Aménagement fraîcheur éco-conçu (gamme qualité-prix durable)', cost: 38000, comp: 'Ville de Nîmes', eco: 'Essences méditerranéennes locales (Végétal Local), pierre sèche du Gard, sols perméables bas-carbone.' },
-          'Mobilité': { label: 'Aménagement mobilité douce durable (gamme qualité-prix)', cost: 65000, comp: 'Nîmes Métropole', eco: 'Acier/aluminium recyclé, bois certifié PEFC, marquage biosourcé sans solvants.' },
-          'Solidarité & Communs': { label: 'Équipement collectif durable (gamme qualité-prix)', cost: 48000, comp: 'Ville de Nîmes', eco: 'Mobilier de réemploi / économie circulaire, bois français certifié PEFC, peinture sans COV.' },
-          'Culture & Patrimoine': { label: 'Installation culturelle durable (gamme qualité-prix)', cost: 26000, comp: 'Ville de Nîmes', eco: 'Bois local PEFC/FSC, pierre locale, éclairage LED basse consommation réparable.' }
-        };
-        const fb = fallbackMap[theme] || { label: 'Équipement / aménagement citoyen (gamme qualité-prix durable)', cost: 28000, comp: 'Ville de Nîmes', eco: 'Privilégier le réemploi, le bois certifié PEFC/FSC local, la pierre locale ou les matériaux biosourcés et réparables.' };
-        breakdown.push({ label: fb.label, cost: fb.cost });
-        total = fb.cost;
-        comps.add(fb.comp);
-        ecoMaterials.push(fb.eco);
-        pricePositioning = 'Hors historique de factures : positionnement automatique sur le **meilleur rapport qualité-prix durable** (ni entrée de gamme jetable, ni surcoût prestige).';
-        checks.push('Demander 3 devis comparatifs (critères : durabilité, réparabilité et matériaux écologiques locaux).');
-        searchLinks = buildEcoPriceSearchLinks(title || desc || 'équipement public écologique');
-      }
-    }
+        const ecoMatches = ECO_MARKET_BENCHMARKS.filter(item =>
+          item.keywords.some(k => normText.includes(k.normalize('NFD').replace(/[\u0300-\u036f]/g, '')))
+        );
+        const qty = extractIdeaQuantity(rawCombined);
 
-    const studies = Math.round((total * 0.12) / 100) * 100;
-    breakdown.push({ label: 'Études techniques, sécurité & pose (~12%)', cost: studies });
-    total += studies;
+        if (ecoMatches.length > 0) {
+          sourceTier = 'eco_search';
+          bestMargin = 0.16;
+          ecoMatches.slice(0, 2).forEach(em => {
+            const itemQty = ecoMatches.length === 1 ? qty : 1;
+            const unit = itemQty > 1 ? Math.round(em.qualityPriceCost * 0.92) : em.qualityPriceCost;
+            const lineCost = Math.round((unit * itemQty) / 100) * 100;
+            breakdown.push({ label: `${itemQty > 1 ? `${itemQty} × ` : ''}${em.label}`, cost: lineCost });
+            total += lineCost;
+            comps.add(em.comp);
+            checks.push(em.check);
+            ecoMaterials.push(em.ecoMaterials);
+            pricePositioning = `Gamme retenue : **Meilleur rapport qualité-prix durable** (${formatEuro(em.qualityPriceCost)} — évite le low-cost fragile ~${formatEuro(em.lowCost)} et le surcoût haut de gamme ~${formatEuro(em.premiumCost)}).`;
+          });
+          searchLinks = buildEcoPriceSearchLinks(title || desc || 'aménagement écologique');
+        } else {
+          sourceTier = 'eco_generic';
+          bestMargin = 0.2;
+          const fallbackMap = {
+            'Eau & Fraîcheur': { label: 'Aménagement fraîcheur éco-conçu (gamme qualité-prix durable)', cost: 38000, comp: 'Ville de Nîmes', eco: 'Essences méditerranéennes locales (Végétal Local), pierre sèche du Gard, sols perméables bas-carbone.' },
+            'Mobilité': { label: 'Aménagement mobilité douce durable (gamme qualité-prix)', cost: 65000, comp: 'Nîmes Métropole', eco: 'Acier/aluminium recyclé, bois certifié PEFC, marquage biosourcé sans solvants.' },
+            'Solidarité & Communs': { label: 'Équipement collectif durable (gamme qualité-prix)', cost: 48000, comp: 'Ville de Nîmes', eco: 'Mobilier de réemploi / économie circulaire, bois français certifié PEFC, peinture sans COV.' },
+            'Culture & Patrimoine': { label: 'Installation culturelle durable (gamme qualité-prix)', cost: 26000, comp: 'Ville de Nîmes', eco: 'Bois local PEFC/FSC, pierre locale, éclairage LED basse consommation réparable.' }
+          };
+          const fb = fallbackMap[theme] || { label: 'Équipement / aménagement citoyen (gamme qualité-prix durable)', cost: 28000, comp: 'Ville de Nîmes', eco: 'Privilégier le réemploi, le bois certifié PEFC/FSC local, la pierre locale ou les matériaux biosourcés et réparables.' };
+          breakdown.push({ label: fb.label, cost: fb.cost });
+          total = fb.cost;
+          comps.add(fb.comp);
+          ecoMaterials.push(fb.eco);
+          pricePositioning = 'Hors historique de factures : positionnement automatique sur le **meilleur rapport qualité-prix durable** (ni entrée de gamme jetable, ni surcoût prestige).';
+          checks.push('Demander 3 devis comparatifs (critères : durabilité, réparabilité et matériaux écologiques locaux).');
+          searchLinks = buildEcoPriceSearchLinks(title || desc || 'équipement public écologique');
+        }
+      }
+
+      const studies = Math.round((total * 0.12) / 100) * 100;
+      const contingency = Math.round((total * 0.08) / 100) * 100;
+      breakdown.push({ label: 'Études techniques, sécurité & pose (~12%)', cost: studies });
+      breakdown.push({ label: 'Provision aléas & raccordements (~8%)', cost: contingency });
+      total += studies + contingency;
+      optimisticTotal = Math.max(1000, Math.round((total * 0.78) / 500) * 500);
+      annualMaintenance = Math.max(500, Math.round((total * 0.04) / 100) * 100);
+      scaleLabel = total > 200000 ? 'Équipement de quartier' : total > 50000 ? 'Aménagement intermédiaire' : 'Aménagement de proximité';
+      timeframe = total > 200000 ? 'Moyen terme (12 à 24 mois)' : 'Court terme (6 à 12 mois)';
+      scopeAnalysis = `Estimation calculée sur le périmètre complet (fournitures/travaux, études techniques 12 % et aléas 8 %).`;
+      optimisticSummary = 'Version sobre : réemploi / phasage simple, implantation sur foncier municipal sans gros dévoiement de réseaux.';
+      optimalSummary = 'Version durable : matériaux écologiques locaux résistants à la chaleur nîmoise, entretien réduit sur 15 ans.';
+    }
 
     const isHeritage = territoryKey === 'ecusson' || text.includes('arène') || text.includes('arene') || text.includes('maison carrée') || text.includes('écusson') || text.includes('ecusson');
     if (isHeritage) {
-      checks.unshift('Secteur sauvegardé (Écusson) : avis obligatoire de l’Architecte des Bâtiments de France (ABF) — privilégier des dispositifs réversibles sans perçage.');
+      checks.unshift('Secteur sauvegardé (Écusson) : avis obligatoire de l’Architecte des Bâtiments de France (ABF) — prévoir matériaux nobles/réversibles.');
     }
 
     let tier = '15000';
     let tierLabel = 'Petit aménagement / Fontaine / Bancs (~15 000 €)';
-    if (total > 200000) { tier = '280000'; tierLabel = 'Aménagement cyclable / Lieu partagé (~280 000 €)'; }
+    if (total > 500000) { tier = '1000000'; tierLabel = `Grand projet / Équipement structurant (~${formatEuro(total)})`; }
+    else if (total > 200000) { tier = '280000'; tierLabel = 'Aménagement cyclable / Lieu partagé (~280 000 €)'; }
     else if (total > 75000) { tier = '120000'; tierLabel = 'Ombrières / Aire de jeux inclusive (~120 000 €)'; }
     else if (total > 28000) { tier = '45000'; tierLabel = 'Micro-forêt / Végétalisation (~45 000 €)'; }
 
-    let feasibility = { level: 'Forte (réalisable < 12 mois)', color: '#1F5E3B', bg: '#EEF7F1', border: '#B8DBC4' };
-    if (total > 220000 || (isHeritage && total > 90000)) {
-      feasibility = { level: 'Complexe (études approfondies / co-financement)', color: '#1D3E63', bg: '#EDF3F9', border: '#C9DCF0' };
+    let feasibility = { level: 'Forte (réalisable < 12 mois)', color: '#1F5E3B', bg: '#EEF7F1', border: '#B8DBC4', timeframe };
+    if (total > 1500000) {
+      feasibility = { level: `Projet majeur pluriannuel (${timeframe} · co-financement requis)`, color: '#9B162D', bg: '#FDF2F4', border: '#F5CCD4', timeframe };
+    } else if (total > 220000 || (isHeritage && total > 90000)) {
+      feasibility = { level: `Complexe (${timeframe} · études / co-financement)`, color: '#1D3E63', bg: '#EDF3F9', border: '#C9DCF0', timeframe };
     } else if (total > 75000 || isHeritage) {
-      feasibility = { level: 'Moyenne (faisable avec ajustements techniques)', color: '#9A6512', bg: '#FCF6E8', border: '#EFE0B9' };
+      feasibility = { level: `Moyenne (${timeframe} · ajustements techniques)`, color: '#9A6512', bg: '#FCF6E8', border: '#EFE0B9', timeframe };
     }
 
     const margin = sourceTier === 'calibrated' ? bestMargin : (sourceTier === 'bareme' ? 0.15 : bestMargin);
-    const roundStep = total >= 10000 ? 1000 : 100;
-    const lowEst = Math.max(500, Math.round((total * (1 - margin)) / roundStep) * roundStep);
-    const highEst = Math.round((total * (1 + margin)) / roundStep) * roundStep;
+    const roundStep = total >= 100000 ? 10000 : total >= 10000 ? 1000 : 100;
+    const lowEst = optimisticTotal || Math.max(500, Math.round((total * (1 - margin)) / roundStep) * roundStep);
+    const highEst = Math.round((total * (1 + margin * 0.6)) / roundStep) * roundStep;
     const competence = comps.size > 1 ? 'Ville de Nîmes + Nîmes Métropole' : [...comps][0];
 
     if (sourceTier === 'calibrated') {
       checks.push('Barème municipal actualisé (données agrégées anonymisées — précision renforcée).');
-    } else if (sourceTier === 'eco_search' || sourceTier === 'eco_generic') {
+    } else if (ecoMaterials.length) {
       checks.unshift(`🌿 Matériaux écologiques prioritaires : ${ecoMaterials[0]}`);
     }
 
     const sourceLabels = {
       calibrated: 'Barème municipal actualisé (données agrégées anonymisées)',
       bareme: 'Barème municipal de référence',
-      eco_search: 'Recherche prix marché — Meilleur rapport qualité-prix & matériaux écologiques',
-      eco_generic: 'Estimation de dernier recours — Gamme qualité-prix durable & éco-matériaux'
+      heavy_infra: 'Référentiel travaux publics & infrastructures (cycle de vie 20 ans)',
+      eco_search: 'Référentiel marché — Meilleur rapport qualité-prix & éco-matériaux',
+      eco_generic: 'Estimation qualité-prix durable & éco-matériaux'
     };
 
     return {
       estimatedTotal: total,
       rangeLabel: `${formatEuro(lowEst)} à ${formatEuro(highEst)}`,
+      optimistic: { total: lowEst, label: 'Version Optimiste / Maîtrisée', summary: optimisticSummary },
+      optimal: { total: total, label: 'Version Qualité-Prix Optimal & Éco', summary: optimalSummary },
+      selectedScenario: 'optimal',
+      annualMaintenance,
+      scaleLabel,
+      scopeAnalysis,
+      budgetImpact: buildBudgetImpactNote(total),
       tier,
       tierLabel,
       competence,
       feasibility,
       breakdown,
-      checks: checks.slice(0, 3),
+      checks: checks.slice(0, 4),
       isCalibrated: sourceTier === 'calibrated',
+      isAiReasoned: false,
       sourceTier,
       sourceLabel: sourceLabels[sourceTier],
       pricePositioning,
@@ -607,6 +837,187 @@
       searchLinks,
       marginPct: Math.round(margin * 100)
     };
+  };
+
+  // MOTEUR D'ANALYSE ÉCONOMISTE IA APPROFONDIE (réfléchit vraiment sur l'ampleur réelle des travaux, même sans factures fournisseurs)
+  async function runDeepNemaCostEstimation({ title, desc, theme, territoryKey }) {
+    const localEst = estimateBudgetAndFeasibility(title, desc, theme, territoryKey);
+    if (!isDeviceOnline() || adminOfflineSimMode || !isGenerativeAiActive()) {
+      return localEst;
+    }
+
+    const qObj = typeof getQuarter === 'function' ? getQuarter(territoryKey || 'all') : { full: 'Nîmes' };
+    const calKeys = Object.keys(adminStore.calibratedBareme || {});
+    const calSummary = calKeys.length
+      ? calKeys.map(k => `${BAREME_SHORT_LABELS[k] || k}: ~${formatEuro(adminStore.calibratedBareme[k].calibratedCost)}`).join(' ; ')
+      : 'Aucune facture municipale calibrée sur ce poste — appuyez-vous sur les coûts réels des marchés publics français 2025-2026.';
+
+    const economistPrompt = `Tu es un ingénieur économiste de la construction et des marchés publics français (maîtrise d'œuvre urbaine, BTP, VRD, équipements publics) qui conseille la Ville de Nîmes.
+Analyse en profondeur l'ampleur RÉELLE des travaux pour cette idée citoyenne — ne la sous-estime JAMAIS si c'est un projet lourd (bâtiment, parking, pont, piscine, voirie complète, transport, grand parc, énergie, etc.) et ne la surestime pas si c'est un petit aménagement.
+
+IDÉE À CHIFFRER :
+- Titre : "${String(title || '').slice(0, 160)}"
+- Description / contexte : "${String(desc || title || '').slice(0, 500)}"
+- Thème : "${theme || 'Général'}"
+- Quartier : "${qObj.full}" ${territoryKey === 'ecusson' ? '(SECTEUR SAUVEGARDÉ ABF + sous-sol archéologique sensible)' : ''}
+- Repères internes anonymisés (si pertinents) : ${calSummary}
+- Enveloppe du Budget Participatif communal : ${formatEuro(state.budgetCap || 1500000)}
+
+CONSIGNES DE CHIFFRAGE STRICTES :
+1. Calcule 2 scénarios bien distincts et réalistes en euros TTC (marchés publics France 2026) :
+   - "optimistic" : Version Optimiste / Maîtrisée (périmètre essentiel, phasage sobre, réemploi, optimisation technique sans sacrifier la sécurité).
+   - "optimal" : Version Qualité-Prix Optimal & Écologique (meilleur rapport durabilité/coût sur 15-25 ans, matériaux biosourcés/locaux/réparables, ni low-cost fragile ni luxe inutile). Doit être supérieur à optimistic.
+2. Décompose la version "optimal" en 4 à 6 postes concrets et exhaustifs (ex : Études/MOE 10-14 %, Foncier/VRD/Réseaux/Terrassement, Gros œuvre ou Fournitures & pose, Aménagements/PMR/Sécurité, Aléas 10-12 %) dont la SOMME est égale à optimal.total.
+3. Estime le coût annuel d'entretien/exploitation (annualMaintenance en €/an).
+4. Évalue honnêtement l'impact sur l'enveloppe de ${formatEuro(state.budgetCap || 1500000)} (si le projet est trop coûteux, propose une Tranche 1 phasable et des cofinancements : Fonds Vert, DSIL, Région Occitanie, Département, ADEME, FEDER).
+
+RÉPONDS UNIQUEMENT EN JSON STRICT (sans markdown, sans texte avant/après) :
+{
+  "scaleLabel": "Aménagement de proximité | Équipement de quartier | Travaux lourds | Infrastructure majeure (PPI)",
+  "competence": "Ville de Nîmes | Nîmes Métropole | Ville de Nîmes + Nîmes Métropole | Co-portage Ville / Agglo / Région / État",
+  "scopeAnalysis": "2 phrases très claires expliquant l'ampleur réelle des travaux, ce qui pèse le plus dans le prix et les contraintes locales.",
+  "optimistic": { "total": 120000, "summary": "1 phrase expliquant ce que couvre la version optimiste/sobre." },
+  "optimal": { "total": 180000, "summary": "1 phrase expliquant pourquoi cette version offre le meilleur rapport qualité-prix durable et écologique." },
+  "breakdown": [
+    { "label": "Nom clair du poste", "cost": 25000 }
+  ],
+  "annualMaintenance": 6000,
+  "ecoMaterials": "Matériaux écologiques, locaux et durables précis recommandés.",
+  "timeframe": "ex : 12 à 18 mois",
+  "feasibilityLevel": "ex : Complexe (études approfondies & cofinancement)",
+  "budgetImpact": "1 à 2 phrases sur la compatibilité avec le budget participatif + pistes concrètes de phasage / cofinancement.",
+  "checks": ["Point technique / réglementaire 1", "Point technique / réglementaire 2", "Point technique / réglementaire 3"]
+}`;
+
+    try {
+      const raw = await callGenerativeBrain(economistPrompt, 'admin');
+      if (!raw) return localEst;
+      const m = raw.match(/\{[\s\S]*\}/);
+      if (!m) return localEst;
+      const ai = JSON.parse(m[0]);
+      const optTotal = Math.round(Number(ai.optimal && ai.optimal.total) || 0);
+      const lowTotal = Math.round(Number(ai.optimistic && ai.optimistic.total) || 0);
+      if (!optTotal || optTotal < 500 || !Array.isArray(ai.breakdown) || !ai.breakdown.length) return localEst;
+
+      const cleanBreakdown = ai.breakdown
+        .filter(b => b && b.label && Number(b.cost) > 0)
+        .slice(0, 7)
+        .map(b => ({ label: String(b.label).slice(0, 95), cost: Math.round(Number(b.cost)) }));
+      if (!cleanBreakdown.length) return localEst;
+
+      const sumBreakdown = cleanBreakdown.reduce((a, b) => a + b.cost, 0);
+      const finalOptimal = sumBreakdown > 0 ? sumBreakdown : optTotal;
+      const finalOptimistic = (lowTotal > 0 && lowTotal < finalOptimal) ? lowTotal : Math.round(finalOptimal * 0.76);
+      const annualMaint = Math.max(0, Math.round(Number(ai.annualMaintenance) || Math.round(finalOptimal * 0.03)));
+      const tf = String(ai.timeframe || localEst.feasibility.timeframe);
+
+      let feasStyle = { color: '#1F5E3B', bg: '#EEF7F1', border: '#B8DBC4' };
+      if (finalOptimal > (state.budgetCap || 1500000)) feasStyle = { color: '#9B162D', bg: '#FDF2F4', border: '#F5CCD4' };
+      else if (finalOptimal > 220000) feasStyle = { color: '#1D3E63', bg: '#EDF3F9', border: '#C9DCF0' };
+      else if (finalOptimal > 75000) feasStyle = { color: '#9A6512', bg: '#FCF6E8', border: '#EFE0B9' };
+
+      let tier = '15000';
+      let tierLabel = 'Petit aménagement / Fontaine / Bancs (~15 000 €)';
+      if (finalOptimal > 500000) { tier = '1000000'; tierLabel = `Grand projet / Équipement structurant (~${formatEuro(finalOptimal)})`; }
+      else if (finalOptimal > 200000) { tier = '280000'; tierLabel = 'Aménagement cyclable / Lieu partagé (~280 000 €)'; }
+      else if (finalOptimal > 75000) { tier = '120000'; tierLabel = 'Ombrières / Aire de jeux inclusive (~120 000 €)'; }
+      else if (finalOptimal > 28000) { tier = '45000'; tierLabel = 'Micro-forêt / Végétalisation (~45 000 €)'; }
+
+      return {
+        ...localEst,
+        estimatedTotal: finalOptimal,
+        rangeLabel: `${formatEuro(finalOptimistic)} (optimiste) → ${formatEuro(finalOptimal)} (qualité-prix optimal)`,
+        optimistic: {
+          total: finalOptimistic,
+          label: 'Version Optimiste / Maîtrisée',
+          summary: String((ai.optimistic && ai.optimistic.summary) || localEst.optimistic.summary)
+        },
+        optimal: {
+          total: finalOptimal,
+          label: 'Version Qualité-Prix Optimal & Éco',
+          summary: String((ai.optimal && ai.optimal.summary) || localEst.optimal.summary)
+        },
+        selectedScenario: 'optimal',
+        annualMaintenance: annualMaint,
+        scaleLabel: String(ai.scaleLabel || localEst.scaleLabel),
+        scopeAnalysis: String(ai.scopeAnalysis || localEst.scopeAnalysis),
+        budgetImpact: String(ai.budgetImpact || buildBudgetImpactNote(finalOptimal)),
+        competence: String(ai.competence || localEst.competence),
+        tier,
+        tierLabel,
+        feasibility: {
+          level: String(ai.feasibilityLevel || localEst.feasibility.level),
+          timeframe: tf,
+          ...feasStyle
+        },
+        breakdown: cleanBreakdown,
+        ecoMaterials: ai.ecoMaterials ? [String(ai.ecoMaterials)] : localEst.ecoMaterials,
+        checks: Array.isArray(ai.checks) && ai.checks.length ? ai.checks.slice(0, 4).map(String) : localEst.checks,
+        isAiReasoned: true,
+        sourceTier: localEst.isCalibrated ? 'calibrated' : 'ai_economist',
+        sourceLabel: localEst.isCalibrated
+          ? 'Analyse économiste Néma + barèmes municipaux calibrés'
+          : 'Analyse économiste Néma · Ampleur réelle & matériaux écologiques'
+      };
+    } catch (e) {
+      return localEst;
+    }
+  }
+
+  window.selectStudioEstimateScenario = function (scenarioKey) {
+    const est = state.studioEstimate;
+    if (!est || !est[scenarioKey]) return;
+    est.selectedScenario = scenarioKey;
+    est.estimatedTotal = est[scenarioKey].total;
+    state.draft.costLabel = `${est[scenarioKey].label} (${formatEuro(est[scenarioKey].total)})`;
+    render();
+    showToast(`Scénario retenu : ${est[scenarioKey].label} (${formatEuro(est[scenarioKey].total)})`);
+  };
+
+  window.runNemaStudioEstimate = async function (silent) {
+    const d = state.draft;
+    if (!d.title.trim() && !d.constat.trim()) {
+      showToast('Décrivez d’abord votre idée à l’étape 1 pour que Néma analyse l’ampleur des travaux.');
+      return;
+    }
+    state.studioEstimating = true;
+    render();
+    const est = await runDeepNemaCostEstimation({
+      title: d.title,
+      desc: d.constat,
+      theme: d.theme,
+      territoryKey: d.territory
+    });
+    state.studioEstimating = false;
+    state.studioEstimate = est;
+    d.costTier = est.tier;
+    d.costLabel = est.tierLabel;
+    d.competence = est.competence;
+    if (!silent) {
+      render();
+      showToast(`✨ Analyse Néma prête : ${formatEuro(est.optimistic.total)} (optimiste) → ${formatEuro(est.optimal.total)} (optimal)`);
+    }
+  };
+
+  window.applyDeepChatEstimateToStudio = function (ideaText) {
+    if (typeof closeAiDrawer === 'function') closeAiDrawer();
+    if (typeof innov !== 'undefined') { innov.studioMode = 'idea'; saveInnovStore(); }
+    state.activeTab = 'studio';
+    state.studioStep = 3;
+    if (!state.draft.title.trim()) state.draft.title = ideaText;
+    if (!state.draft.constat.trim()) state.draft.constat = ideaText;
+    const cached = window.__lastNemaDeepEstimate;
+    if (cached && cached.est) {
+      state.studioEstimate = cached.est;
+      state.draft.costTier = cached.est.tier;
+      state.draft.costLabel = cached.est.tierLabel;
+      state.draft.competence = cached.est.competence;
+      render();
+      showToast('✨ Chiffrage complet Néma importé dans l’étape 3 !');
+    } else {
+      render();
+      runNemaStudioEstimate(false);
+    }
   };
 
   function renderAdminAnnouncementBanner() {
@@ -2866,7 +3277,9 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
     // 1. Commandes directes exécutables (ex. "Agrandis le texte", "Ouvre code foyer", "Signaler un problème")
     const cmdHit = tryDirectCitizenCommand(norm);
     const naturalSignal = !cmdHit ? detectNaturalSignalIntent(userText, norm) : null;
-    const wantsEstimate = /(estime|estimation|combien coute|combien pour|faisabilit|bareme|cout d |prix d |tarif d |chiffrer|chiffrage)/.test(norm) && !/(code foyer|procuration|impot|carte grise|passeport|cni|identite|permis|timbre|tango|bus|train|sncf|cantine|stationnement|parking|piscine|musee|arenes|billet|abonnement|eau|loyer)/.test(norm);
+    const asksTicketOrFee = /(code foyer|procuration|impot|carte grise|passeport|cni|identite|permis|timbre|tango|ticket|billet|abonnement|loyer|entree|facture d eau|prix du m3|tarif cantine|tarif bus|tarif train|tarif piscine|tarif musee|tarif stationnement)/.test(norm);
+    const mentionsProjectBuild = /(estime|estimation|chiffrer|chiffrage|faisabilit|construire|creer|amenager|installer|pose |poser|renover|requalifier|nouvelle|nouveau|travaux|fontaine|souterrain)/.test(norm);
+    const wantsEstimate = /(estime|estimation|combien coute|combien pour|faisabilit|bareme|cout d |prix d |tarif d |chiffrer|chiffrage)/.test(norm) && (!asksTicketOrFee || mentionsProjectBuild);
     const explicitFix = /^(corrige|corriges|corriger|orthographe|reformule)\s*:?\s*/i.test(userText);
 
     if (cmdHit) {
@@ -2930,30 +3343,30 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
 
         if (wantsEstimate) {
           const cleanIdea = userText.replace(/.*?(estime[rz]?|faisabilité|combien coûte|combien coute|combien pour|chiffrer|prix d['’]?une?|co[ûu]t d['’]?une?)[^:]*:?\s*/i, '').trim() || userText;
-          const est = estimateBudgetAndFeasibility(cleanIdea, cleanIdea, '', norm.includes('ecusson') ? 'ecusson' : 'all');
+          const qHit = QUARTERS.find(q => norm.includes(normalizeFr(q.key)) || norm.includes(normalizeFr(q.short.split('/')[0])));
+          const est = await runDeepNemaCostEstimation({
+            title: cleanIdea,
+            desc: userText,
+            theme: '',
+            territoryKey: qHit ? qHit.key : (norm.includes('ecusson') ? 'ecusson' : 'all')
+          });
+          window.__lastNemaDeepEstimate = { idea: cleanIdea, est };
           const lines = est.breakdown.map(b => `• ${b.label} : **${formatEuro(b.cost)}**`).join('\n');
           const safeIdea = cleanIdea.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
-          const isEcoFallback = est.sourceTier === 'eco_search' || est.sourceTier === 'eco_generic';
-          reply.badge = est.sourceTier === 'calibrated'
-            ? '💶 Estimation calibrée (±' + est.marginPct + '%)'
-            : isEcoFallback
-              ? '🌿 Qualité-Prix & Éco-matériaux'
-              : '💶 Estimation indicative';
+          reply.badge = est.isAiReasoned
+            ? `✨ Néma · Chiffrage ${est.scaleLabel}`
+            : est.sourceTier === 'calibrated'
+              ? '💶 Estimation calibrée (±' + est.marginPct + '%)'
+              : `🌿 ${est.scaleLabel}`;
 
-          let extraSection = '';
-          if (est.ecoMaterials && est.ecoMaterials.length) {
-            extraSection += `\n🌿 **Matériaux éco conseillés :** ${est.ecoMaterials[0]}`;
-          }
-          let llmNote = '';
-          if (est.sourceTier === 'eco_generic' && isGenerativeAiActive()) {
-            const llmEst = await callGenerativeBrain(`Donne une estimation courte et claire (3 lignes max) en meilleur rapport qualité-prix durable + matériaux écologiques pour : "${cleanIdea}".`, 'citizen');
-            if (llmEst) llmNote = `\n\n🧠 **Complément IA :**\n${llmEst}`;
-          }
+          const ecoTxt = (est.ecoMaterials && est.ecoMaterials.length) ? `\n🌿 **Matériaux éco recommandés :** ${est.ecoMaterials[0]}` : '';
+          const maintTxt = est.annualMaintenance ? `\n🔧 **Entretien / exploitation annuel estimé :** ~**${formatEuro(est.annualMaintenance)}/an**` : '';
+          const impactTxt = est.budgetImpact ? `\n\n${est.budgetImpact}` : '';
 
-          reply.text = `Pour **${cleanIdea}**, comptez environ **${est.rangeLabel}** (~${formatEuro(est.estimatedTotal)}), côté **${est.competence}**.\n\n**Faisabilité :** ${est.feasibility.level}${extraSection}\n\n**Détail :**\n${lines}${llmNote}`;
+          reply.text = `**${est.scaleLabel}** · *${est.competence}*\n${est.scopeAnalysis}\n\n🟢 **Version Optimiste / Maîtrisée : ${formatEuro(est.optimistic.total)}**\n*${est.optimistic.summary}*\n\n🌿 **Version Qualité-Prix Optimal & Écologique : ${formatEuro(est.optimal.total)}** *(recommandée)*\n*${est.optimal.summary}*\n\n**Détail des travaux (version Qualité-Prix Optimal) :**\n${lines}${maintTxt}${ecoTxt}\n\n**Faisabilité :** ${est.feasibility.level}${impactTxt}`;
           reply.sources = est.searchLinks && est.searchLinks.length ? est.searchLinks : [];
-          reply.actions = [{ label: '➕ Utiliser dans le Studio d’Idées →', fn: `aiApplyEstimateToStudio('${safeIdea}')` }];
+          reply.actions = [{ label: '➕ Utiliser ce chiffrage dans le Studio →', fn: `applyDeepChatEstimateToStudio('${safeIdea}')` }];
         } else if (explicitFix || looksLikeDraftSentence) {
           const safeArg = check.corrected.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
           reply.badge = '✍️ Texte corrigé';

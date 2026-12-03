@@ -1629,36 +1629,68 @@
           { val: '15000', label: 'Petit aménagement / Fontaine / Bancs (~15 000 €)' },
           { val: '45000', label: 'Micro-forêt / Végétalisation (~45 000 €)' },
           { val: '120000', label: 'Ombrières / Aire de jeux inclusive (~120 000 €)' },
-          { val: '280000', label: 'Aménagement cyclable / Lieu partagé (~280 000 €)' }
+          { val: '280000', label: 'Aménagement cyclable / Lieu partagé (~280 000 €)' },
+          { val: '1000000', label: 'Grand équipement / Travaux lourds (> 500 000 € · Co-financement)' }
         ];
         const est = state.studioEstimate;
+        const selScen = (est && est.selectedScenario) || 'optimal';
         stepBody = `
           <div class="space-y-2.5">
-            <!-- BOUTON ESTIMATEUR IA NÉMA -->
+            <!-- BOUTON ESTIMATEUR ÉCONOMISTE IA NÉMA -->
             <div class="p-3 rounded-xl bg-[#EDF3F9] border border-[#C9DCF0] space-y-2">
-              <div class="text-xs text-[#1D3E63]"><strong>Pas d’idée du coût ou de la faisabilité ?</strong> Laissez Néma analyser votre projet d’après le barème municipal.</div>
-              <button type="button" onclick="runNemaStudioEstimate(false)" class="w-full py-2 rounded-xl bg-[#1D3E63] hover:bg-[#152E4A] text-white text-xs font-bold cursor-pointer">
-                ✨ Estimer mon budget &amp; ma faisabilité avec Néma
+              <div class="text-xs text-[#1D3E63]"><strong>Chiffrage approfondi Néma :</strong> analyse toute l’ampleur réelle des travaux en <strong>2 versions</strong> (<em>Optimiste</em> vs <em>Qualité-Prix Optimal &amp; Écologique</em>).</div>
+              <button type="button" ${state.studioEstimating ? 'disabled' : ''} onclick="runNemaStudioEstimate(false)" class="w-full py-2.5 rounded-xl bg-[#1D3E63] hover:bg-[#152E4A] text-white text-xs font-extrabold cursor-pointer">
+                ${state.studioEstimating ? '⏳ Néma analyse l’ampleur des travaux…' : '✨ Analyser & chiffrer les 2 scénarios avec Néma'}
               </button>
             </div>
 
-            ${est ? `
-              <div class="p-3 rounded-xl border space-y-2 text-xs animate-fade" style="background:${est.feasibility.bg}; border-color:${est.feasibility.border};">
+            ${state.studioEstimating ? `
+              <div class="p-3.5 rounded-xl bg-white border border-[#C9DCF0] text-xs text-[#1D3E63] animate-pulse space-y-1">
+                <div class="font-bold">✨ Néma cherche et chiffre chaque poste…</div>
+                <div class="text-[11px] text-[#57534E]">Études/MOE, VRD, gros œuvre ou fournitures, matériaux écologiques, entretien annuel et impact sur le budget participatif.</div>
+              </div>
+            ` : est ? `
+              <div class="p-3 rounded-xl border space-y-2.5 text-xs animate-fade" style="background:${est.feasibility.bg}; border-color:${est.feasibility.border};">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="font-bold" style="color:${est.feasibility.color}">✨ Estimation indicative Néma</span>
-                  <span class="font-extrabold tabular-nums text-[#1C1917]">${est.rangeLabel}</span>
+                  <span class="font-extrabold" style="color:${est.feasibility.color}">✨ ${escapeHtml(est.scaleLabel || 'Analyse Néma')}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-white/90 text-[10px] font-bold text-[#1D3E63]">${escapeHtml(est.competence)}</span>
                 </div>
-                <div class="text-[11px] font-bold" style="color:${est.feasibility.color}">Faisabilité : ${est.feasibility.level}</div>
-                <div class="text-[11px] text-[#1C1917]"><strong>Compétence probable :</strong> ${est.competence}</div>
-                <div class="bg-white/80 rounded-lg p-2 space-y-1 text-[11px]">
-                  <div class="font-bold text-[#1C1917]">Détail selon le barème :</div>
-                  ${est.breakdown.map(b => `<div class="flex justify-between gap-2"><span>• ${b.label}</span><strong class="tabular-nums shrink-0">${formatEuro(b.cost)}</strong></div>`).join('')}
+
+                ${est.scopeAnalysis ? `<p class="text-[11.5px] text-[#1C1917] leading-relaxed bg-white/80 rounded-lg p-2">${escapeHtml(est.scopeAnalysis)}</p>` : ''}
+
+                <!-- 2 SCÉNARIOS COMPARÉS CLIQUABLES -->
+                ${est.optimistic && est.optimal ? `
+                  <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="selectStudioEstimateScenario('optimistic')" class="text-left p-2.5 rounded-xl border-2 cursor-pointer transition ${selScen === 'optimistic' ? 'bg-white border-[#1F5E3B] shadow-sm' : 'bg-white/70 border-[#E4DCCE]'}">
+                      <div class="text-[10px] font-extrabold uppercase text-[#1F5E3B]">🟢 Version Optimiste</div>
+                      <div class="font-roman text-sm font-extrabold text-[#1C1917] tabular-nums mt-0.5">${formatEuro(est.optimistic.total)}</div>
+                      <p class="text-[10.5px] text-[#57534E] mt-1 leading-snug">${escapeHtml(est.optimistic.summary)}</p>
+                    </button>
+                    <button type="button" onclick="selectStudioEstimateScenario('optimal')" class="text-left p-2.5 rounded-xl border-2 cursor-pointer transition ${selScen === 'optimal' ? 'bg-white border-[#1D3E63] shadow-sm' : 'bg-white/70 border-[#E4DCCE]'}">
+                      <div class="text-[10px] font-extrabold uppercase text-[#1D3E63]">🌿 Qualité-Prix Optimal ★</div>
+                      <div class="font-roman text-sm font-extrabold text-[#1C1917] tabular-nums mt-0.5">${formatEuro(est.optimal.total)}</div>
+                      <p class="text-[10.5px] text-[#57534E] mt-1 leading-snug">${escapeHtml(est.optimal.summary)}</p>
+                    </button>
+                  </div>
+                ` : ''}
+
+                <div class="text-[11px] font-bold" style="color:${est.feasibility.color}">Faisabilité : ${escapeHtml(est.feasibility.level)}</div>
+
+                <div class="bg-white/90 rounded-lg p-2.5 space-y-1 text-[11px]">
+                  <div class="font-bold text-[#1C1917] pb-0.5 border-b border-[#EFEAE0]">Décomposition complète (version Qualité-Prix Optimal) :</div>
+                  ${est.breakdown.map(b => `<div class="flex justify-between gap-2"><span>• ${escapeHtml(b.label)}</span><strong class="tabular-nums shrink-0">${formatEuro(b.cost)}</strong></div>`).join('')}
+                  ${est.annualMaintenance ? `<div class="flex justify-between gap-2 pt-1 mt-1 border-t border-[#EFEAE0] text-[#1D3E63]"><span>🔧 Entretien / exploitation annuel estimé</span><strong class="tabular-nums shrink-0">~${formatEuro(est.annualMaintenance)}/an</strong></div>` : ''}
                 </div>
+
+                ${est.ecoMaterials && est.ecoMaterials.length ? `<div class="bg-[#EEF7F1] border border-[#B8DBC4] rounded-lg p-2 text-[11px] text-[#1F5E3B]"><strong>🌿 Matériaux écologiques recommandés :</strong> ${escapeHtml(est.ecoMaterials[0])}</div>` : ''}
+
+                ${est.budgetImpact ? `<div class="bg-white/90 border border-[#E4DCCE] rounded-lg p-2 text-[11px] text-[#1C1917] leading-relaxed">${escapeHtml(est.budgetImpact).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</div>` : ''}
+
                 <div class="text-[11px] text-[#44403C] space-y-0.5">
-                  <div class="font-bold">Points techniques à anticiper :</div>
-                  ${est.checks.map(c => `<div>– ${c}</div>`).join('')}
+                  <div class="font-bold">Points techniques &amp; réglementaires à anticiper :</div>
+                  ${est.checks.map(c => `<div>– ${escapeHtml(c)}</div>`).join('')}
                 </div>
-                <div class="text-[10px] italic text-[#57534E]">À titre indicatif uniquement — l’instruction finale appartient aux services techniques.</div>
+                <div class="text-[10px] italic text-[#57534E]">${escapeHtml(est.sourceLabel || 'Estimation indicative Néma')} — l’instruction finale appartient aux services techniques.</div>
               </div>
             ` : ''}
 
@@ -1935,6 +1967,6 @@
     syncA11yPanel();
     render();
   </script>
-  <script src="./nema-pro.js?v=6.0"></script>
+  <script src="./nema-pro.js?v=6.1"></script>
 </body>
 </html>
