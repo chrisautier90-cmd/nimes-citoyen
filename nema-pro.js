@@ -558,7 +558,7 @@
       ]
     },
     {
-      keywords: ['ecole', 'école', 'groupe scolaire', 'creche', 'crèche', 'gymnase', 'mediatheque', 'médiathèque', 'maison de quartier', 'centre social', 'halles', 'marche couvert', 'marché couvert'],
+      keywords: ['nouvelle ecole', 'nouvelle école', 'construire une ecole', 'construire une école', 'groupe scolaire', 'construire une creche', 'creer une creche', 'nouvelle creche', 'construire un gymnase', 'nouveau gymnase', 'construire une mediatheque', 'nouvelle mediatheque', 'construire un centre social', 'marche couvert', 'marché couvert'],
       label: 'Construction ou réhabilitation énergétique complète d’équipement public de quartier',
       optimisticCost: 1400000,
       optimalCost: 2400000,
@@ -835,9 +835,129 @@
       pricePositioning,
       ecoMaterials,
       searchLinks,
-      marginPct: Math.round(margin * 100)
+      marginPct: Math.round(margin * 100),
+      ecoAudit: computeScientificEcoAudit(title, desc, theme)
     };
   };
+
+
+  // ===========================================================================
+  // AUDIT SCIENTIFIQUE ÉCOLOGIQUE LONG TERME (BRGM / INRAE / OFB / CEREMA / ADEME / CNRS)
+  // Basé sur la science et les professionnels — JAMAIS sur le greenwashing ou médias classiques
+  // ===========================================================================
+  window.computeScientificEcoAudit = function (title, desc, theme) {
+    const raw = `${title || ''} ${desc || ''} ${theme || ''}`.toLowerCase();
+    const norm = typeof normalizeFr === 'function' ? normalizeFr(raw) : raw;
+
+    // 1. ALERTE ROUGE : Accaparement / stockage massif d'eau (citernes souterraines, bassines, pompage nappe, détournement)
+    const waterCaptureHeavy = /(citerne[s]? souterraine[s]?|cuve[s]? souterraine[s]?|mega ?bassine|bassine[s]?|retenue[s]? collinaire[s]?|retenue[s]? d eau|accapar|capter toute l eau|stocker toute l eau|reservoir[s]? souterrain[s]?|forage|pomper la nappe|pompage nappe|detourner.*(eau|riviere|gardon|source))/.test(norm);
+    if (waterCaptureHeavy) {
+      return {
+        level: 'red',
+        badge: '🔴 Alerte Écologique Long Terme · Cycle de l’eau',
+        verdict: 'Incompatible avec une vision écologique à long terme : risque d’accaparement de la ressource et d’assèchement des sols/nappes.',
+        scientificAnalysis: 'Selon les hydrogéologues et agronomes (BRGM, INRAE, CNRS, OFB), capter et enfermer massivement l’eau de pluie ou de ruissellement dans des citernes souterraines étanches (ou pomper les nappes) rompt le cycle naturel de l’eau : les sols sont privés d’infiltration, la recharge des nappes phréatiques baisse, la vie microbienne et les arbres souffrent, et les milieux aval s’assèchent — sans compter le fort coût carbone du terrassement et du béton/PEHD (ACV ADEME).',
+        longTermRisk: 'Privation de la recharge hydrique des sols et des nappes locales (cadereaux, karst nîmois, nappe de la Vistrenque et épisodes cévenols), dépendance technique coûteuse et aggravation de la sécheresse des sols sur 20–50 ans.',
+        scientificAlternative: 'Privilégier la désimperméabilisation pleine terre, les noues végétalisées d’infiltration, jardins de pluie et faïsses/restanques qui rendent l’eau directement à la terre et aux nappes (recommandations BRGM / CEREMA / INRAE). Réserver la récupération d’eau uniquement à de petits volumes sur toitures déjà imperméabilisées.',
+        scientificRefs: ['BRGM (Hydrogéologie)', 'INRAE (Cycle eau & sols)', 'OFB (Milieux aquatiques)', 'CEREMA (Gestion intégrée eaux pluviales)']
+      };
+    }
+
+    // 2. ALERTE ROUGE : Artificialisation lourde, bétonisation, gazon synthétique, parking bitumé/souterrain, route neuve
+    const artificialisationRed = /(parking souterrain|parking bitume|parking goudron|gazon synthetique|pelouse synthetique|pelouse artificielle|betonner|goudronner|asphalte|route neuve|autoroute|centre commercial|parking de [0-9]+ places|grand parking)/.test(norm);
+    if (artificialisationRed) {
+      return {
+        level: 'red',
+        badge: '🔴 Alerte Écologique Long Terme · Artificialisation & Carbone',
+        verdict: 'Non conforme à une vision écologique durable : artificialisation irréversible, fort bilan carbone et aggravation des îlots de chaleur.',
+        scientificAnalysis: 'Selon le CEREMA, l’ADEME et l’INRAE (loi ZAN), l’excavation et le bétonnage massif génèrent des émissions massives de CO₂ (ciment Portland ~8 % des émissions mondiales), détruisent définitivement les fonctions biologiques et filtrantes du sol, et aggravent le ruissellement lors des épisodes cévenols. Les gazons synthétiques relarguent des microplastiques/PFAS (ANSES/OFB) et dépassent 60 °C au soleil.',
+        longTermRisk: 'Perte irréversible de sols vivants, accentuation des crues par ruissellement, surchauffe urbaine (+4 à +7 °C) et pollution durable aux microplastiques.',
+        scientificAlternative: 'Réhabiliter ou optimiser les parkings/bâtis existants, utiliser des revêtements perméables clairs (dalles alvéolées, calcaire stabilisé), des prairies rustiques méditerranéennes sobres en eau et renforcer les transports collectifs/mobilités douces.',
+        scientificRefs: ['CEREMA (ZAN & Sols)', 'ADEME (ACV Construction)', 'INRAE / OFB (Sols vivants)', 'ANSES (Microplastiques)']
+      };
+    }
+
+    // 3. ALERTE ROUGE : Mal-adaptation climatique, surconsommation eau/énergie, abattage arbres, pollution lumineuse
+    const maladaptationRed = /(climatisation exterieure|clim exterieure|terrasse chauffee|piscine chauffee|piscine plein air chauffee|patinoire|neige artificielle|canon a neige|abattre.*arbre|couper.*arbre|ecran geant led|panneau publicitaire numerique|eclairage.*toute la nuit|arrosage automatique.*pelouse|golf)/.test(norm);
+    if (maladaptationRed) {
+      return {
+        level: 'red',
+        badge: '🔴 Alerte Écologique Long Terme · Mal-adaptation climatique',
+        verdict: 'Contraire à la sobriété scientifique et climatique : effet rebond énergétique/hydrique et atteinte directe au Vivant.',
+        scientificAnalysis: 'Les évaluations du GIEC, de l’ADEME et du MNHN/OFB montrent que refroidir ou chauffer l’air extérieur, entretenir des équipements ultra-énergivores ou abattre des arbres matures constituent des mal-adaptations : un arbre adulte fournit 10 à 30× plus de fraîcheur et de biodiversité qu’un jeune plant, et l’éclairage nocturne intensif effondre les populations de pollinisateurs nocturnes (trame noire OFB).',
+        longTermRisk: 'Augmentation des rejets de chaleur en ville, gaspillage d’eau potable et d’électricité en période de tension, et perte durable de biodiversité locale.',
+        scientificAlternative: 'Solutions fondées sur la nature (SFN — UICN/OFB) : préservation absolue des arbres matures, ombrage passif biosourcé, ventilation naturelle, extinction ou LED ambrée < 2700K la nuit.',
+        scientificRefs: ['GIEC / IPBES (Mal-adaptation)', 'ADEME (Sobriété énergétique)', 'OFB / MNHN (Trame noire & Biodiversité)']
+      };
+    }
+
+    // 4. VIGILANCE SCIENTIFIQUE (ORANGE) : Récupération eau / citernes classiques, solaire, grands ouvrages/bâtiments neufs, piscine municipale
+    const needsCaution = /(citerne|cuve|recuperat.*eau|piscine|stade|gymnase|mediatheque|ecole neuve|batiment neuf|passerelle|pont |panneau[x]? solaire[s]?|photovoltaique|parking relais|cloture|eclairage)/.test(norm);
+    if (needsCaution) {
+      const isWater = /(citerne|cuve|recuperat.*eau)/.test(norm);
+      const isSolar = /(solaire|photovoltaique)/.test(norm);
+      return {
+        level: 'amber',
+        badge: '🟠 Vigilance Écologique · Conditions scientifiques requises',
+        verdict: isWater
+          ? 'Utile UNIQUEMENT à petite échelle sur toiture déjà imperméabilisée — ne doit jamais priver la terre d’infiltration.'
+          : isSolar
+            ? 'Pertinent uniquement sur toitures ou parkings déjà artificialisés (jamais sur sol naturel/agricole).'
+            : 'Projet techniquement lourd : sa valeur écologique dépend strictement de l’ACV (réhabilitation vs neuf) et de zéro artificialisation.',
+        scientificAnalysis: isWater
+          ? 'Selon le BRGM et l’INRAE, récupérer l’eau d’une toiture déjà imperméabilisée (qui partirait sinon vers le réseau d’égout) peut soulager l’arrosage estival, MAIS tout surdimensionnement ou captage du ruissellement naturel prive les sols et les nappes de leur recharge. L’infiltration directe en pleine terre reste scientifiquement prioritaire.'
+          : isSolar
+            ? 'L’ADEME et l’OFB confirment l’intérêt du photovoltaïque sur surfaces déjà bâties ou artificialisées (ombrières de parking, toitures publiques), mais déconseillent fortement l’artificialisation de terres naturelles ou agricoles.'
+            : 'Selon l’ADEME (ACV) et le CEREMA, un équipement neuf consomme beaucoup de matières premières et d’énergie grise (béton/acier). Il n’est écologiquement défendable sur le long terme qu’en privilégiant la réhabilitation de l’existant, les matériaux biosourcés locaux (bois PEFC, pierre, terre) et une perméabilité maximale des abords.',
+        longTermRisk: isWater
+          ? 'Risque de priver les sols environnants d’eau et d’alourdir le bilan carbone si des cuves béton/plastique surdimensionnées sont enterrées.'
+          : 'Risque d’énergie grise élevée, d’artificialisation supplémentaire et de coûts de maintenance lourds sur 25 ans si mal conçu.',
+        scientificAlternative: isWater
+          ? 'Coupler un petit récupérateur aérien en pied de gouttière avec une large noue végétalisée d’infiltration en pleine terre pour recharger la nappe locale.'
+          : 'Auditer d’abord la réhabilitation d’un site existant, imposer des matériaux biosourcés/réemployés (RE2020) et 100 % de gestion des eaux pluviales à la parcelle par infiltration.',
+        scientificRefs: isWater
+          ? ['BRGM (Recharge des nappes)', 'INRAE (Hydrologie sols)', 'CEREMA (Désimperméabilisation)']
+          : ['ADEME (Analyse du Cycle de Vie)', 'CEREMA (Aménagement durable)', 'OFB (Biodiversité)']
+      };
+    }
+
+    // 5. FAVORABLE LONG TERME (VERT) : Solutions fondées sur la nature, mobilités douces, sobriété, circuits courts, réemploi
+    return {
+      level: 'green',
+      badge: '🟢 Valeur Écologique Favorable Long Terme',
+      verdict: 'Aligné avec une vision scientifique durable : préserve les sols vivants, le cycle naturel de l’eau et la sobriété carbone.',
+      scientificAnalysis: 'Selon le CEREMA, l’INRAE, l’OFB et l’ADEME, les solutions fondées sur la nature (pleine terre, arbres locaux sobres en eau, noues d’infiltration, pierre sèche), les mobilités douces et l’économie circulaire/circuits courts génèrent des bénéfices cumulés sur 20 à 50 ans (rafraîchissement par évapotranspiration, recharge des nappes, biodiversité, baisse du CO₂).',
+      longTermRisk: 'Faible — veiller simplement à choisir des essences végétales locales adaptées au climat méditerranéen/cévenol (zéro arrosage après 3 ans) et des matériaux durables réparables.',
+      scientificAlternative: 'Maximiser la pleine terre non-imperméabilisée, privilégier le bois certifié local (PEFC) ou la pierre sèche, et éviter les matériaux jetables ou composites non recyclables.',
+      scientificRefs: ['CEREMA (Îlots de fraîcheur)', 'INRAE / OFB (Solutions fondées sur la nature)', 'ADEME (Transition écologique)']
+    };
+  }
+
+  window.renderScientificEcoCardHtml = function (eco) {
+    if (!eco) return '';
+    const styles = {
+      red: { wrap: 'bg-[#FEF2F2] border-2 border-[#DC2626] text-[#7F1D1D]', badgeBg: 'bg-[#DC2626] text-white', titleCol: 'text-[#991B1B]', altBg: 'bg-white border border-[#FCA5A5] text-[#1C1917]' },
+      amber: { wrap: 'bg-[#FFFBEB] border-2 border-[#D97706] text-[#78350F]', badgeBg: 'bg-[#D97706] text-white', titleCol: 'text-[#92400E]', altBg: 'bg-white border border-[#FCD34D] text-[#1C1917]' },
+      green: { wrap: 'bg-[#ECFDF5] border border-[#16A34A] text-[#14532D]', badgeBg: 'bg-[#16A34A] text-white', titleCol: 'text-[#14532D]', altBg: 'bg-white/90 border border-[#BBF7D0] text-[#1C1917]' }
+    };
+    const st = styles[eco.level] || styles.amber;
+    const refs = Array.isArray(eco.scientificRefs) && eco.scientificRefs.length
+      ? `<div class="flex flex-wrap gap-1 pt-1"><span class="text-[10px] font-bold opacity-80">Références scientifiques :</span>${eco.scientificRefs.map(r => `<span class="px-1.5 py-0.5 rounded bg-white/90 border border-black/10 text-[9.5px] font-bold text-[#1C1917]">🔬 ${escapeHtml(r)}</span>`).join('')}</div>`
+      : '';
+    return `
+      <div class="rounded-xl p-2.5 space-y-1.5 text-[11px] ${st.wrap}">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${st.badgeBg}">${escapeHtml(eco.badge || '🔬 Audit Écologique Scientifique')}</span>
+          <span class="text-[9.5px] font-bold opacity-80">Base science &amp; pros (hors médias)</span>
+        </div>
+        <div class="font-extrabold ${st.titleCol} leading-snug">${escapeHtml(eco.verdict)}</div>
+        <p class="leading-relaxed opacity-95">${escapeHtml(eco.scientificAnalysis)}</p>
+        ${eco.longTermRisk ? `<div class="text-[10.5px]"><strong>⏳ Enjeu long terme :</strong> ${escapeHtml(eco.longTermRisk)}</div>` : ''}
+        ${eco.scientificAlternative ? `<div class="rounded-lg p-2 text-[10.5px] ${st.altBg}"><strong>🌿 Alternative scientifique recommandée :</strong> ${escapeHtml(eco.scientificAlternative)}</div>` : ''}
+        ${refs}
+      </div>
+    `;
+  }
 
   // MOTEUR D'ANALYSE ÉCONOMISTE IA APPROFONDIE (réfléchit vraiment sur l'ampleur réelle des travaux, même sans factures fournisseurs)
   async function runDeepNemaCostEstimation({ title, desc, theme, territoryKey }) {
@@ -870,6 +990,13 @@ CONSIGNES DE CHIFFRAGE STRICTES :
 2. Décompose la version "optimal" en 4 à 6 postes concrets et exhaustifs (ex : Études/MOE 10-14 %, Foncier/VRD/Réseaux/Terrassement, Gros œuvre ou Fournitures & pose, Aménagements/PMR/Sécurité, Aléas 10-12 %) dont la SOMME est égale à optimal.total.
 3. Estime le coût annuel d'entretien/exploitation (annualMaintenance en €/an).
 4. Évalue honnêtement l'impact sur l'enveloppe de ${formatEuro(state.budgetCap || 1500000)} (si le projet est trop coûteux, propose une Tranche 1 phasable et des cofinancements : Fonds Vert, DSIL, Région Occitanie, Département, ADEME, FEDER).
+5. AUDIT ÉCOLOGIQUE SCIENTIFIQUE LONG TERME OBLIGATOIRE (ZÉRO PROPAGANDE MÉDIATIQUE / ZÉRO GREENWASHING) :
+   - Appuie-toi UNIQUEMENT sur la science établie et les organismes scientifiques/techniques (BRGM hydrogéologie, INRAE sols & eau, OFB biodiversité, CEREMA urbanisme/eau, ADEME ACV, CNRS/MNHN, GIEC/IPBES) — JAMAIS sur les articles grand public ou slogans marketing.
+   - Remets en question les fausses bonnes idées : par exemple, stocker/accaparer massivement l'eau dans des citernes souterraines ou bassines prive la terre et les nappes phréatiques (cadereaux, karst nîmois, nappe de la Vistrenque et épisodes cévenols) de leur recharge hydrique naturelle ; bétonner, installer du gazon synthétique, abattre des arbres matures ou climatiser l'extérieur détruit le Vivant à long terme.
+   - Classe "ecoAudit.level" strictement :
+     * "red" si le projet nuit à l'écosystème, accapare une ressource (eau/sol), artificialise ou génère une mal-adaptation à long terme (20-50 ans) ;
+     * "amber" si le projet nécessite des garde-fous scientifiques stricts (ex. petite récupération toiture sans priver la pleine terre, solaire uniquement sur bâti existant) ;
+     * "green" si le projet est scientifiquement régénératif et sobre sur le long terme.
 
 RÉPONDS UNIQUEMENT EN JSON STRICT (sans markdown, sans texte avant/après) :
 {
@@ -883,6 +1010,14 @@ RÉPONDS UNIQUEMENT EN JSON STRICT (sans markdown, sans texte avant/après) :
   ],
   "annualMaintenance": 6000,
   "ecoMaterials": "Matériaux écologiques, locaux et durables précis recommandés.",
+  "ecoAudit": {
+    "level": "red | amber | green",
+    "verdict": "Verdict écologique scientifique clair en 1 phrase.",
+    "scientificAnalysis": "2-3 phrases rigoureuses sur les impacts réels (cycles eau/nappes, sols, biodiversité, ACV carbone) basées sur la science et les professionnels.",
+    "longTermRisk": "Risque ou point d'attention à 20-50 ans.",
+    "scientificAlternative": "Alternative écologique concrète recommandée par la science.",
+    "scientificRefs": ["BRGM", "INRAE", "CEREMA", "OFB", "ADEME"]
+  },
   "timeframe": "ex : 12 à 18 mois",
   "feasibilityLevel": "ex : Complexe (études approfondies & cofinancement)",
   "budgetImpact": "1 à 2 phrases sur la compatibilité avec le budget participatif + pistes concrètes de phasage / cofinancement.",
@@ -952,6 +1087,29 @@ RÉPONDS UNIQUEMENT EN JSON STRICT (sans markdown, sans texte avant/après) :
         },
         breakdown: cleanBreakdown,
         ecoMaterials: ai.ecoMaterials ? [String(ai.ecoMaterials)] : localEst.ecoMaterials,
+        ecoAudit: (() => {
+          const baseEco = localEst.ecoAudit || computeScientificEcoAudit(title, desc, theme);
+          const aiEco = ai.ecoAudit && typeof ai.ecoAudit === 'object' ? ai.ecoAudit : null;
+          if (!aiEco || !aiEco.scientificAnalysis) return baseEco;
+          const validLevels = ['red', 'amber', 'green'];
+          let lvl = validLevels.includes(String(aiEco.level).toLowerCase()) ? String(aiEco.level).toLowerCase() : baseEco.level;
+          // Garde-fou scientifique : une alerte rouge hydrologique/artificialisation ne peut jamais être rétrogradée en vert
+          if (baseEco.level === 'red' && lvl !== 'red') lvl = 'red';
+          const badgeMap = {
+            red: '🔴 Alerte Écologique Long Terme · Non conforme au Vivant',
+            amber: '🟠 Vigilance Écologique · Conditions scientifiques requises',
+            green: '🟢 Valeur Écologique Favorable Long Terme'
+          };
+          return {
+            level: lvl,
+            badge: badgeMap[lvl],
+            verdict: String(aiEco.verdict || baseEco.verdict),
+            scientificAnalysis: String(aiEco.scientificAnalysis || baseEco.scientificAnalysis),
+            longTermRisk: String(aiEco.longTermRisk || baseEco.longTermRisk || ''),
+            scientificAlternative: String(aiEco.scientificAlternative || baseEco.scientificAlternative || ''),
+            scientificRefs: Array.isArray(aiEco.scientificRefs) && aiEco.scientificRefs.length ? aiEco.scientificRefs.slice(0, 5).map(String) : baseEco.scientificRefs
+          };
+        })(),
         checks: Array.isArray(ai.checks) && ai.checks.length ? ai.checks.slice(0, 4).map(String) : localEst.checks,
         isAiReasoned: true,
         sourceTier: localEst.isCalibrated ? 'calibrated' : 'ai_economist',
@@ -993,6 +1151,12 @@ RÉPONDS UNIQUEMENT EN JSON STRICT (sans markdown, sans texte avant/après) :
     d.costTier = est.tier;
     d.costLabel = est.tierLabel;
     d.competence = est.competence;
+    if (est.ecoAudit) {
+      d.ecoAudit = est.ecoAudit;
+      if (est.ecoAudit.level === 'red') d.livingImpact = '🔴 Alerte scientifique — ' + est.ecoAudit.verdict;
+      else if (est.ecoAudit.level === 'amber') d.livingImpact = '🟠 Vigilance écologique — ' + est.ecoAudit.verdict;
+      else d.livingImpact = '🟢 Positif long terme — ' + est.ecoAudit.verdict;
+    }
     if (!silent) {
       render();
       showToast(`✨ Analyse Néma prête : ${formatEuro(est.optimistic.total)} (optimiste) → ${formatEuro(est.optimal.total)} (optimal)`);
@@ -3279,7 +3443,8 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
     const naturalSignal = !cmdHit ? detectNaturalSignalIntent(userText, norm) : null;
     const asksTicketOrFee = /(code foyer|procuration|impot|carte grise|passeport|cni|identite|permis|timbre|tango|ticket|billet|abonnement|loyer|entree|facture d eau|prix du m3|tarif cantine|tarif bus|tarif train|tarif piscine|tarif musee|tarif stationnement)/.test(norm);
     const mentionsProjectBuild = /(estime|estimation|chiffrer|chiffrage|faisabilit|construire|creer|amenager|installer|pose |poser|renover|requalifier|nouvelle|nouveau|travaux|fontaine|souterrain)/.test(norm);
-    const wantsEstimate = /(estime|estimation|combien coute|combien pour|faisabilit|bareme|cout d |prix d |tarif d |chiffrer|chiffrage)/.test(norm) && (!asksTicketOrFee || mentionsProjectBuild);
+    const wantsEcoProjectAudit = /(ecologique|impact ecologique|valeur ecologique|bon pour la planete|respecte l environnement|intelligent|accapar|citerne[s]? souterraine[s]?|bassine[s]?|nappe[s]? phreatique[s]?|gazon synthetique|parking souterrain|cycle de l eau)/.test(norm) && /(projet|idee|citerne|cuve|bassine|parking|piscine|arbre|eau|beton|gazon|construire|installer|creer|amenager|climatisation|solaire|stade|route)/.test(norm);
+    const wantsEstimate = (/(estime|estimation|combien coute|combien pour|faisabilit|bareme|cout d |prix d |tarif d |chiffrer|chiffrage)/.test(norm) && (!asksTicketOrFee || mentionsProjectBuild)) || wantsEcoProjectAudit;
     const explicitFix = /^(corrige|corriges|corriger|orthographe|reformule)\s*:?\s*/i.test(userText);
 
     if (cmdHit) {
@@ -3365,6 +3530,10 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
           const impactTxt = est.budgetImpact ? `\n\n${est.budgetImpact}` : '';
 
           reply.text = `**${est.scaleLabel}** · *${est.competence}*\n${est.scopeAnalysis}\n\n🟢 **Version Optimiste / Maîtrisée : ${formatEuro(est.optimistic.total)}**\n*${est.optimistic.summary}*\n\n🌿 **Version Qualité-Prix Optimal & Écologique : ${formatEuro(est.optimal.total)}** *(recommandée)*\n*${est.optimal.summary}*\n\n**Détail des travaux (version Qualité-Prix Optimal) :**\n${lines}${maintTxt}${ecoTxt}\n\n**Faisabilité :** ${est.feasibility.level}${impactTxt}`;
+          reply.ecoAudit = est.ecoAudit || computeScientificEcoAudit(cleanIdea, userText, '');
+          if (reply.ecoAudit && reply.ecoAudit.level === 'red') {
+            reply.badge = '🔴 ALERTE ÉCOLOGIQUE · ' + (est.isAiReasoned ? 'Néma Science & Coût' : est.scaleLabel);
+          }
           reply.sources = est.searchLinks && est.searchLinks.length ? est.searchLinks : [];
           reply.actions = [{ label: '➕ Utiliser ce chiffrage dans le Studio →', fn: `applyDeepChatEstimateToStudio('${safeIdea}')` }];
         } else if (explicitFix || looksLikeDraftSentence) {
@@ -3519,6 +3688,7 @@ BALISES D’ACTION 1 CLIC (ajoute 1 ou 2 balises pertinentes en fin de réponse)
               <button onclick="speakAiMessageById('${m.id}')" class="px-2 py-0.5 rounded-md bg-[#F6F2EA] text-[10px] font-bold cursor-pointer">🔊 Écouter</button>
             </div>
             <div class="leading-relaxed">${formatted}</div>
+            ${m.ecoAudit ? renderScientificEcoCardHtml(m.ecoAudit) : ''}
             ${inlineSignalHtml}
             ${m.sources && m.sources.length ? `<div class="pt-1 border-t border-[#F2ECE2] flex flex-wrap items-center gap-1 text-[10px]"><span class="font-bold text-[#57534E]">Sources :</span>${m.sources.map(s => `<a href="${s.url}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-full bg-[#EEF7F1] text-[#1F5E3B] font-semibold hover:underline">${s.label} ↗</a>`).join('')}</div>` : ''}
             ${m.actions && m.actions.length ? `<div class="flex flex-wrap gap-1.5 pt-0.5">${m.actions.map(a => `<button onclick="${a.fn}" class="px-2.5 py-1.5 rounded-lg bg-[#EDF3F9] hover:bg-[#DCE9F7] text-[#1D3E63] text-[11px] font-bold cursor-pointer">${a.label}</button>`).join('')}</div>` : ''}
@@ -6292,7 +6462,8 @@ Donne EXACTEMENT 3 problèmes techniques courants récents (distincts de : ${exi
             <span class="text-xs font-bold tabular-nums text-[#57534E] bg-[#F6F2EA] px-2.5 py-0.5 rounded-lg border border-[#E4DCCE] shrink-0">${p.cost}</span>
           </div>
           <div class="space-y-1">
-            <h3 class="font-roman text-[15px] font-bold leading-snug text-[#1C1917]">${p.title}</h3>
+            ${p.ecoAudit && p.ecoAudit.level === 'red' ? `<div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#DC2626] text-white text-[10px] font-extrabold mb-1">🔴 Alerte Écologique Long Terme</div>` : p.ecoAudit && p.ecoAudit.level === 'amber' ? `<div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#D97706] text-white text-[10px] font-extrabold mb-1">🟠 Vigilance Écologique</div>` : ''}
+              <h3 class="font-roman text-[15px] font-bold leading-snug text-[#1C1917]">${p.title}</h3>
             <p class="text-xs text-[#57534E] leading-relaxed">${p.summary}</p>
           </div>
           <div class="space-y-1.5">

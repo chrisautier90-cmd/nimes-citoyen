@@ -1638,7 +1638,7 @@
           <div class="space-y-2.5">
             <!-- BOUTON ESTIMATEUR ÉCONOMISTE IA NÉMA -->
             <div class="p-3 rounded-xl bg-[#EDF3F9] border border-[#C9DCF0] space-y-2">
-              <div class="text-xs text-[#1D3E63]"><strong>Chiffrage approfondi Néma :</strong> analyse toute l’ampleur réelle des travaux en <strong>2 versions</strong> (<em>Optimiste</em> vs <em>Qualité-Prix Optimal &amp; Écologique</em>).</div>
+              <div class="text-xs text-[#1D3E63]"><strong>Chiffrage approfondi Néma :</strong> analyse toute l’ampleur réelle des travaux en <strong>2 versions</strong> (<em>Optimiste</em> vs <em>Qualité-Prix Optimal &amp; Écologique</em>) + <strong>audit écologique scientifique long terme</strong> (alerte <strong class="text-[#DC2626]">rouge</strong> si contraire au Vivant).</div>
               <button type="button" ${state.studioEstimating ? 'disabled' : ''} onclick="runNemaStudioEstimate(false)" class="w-full py-2.5 rounded-xl bg-[#1D3E63] hover:bg-[#152E4A] text-white text-xs font-extrabold cursor-pointer">
                 ${state.studioEstimating ? '⏳ Néma analyse l’ampleur des travaux…' : '✨ Analyser & chiffrer les 2 scénarios avec Néma'}
               </button>
@@ -1682,6 +1682,8 @@
                   ${est.annualMaintenance ? `<div class="flex justify-between gap-2 pt-1 mt-1 border-t border-[#EFEAE0] text-[#1D3E63]"><span>🔧 Entretien / exploitation annuel estimé</span><strong class="tabular-nums shrink-0">~${formatEuro(est.annualMaintenance)}/an</strong></div>` : ''}
                 </div>
 
+                ${est.ecoAudit && typeof renderScientificEcoCardHtml === 'function' ? renderScientificEcoCardHtml(est.ecoAudit) : ''}
+
                 ${est.ecoMaterials && est.ecoMaterials.length ? `<div class="bg-[#EEF7F1] border border-[#B8DBC4] rounded-lg p-2 text-[11px] text-[#1F5E3B]"><strong>🌿 Matériaux écologiques recommandés :</strong> ${escapeHtml(est.ecoMaterials[0])}</div>` : ''}
 
                 ${est.budgetImpact ? `<div class="bg-white/90 border border-[#E4DCCE] rounded-lg p-2 text-[11px] text-[#1C1917] leading-relaxed">${escapeHtml(est.budgetImpact).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</div>` : ''}
@@ -1701,6 +1703,7 @@
       } else if (step === 4) {
         stepBody = `
           <div class="space-y-3">
+            ${state.studioEstimate && state.studioEstimate.ecoAudit && typeof renderScientificEcoCardHtml === 'function' ? renderScientificEcoCardHtml(state.studioEstimate.ecoAudit) : ''}
             <div><label class="block text-xs font-bold mb-1">Impact sur le Vivant</label><select onchange="updateDraft('livingImpact', this.value)" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs"><option ${d.livingImpact.startsWith('Positif')?'selected':''}>Positif — réduit la chaleur et préserve l’eau</option><option ${d.livingImpact.startsWith('Très positif')?'selected':''}>Très positif — biodiversité et sobriété</option></select></div>
             <div><label class="block text-xs font-bold mb-1">Entretien prévu *</label><input type="text" value="${escapeHtml(d.maintenance)}" oninput="updateDraft('maintenance', this.value)" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs" /></div>
             <div><label class="block text-xs font-bold mb-1">Risques possibles &amp; parades *</label><textarea rows="3" oninput="updateDraft('risksAndMitigation', this.value)" class="w-full bg-[#FAF8F4] border border-[#D8CEBE] rounded-xl px-3 py-2 text-xs">${escapeHtml(d.risksAndMitigation)}</textarea></div>
@@ -1739,7 +1742,7 @@
     }
     function publishDraftIdea() {
       const d = state.draft;
-      state.posts.unshift({ id: Date.now(), type: 'Bac à sable (Nouveau · J+1/14)', author: 'Vous', territoryKey: d.territory, theme: d.theme, competence: d.competence, title: d.title.trim(), summary: d.constat.trim(), cost: state.studioEstimate ? formatEuro(state.studioEstimate.estimatedTotal) : formatEuro(Number(d.costTier)), maintenance: d.maintenance.trim(), livingImpact: d.livingImpact, risks: d.risksAndMitigation.trim(), beneficiaries: [...d.beneficiaries], support: 1, nuance: 0, block: 0, userVote: 'support', threshold: 50, comments: [] });
+      state.posts.unshift({ id: Date.now(), type: 'Bac à sable (Nouveau · J+1/14)', author: 'Vous', territoryKey: d.territory, theme: d.theme, competence: d.competence, title: d.title.trim(), summary: d.constat.trim(), cost: state.studioEstimate ? formatEuro(state.studioEstimate.estimatedTotal) : formatEuro(Number(d.costTier)), maintenance: d.maintenance.trim(), livingImpact: d.livingImpact, ecoAudit: (state.studioEstimate && state.studioEstimate.ecoAudit) || (typeof computeScientificEcoAudit === 'function' ? computeScientificEcoAudit(d.title, d.constat, d.theme) : null), risks: d.risksAndMitigation.trim(), beneficiaries: [...d.beneficiaries], support: 1, nuance: 0, block: 0, userVote: 'support', threshold: 50, comments: [] });
       state.studioStep = 1; state.selectedQuarter = d.territory; state.onlyMyAlertsFilter = false;
       state.draft.title = ''; state.draft.constat = ''; state.draft.maintenance = ''; state.draft.risksAndMitigation = ''; state.lastAiCheckMsg = ''; state.studioEstimate = null;
       switchTab('feed'); showToast('Idée publiée & abonnés du quartier alertés !');
@@ -1967,6 +1970,6 @@
     syncA11yPanel();
     render();
   </script>
-  <script src="./nema-pro.js?v=6.1"></script>
+  <script src="./nema-pro.js?v=6.2"></script>
 </body>
 </html>
